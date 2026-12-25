@@ -156,7 +156,9 @@ func TestHostedGameStoresMatch(t *testing.T) {
 					if !c.finish {
 						return nil
 					}
-					h.Send(gmshost.PlayerFinish{User: u, Stats: kda("ember.Noun", 3, 1, 2)})
+					result := kda("ember.Noun", 3, 1, 2)
+					result["doubleKills"], result["tripleKills"] = 2, 1
+					h.Send(gmshost.PlayerFinish{User: u, Stats: result})
 					return h.Send(gmshost.FinishGame{WinnerTeam: 1, DurationMs: 754000, Reason: "guardian"})
 				})
 			}}
@@ -198,6 +200,9 @@ func TestHostedGameStoresMatch(t *testing.T) {
 		if m.GameID != 1 || m.Kind != "pvp" || m.Winner != 1 || m.DurationMs != 754000 || p.Seat != 0 || p.Name != "alpha" ||
 			p.PersonaID != a.id || p.Bot || !p.Won || p.Kills != 3 || p.Deaths != 1 || p.Assists != 2 || p.Noun == 0 {
 			t.Errorf("%s: match %+v", c.name, m)
+		}
+		if p.Stats["doubleKills"] != 2 || p.Stats["tripleKills"] != 1 { // Career's Multikills
+			t.Errorf("%s: the multikills %v", c.name, p.Stats)
 		}
 		log := ts.log.String()
 		if c.stats {

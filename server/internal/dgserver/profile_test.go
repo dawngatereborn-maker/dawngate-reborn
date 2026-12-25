@@ -108,6 +108,25 @@ func TestProfile(t *testing.T) {
 	}
 }
 
+// Career's Multikills: the totals carry each size's sum over the matches, a match without any beside them.
+func TestProfileMultikills(t *testing.T) {
+	s, ps := historyFixture(t)
+	for i, stats := range []map[string]int64{{"doubleKills": 2, "tripleKills": 1}, {"doubleKills": 1, "omniKills": 1}} {
+		if _, err := s.InsertMatch(store.Match{GameID: int64(20 + i), Kind: "custom", Mode: "custom", Winner: 1, Reason: "guardian",
+			Started: historyNow, Ended: historyNow.Add(time.Minute), DurationMs: 60000,
+			Seats: []store.MatchSeat{{PersonaID: ps[0], UserID: 1, Team: 1, Won: true, Kills: 9, Stats: stats}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := newHistory(s, nil, true, func() time.Time { return historyNow }, func(string, string, ...any) {})
+	_, d := askProfile(t, h, "player=Alpha&me=Alpha&type=custom")
+	for k, want := range map[string]int64{"doubleKills": 3, "tripleKills": 1, "omniKills": 1} {
+		if d.Total.Stats[k].Sum != want {
+			t.Errorf("%s %d, want %d", k, d.Total.Stats[k].Sum, want)
+		}
+	}
+}
+
 // The refusals, and names off: a player sees only their own profile, without the players they played with.
 func TestProfileRules(t *testing.T) {
 	on, _ := newTestHistory(t, true)
