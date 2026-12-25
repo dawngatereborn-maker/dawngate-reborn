@@ -27,8 +27,11 @@
 // Ranks are read from the lit pips (AbilityLevel.mcLevel1-5: visible, alpha over 0.05 as HudInfoPing reads them, not
 // darkened).
 //
+// Guide spells (Decade, 2026-12-25): in the "Choose a spell" window and the Spell Book, the pinned guide's spells the
+// player doesn't have yet get a gold frame; the next one in the guide's order glows and carries the GUIDE tag.
+//
 // Settings (HudKit, HUD/dghud.json): bar 0 turns the class off (the game's own panel stays as it was); scale (overrides the game's HUD Scale option, 0.75 to 1.50);
-// cooldownPx; regenInBar (0: regen only with the stats); stats; guideSkills 0 (no guide glow or box); debug 1 (a text
+// cooldownPx; regenInBar (0: regen only with the stats); stats; guideSkills 0 (no guide glow or box, no spell frames); debug 1 (a text
 // box above the bar with what the class found).
 //
 // Build: re/scripts/build_picker.py build hudbar
@@ -231,6 +234,8 @@ package {
                 keysStage = null;
             }
             dropCard();
+            dropMarks(0);
+            dropMarks(1);
             HudKit.gone(this);
             // the game may put the same panel back (another match): start again then, drawing everything anew
             addEventListener(Event.ADDED_TO_STAGE, onBack);
@@ -249,6 +254,7 @@ package {
             wardPic = null;
             wardKey = "";
             levels = "";      // the next match may be another Shaper: ask for its guide again
+            guideSpells = [];
             pinnedFor = "";
             suggest = false;
             nextIdx = -1;
@@ -313,6 +319,152 @@ package {
                 } catch (err2:Error) {
                     HudKit.fail("bar.spellBook", err2);
                 }
+            }
+            if (guideOn && frames % 6 == 0) {
+                try {
+                    spellMarks(0, ss, ["mcSpellList"]);
+                    spellMarks(1, sb, ["mcList0", "mcList1", "mcList2"]);
+                } catch (err3:Error) {
+                    HudKit.fail("bar.guideSpells", err3);
+                }
+            }
+        }
+        /** Takes a spell window's frames off (0 the simple picker, 1 the Spell Book). */
+        private function dropMarks(w:int):void {
+            if (markLayer[w] != null && markLayer[w].parent != null) {
+                markLayer[w].parent.removeChild(markLayer[w]);
+            }
+            markLayer[w] = null;
+            markKey[w] = "";
+        }
+
+        // ---- the guide's spells ----
+        private static const SPELL_CELL:Number = 58; // a cell of the game's spell lists (columnWidth, rowHeight)
+        private var guideSpells:Array = [];          // the pinned guide's, in its order, lower case ("vanquish")
+        private var markLayer:Array = [null, null];  // per window: our layer, on top of it
+        private var markKey:Array = ["", ""];
+
+        // Reads the window's cells (each a SpellBookListIcon: mcIcon) and marks the guide's. Redrawn only when the cells,
+        // their places or the player's own spells change. Never touches the game's cells: they are used again for others.
+        private function spellMarks(w:int, win:DisplayObjectContainer, lists:Array):void {
+            if (win == null || win.stage == null || !win.visible) {
+                dropMarks(w); // closed: opened again it may list other spells
+                return;
+            }
+            var spots:Object = {};
+            var key:String = "";
+            var next:String = "";
+            if (guideSpells.length > 0) {
+                var own:Object = {};
+                for (var i:int = 0; i < 3; i++) {
+                    var b:Object = host["mcSpell" + i];
+                    own[spellOf(b != null ? b["mcIcon"] : null)] = true;
+                }
+                for each (var ln:String in lists) {
+                    var list:DisplayObjectContainer = win[ln] as DisplayObjectContainer;
+                    if (list != null && list.visible) {
+                        spellCells(list, win, spots, 3);
+                    }
+                }
+                for each (var g:String in guideSpells) {
+                    var at:Rectangle = spots[g];
+                    if (at == null || own[g]) {
+                        continue;
+                    }
+                    if (next == "") {
+                        next = g;
+                    }
+                    key += g + "," + Math.round(at.x) + "," + Math.round(at.y) + "," + Math.round(at.width) + ";";
+                }
+            }
+            var layer:Sprite = markLayer[w];
+            if (layer != null && layer.parent == win && win.getChildIndex(layer) != win.numChildren - 1) {
+                win.setChildIndex(layer, win.numChildren - 1);
+            }
+            if (key == markKey[w] && (key == "" || (layer != null && layer.parent == win))) {
+                return;
+            }
+            dropMarks(w);
+            markKey[w] = key;
+            if (key == "") {
+                return;
+            }
+            layer = new Sprite();
+            HudKit.noHit(layer);
+            layer.mouseEnabled = false;
+            layer.mouseChildren = false;
+            for each (var m:String in guideSpells) {
+                var r:Rectangle = spots[m];
+                if (r == null || own[m]) {
+                    continue;
+                }
+                own[m] = true; // a guide that names a spell twice marks it once
+                var f:Sprite = new Sprite();
+                HudKit.noHit(f);
+                spellFrame(f, r, m == next);
+                layer.addChild(f);
+                if (m == next) {
+                    var t:TextField = HudKit.textLike(host["mcHp5"] as TextField, 10, 0xFFD86A, "left");
+                    t.text = "GUIDE";
+                    var tw:Number = t.textWidth > 1 ? t.textWidth : 32;
+                    t.width = tw + 6;
+                    t.height = 18;
+                    var tx:Number = Math.round(r.x + (r.width - tw) * 0.5);
+                    var top:Number = Math.round(r.bottom - 16);
+                    var plate:Shape = new Shape();
+                    plate.graphics.beginFill(0x0B0D0E, 0.88);
+                    plate.graphics.drawRect(tx - 4, top, tw + 8, 13);
+                    plate.graphics.endFill();
+                    layer.addChild(plate);
+                    t.x = tx - 2;
+                    t.y = Math.round(top + 6.5 - 2 - 0.64 * 10); // capitals' middle 2 + 0.64 x size below the field's top
+                    layer.addChild(t);
+                }
+            }
+            win.addChild(layer);
+            markLayer[w] = layer;
+        }
+
+        private static function spellCells(c:DisplayObjectContainer, win:DisplayObject, out:Object, depth:int):void {
+            for (var i:int = 0; i < c.numChildren; i++) {
+                var d:DisplayObjectContainer = c.getChildAt(i) as DisplayObjectContainer;
+                if (d == null || !d.visible) {
+                    continue;
+                }
+                var ic:Object = d.getChildByName("mcIcon");
+                if (ic != null) {
+                    var n:String = spellOf(ic);
+                    if (n != "") {
+                        var a:Point = win.globalToLocal(d.localToGlobal(new Point(0, 0)));
+                        var b:Point = win.globalToLocal(d.localToGlobal(new Point(SPELL_CELL, SPELL_CELL)));
+                        out[n] = new Rectangle(a.x, a.y, b.x - a.x, b.y - a.y);
+                    }
+                } else if (depth > 0) {
+                    spellCells(d, win, out, depth - 1);
+                }
+            }
+        }
+
+        // the spell a game icon shows: "vanquish" from .../Spell_Vanquish.dds, "" for none
+        private static function spellOf(icon:Object):String {
+            var u:String = HudKit.iconUrl(icon).toLowerCase();
+            var i:int = u.lastIndexOf("spell_");
+            var e:int = u.lastIndexOf(".");
+            return i < 0 ? "" : e > i ? u.substring(i + 6, e) : u.substr(i + 6);
+        }
+
+        // a filled frame just inside the cell, never lineStyle
+        private function spellFrame(f:Sprite, r:Rectangle, next:Boolean):void {
+            var t:Number = 3;
+            var x:Number = r.x + 2, y:Number = r.y + 2, w:Number = r.width - 4, h:Number = r.height - 4;
+            f.graphics.beginFill(next ? 0xFFD24A : 0xF0B93A);
+            f.graphics.drawRect(x, y, w, t);
+            f.graphics.drawRect(x, y + h - t, w, t);
+            f.graphics.drawRect(x, y + t, t, h - 2 * t);
+            f.graphics.drawRect(x + w - t, y + t, t, h - 2 * t);
+            f.graphics.endFill();
+            if (next) {
+                f.filters = glow;
             }
         }
 
@@ -2555,8 +2707,14 @@ package {
             gTitle = "";
             gBy = "";
             suggest = false;
+            guideSpells = [];
             if (d == null) {
                 return;
+            }
+            var sp:Array = d.guide != null ? d.guide.spells as Array : null;
+            for (var si:int = 0; sp != null && si < sp.length && si < 6; si++) {
+                var sn:String = clip(sp[si], 40).toLowerCase(); // "Vanquish" or "Spell_Vanquish"
+                guideSpells.push(sn.indexOf("spell_") == 0 ? sn.substr(6) : sn);
             }
             if (d.guide == null) {
                 // nothing pinned: the server sends the Shaper's top public guide order (Decade: every level up
