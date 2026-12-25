@@ -28,7 +28,7 @@
 // darkened).
 //
 // Settings (HudKit, HUD/dghud.json): bar 0 turns the class off (the game's own panel stays as it was); scale (overrides the game's HUD Scale option, 0.75 to 1.50);
-// cooldownPx; regenInBar (0: regen only with the stats); stats; guideSkills 0 (no guide glow or box); debug 1 (a text
+// board 0 (the game's own Tab scoreboard, only scaled, instead of HudBoard's); cooldownPx; regenInBar (0: regen only with the stats); stats; guideSkills 0 (no guide glow or box); debug 1 (a text
 // box above the bar with what the class found).
 //
 // Build: re/scripts/build_picker.py build hudbar
@@ -231,6 +231,7 @@ package {
                 keysStage = null;
             }
             dropCard();
+            tabBoard.drop();
             HudKit.gone(this);
             // the game may put the same panel back (another match): start again then, drawing everything anew
             addEventListener(Event.ADDED_TO_STAGE, onBack);
@@ -326,6 +327,8 @@ package {
         // children within a depth, and hit-test its rows through getBounds, which follows the scale). Its
         // PositionOnScreen sets nothing (HUD_001's class), but whoever places it may set x and y again: a place that
         // isn't ours becomes the new base. Capped to 92 % of the width and 82 % of the height.
+        // Now only with the setting "board 0": else HudBoard lays the whole board out anew, its size included.
+        private var tabBoard:HudBoard = new HudBoard();
         private var board:DisplayObjectContainer = null;
         private var boardKey:String = "";
         private var boardBaseX:Number = 0, boardBaseY:Number = 0, boardSetX:Number = NaN, boardSetY:Number = NaN;
@@ -417,7 +420,11 @@ package {
             }
             if (lastPl != null) {
                 placeSpellSelect();
-                fitBoard();
+                if (HudKit.on(cfg, "board")) {
+                    tabBoard.update(stage, parent, cfg, ultRank);
+                } else {
+                    fitBoard();
+                }
                 regenFollow();
                 if (hooked) {
                     bigCooldowns(lastS);
@@ -2632,6 +2639,10 @@ package {
                 out.push(Math.min(n, MAX_RANK[i]));
             }
             return out;
+        }
+
+        private function ultRank():int {
+            return host != null ? ranks()[3] : 0;
         }
 
         private static function lit(c:ColorTransform):Boolean {
