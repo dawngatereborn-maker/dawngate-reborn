@@ -376,6 +376,7 @@ package {
                 }
             }
             wasVisible = vis;
+            showSpells(vis && String(bus.tab) == "guides");
             var now:int = getTimer();
             if (channelUp && pending.length == 0 && now > lingerUntil) {
                 channelUp = false;
@@ -450,6 +451,52 @@ package {
                 placeVim();
             }
         }
+
+        // The guide's spell pictures live only while the Guides tab is on the screen. Players saw them turn black for
+        // good after another tab or after closing the shop, all but a spell the HUD's own spellbook was showing: the
+        // client lets go of a texture nobody draws, and a Loader kept in the pool never gets it back. So the Loaders are
+        // unloaded when the tab leaves the screen, and new ones load the pictures when it returns.
+        private var spellsOn:Boolean = false;
+
+        private function showSpells(on:Boolean):void {
+            if (on == spellsOn) {
+                return;
+            }
+            spellsOn = on;
+            if (!on) {
+                dropSpells();
+            } else if (tabNow == "guides" && drawn != "") { // reopened: no full redraw is coming
+                iconGen++;
+                drawInfo(); // only the right column; the rest stands as it was drawn
+            }
+        }
+
+        // unused: only those this draw didn't hand out (another guide's), the same loss waits for them in the pool
+        private static function dropSpells(unused:Boolean = false):void {
+            for (var id:String in iconPool) {
+                if (id.indexOf(SPELL_PATH) != 0) {
+                    continue;
+                }
+                var kept:Array = [];
+                for each (var s:Sprite in iconPool[id]) {
+                    if (unused && iconGiven[s] === iconGen) {
+                        kept.push(s);
+                        continue;
+                    }
+                    if (s.parent != null) {
+                        s.parent.removeChild(s);
+                    }
+                    try {
+                        Loader(s.getChildAt(0)).unload();
+                    } catch (err:Error) {
+                    }
+                    delete iconGiven[s];
+                }
+                iconPool[id] = kept;
+            }
+        }
+
+        private static const SPELL_PATH:String = "UI/Icons/ShopIcons/textures/Spell_";
 
         private function setTab(t:String):void {
             bus.tab = t;
@@ -1691,11 +1738,14 @@ package {
                     if (nm.indexOf("Spell") == 0 && nm.length > 5) {
                         nm = nm.substr(5); // "Spell_Vanquish" and "Vanquish" are the same spell
                     }
-                    sf.addChild(load("UI/Icons/ShopIcons/textures/Spell_" + nm + ".dds", 24));
+                    if (spellsOn) { // off the screen the cell stays empty: showSpells fills it
+                        sf.addChild(load(SPELL_PATH + nm + ".dds", 24));
+                    }
                     info.addChild(sf);
                 }
                 y += 32;
             }
+            dropSpells(true);
             var rt:TextField = txt(15, LABEL);
             rt.text = "Rate this guide";
             rt.x = SIDE_X;
