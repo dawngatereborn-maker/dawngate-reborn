@@ -39,6 +39,7 @@ const (
 	manifestFile      = "manifest.json"
 	manifestSigFile   = "manifest.json.sig"
 	ManifestSigHeader = "X-Reborn-Manifest-Sig"
+	bridgeDir         = ".bridge" // under UpdatesDir: an earlier signed update list and its files (bridge.go)
 	tokenTTL          = 90 * 24 * time.Hour
 	maxBodySize       = 8192
 )
@@ -435,15 +436,15 @@ func (s *Server) handleLive(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-func (s *Server) readSignedManifest() ([]byte, string, bool) {
-	if s.upAbs == "" {
+func (s *Server) readSignedManifest(dir string) ([]byte, string, bool) {
+	if dir == "" {
 		return nil, "", false
 	}
-	raw, err := os.ReadFile(filepath.Join(s.upAbs, manifestFile))
+	raw, err := os.ReadFile(filepath.Join(dir, manifestFile))
 	if err != nil || len(raw) == 0 {
 		return nil, "", false
 	}
-	sigRaw, err := os.ReadFile(filepath.Join(s.upAbs, manifestSigFile))
+	sigRaw, err := os.ReadFile(filepath.Join(dir, manifestSigFile))
 	if err != nil {
 		return nil, "", false
 	}
@@ -459,7 +460,7 @@ func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	if raw, sig, ok := s.readSignedManifest(); ok {
+	if raw, sig, ok := s.signedManifestFor(r); ok {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set(ManifestSigHeader, sig)
@@ -481,7 +482,7 @@ func (s *Server) handleManifestSig(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	_, sig, ok := s.readSignedManifest()
+	_, sig, ok := s.signedManifestFor(r)
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -698,6 +699,9 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 	if err != nil || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
 		http.NotFound(w, r)
 		return
+	}
+	if old, ok := s.bridgeFile(r, rel); ok {
+		full, rel = old, bridgeDir+"/"+rel
 	}
 	f, err := os.Open(full)
 	if err != nil {
