@@ -576,9 +576,9 @@ func TestLoadouts(t *testing.T) {
 	s, _ := newSvc()
 	g := guide(Public)
 	g.Loadout = ""
-	g.Loadouts = []Loadout{{"Standard Duelist", "abc"}, {"Hoplite Duelist", "def"}}
+	g.Loadouts = []Loadout{{"Standard Duelist", "abc"}}
 	v, err := s.Validate(g)
-	if err != nil || v.Loadout != "abc" || len(v.Loadouts) != 2 {
+	if err != nil || v.Loadout != "abc" || len(v.Loadouts) != 1 {
 		t.Errorf("%+v %v", v, err)
 	}
 	g.Loadout = "xyz" // an older editor changed the one it knows
@@ -586,7 +586,7 @@ func TestLoadouts(t *testing.T) {
 		t.Errorf("%+v %v", v, err)
 	}
 	g.Loadout = ""
-	for _, bad := range [][]Loadout{{{"", "abc"}}, {{"A", ""}}, {{"A", "a b"}}, {{"A", "abc"}, {"B", "abc"}},
+	for _, bad := range [][]Loadout{{{"", "abc"}}, {{"A", ""}}, {{"A", "a b"}}, {{"A", "abc"}, {"B", "def"}},
 		{{strings.Repeat("n", MaxPageName+1), "abc"}}, make([]Loadout, MaxLoadouts+1)} {
 		g.Loadouts = bad
 		if _, err := s.Validate(g); err == nil {

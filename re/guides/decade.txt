@@ -3,7 +3,8 @@
 #
 #   @ <shaper> <role> | <title>          one guide; the shaper's display name in one word
 #   was <title>                          the title before, when it changed: the stored guide is updated, not added again
-#   loadout <page name> = <build code>   the recommended page first, then the others
+#   loadout <page name> = <build code>   the page the game shows and loads first; the others stay in
+#                                        this file only (Decade, 2026-12-25: one per guide, several confuse)
 #   skill / spells / desc                skill priority, up to 6 spells in order, the note
 #   levels <first levels> | <phases>     only where the written guide says when to take a point: "Q W Q E | Q W E",
 #                                        E3 = three points in E; R is always 6, 11 and 16
@@ -22,7 +23,7 @@ loadout Pen Armor Regen = 4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0
 loadout Pen Warden = DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW
 skill Q E W
 spells Drain, Blink, Stasis, Tailwind, Wither, Dispel
-desc Loadout: Pen Regen Split. Other pages: Flat Armor Pen, Pen Armor Regen, Pen Warden.
+desc Loadout: Pen Regen Split.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback: Damage = Aggression
 - 1st Buyback: Utility = Purity | If going for Pestilence or Harmony
@@ -41,7 +42,7 @@ loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
 loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
 skill Q W E
 spells Blink, Blitz, Dispel, Stasis
-desc E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier. Loadout: Flat Armor Pen 12/12. Other page: Power Armor 16/16.
+desc E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier. Loadout: Flat Armor Pen 12/12.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = Aggression
 - Core Items = Destruction, Chaos
@@ -82,7 +83,7 @@ loadout EXP Hoplite = DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA
 skill Q W E
 levels E Q W | Q W E
 spells Vanquish, Blitz, Blink, Wither
-desc Take E at level 1 for your first camp, Q at level 2, then max Q first. Blitz or Blink 2nd. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Armor Hoplite, EXP Hoplite.
+desc Take E at level 1 for your first camp, Q at level 2, then max Q first. Blitz or Blink 2nd. Loadout: Standard Duelist.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback = Form, Pride | Unless you can full buy Vengeance
 - Core Items = Adamance, Vengeance, Rebirth, Resolve | I do not like building Power on Basko: low ratios outside of Q, and far too squishy to frontline
@@ -117,7 +118,7 @@ loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
 loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
 skill Q E W
 spells Blink, Dispel, Stasis
-desc You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking. Loadout: Armor Regen Warden (defensive sustain). Other page: Power Armor 16/16 (early power).
+desc You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking. Loadout: Armor Regen Warden (defensive sustain).
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = Might | Shop for your 1st Might ASAP to begin stacking. Full stacks transfer if you upgrade to Strife or Decay
 - Early Core Items = Strife, Might | As soon as you can afford Strife and maybe a second Might, try to recall to stack early
@@ -136,7 +137,7 @@ loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
 skill Q E W
 levels Q E Q W | Q E W
 spells Vanquish, Blitz, Blink, Wither, Dispel, Stasis
-desc No point into W until level 4. I prefer Blink 2nd to guarantee a surprise melee range Q. Tailwind works too. Loadout: Standard Duelist. Other page: Power Armor 16/16.
+desc No point into W until level 4. I prefer Blink 2nd to guarantee a surprise melee range Q. Tailwind works too. Loadout: Standard Duelist.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback = Might, Discipline
 - Core Items = Decay, Equilibrium, Subjugation | Decay + one debuff item: Equilibrium or Subjugation, whichever is best for the enemy
@@ -154,7 +155,7 @@ loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
 loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
 skill Q W E
 spells Drain, Blink, Blitz, Wither, Stasis, Tailwind
-desc Can max W first if it is a defensive lane. Loadout: Split Damage Warden. Other page: Armor Regen Warden.
+desc Can max W first if it is a defensive lane. Loadout: Split Damage Warden.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = Purity
 - Core Items = Pestilence, Devotion | Pestilence or Devotion
@@ -191,7 +192,7 @@ loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
 loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
 skill W E Q
 spells Bastion, Blink, Blitz, Drain, Dispel, Stasis
-desc Max W first, then E. Wither works too. Loadout: Power Armor 16/16. Other page: Flat Armor Pen 12/12.
+desc Max W first, then E. Wither works too. Loadout: Power Armor 16/16.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = Aggression
 - Core Items = Destruction, Conquest
@@ -244,7 +245,7 @@ loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
 loadout Lifedrain Power = BP6T42Z0ingIexgGLtdELqYJw5l8EdS
 skill Q E W
 spells Blink, Dispel, Blitz, Stasis, Bastion, Wither
-desc Spells in no particular order. Loadout: Split Damage Warden. Other pages: Armor Regen Warden, Lifedrain Power.
+desc Spells in no particular order. Loadout: Split Damage Warden.
 - Starting Items: Life = Life, 3x Vitality Potion | By far the safest start
 - Starting Items: Power = Power, 3x Vitality Potion | Mainly to greed a Strife build
 - 1st Buyback: Life = Might, Desire
@@ -263,7 +264,7 @@ loadout Armor Hoplite = 3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc
 loadout EXP Hoplite = DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA
 skill W E Q
 spells Vanquish, Blitz, Blink, Tailwind, Wither
-desc I prefer Blitz or Tailwind depending on how much CC they have. Loadout: Armor Hoplite. Other page: EXP Hoplite.
+desc I prefer Blitz or Tailwind depending on how much CC they have. Loadout: Armor Hoplite.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback: Form = Form
 - 1st Buyback: Glory = Pride | If going Glory
@@ -281,7 +282,7 @@ loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
 loadout Hoplite Duelist = QZo0biIZmqrgfaAj
 skill Q W E
 spells Vanquish, Blitz, Blink, Wither, Dispel, Bastion
-desc Vanquish and Blitz always. Loadout: Standard Duelist. Other page: Hoplite Duelist.
+desc Vanquish and Blitz always. Loadout: Standard Duelist.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback = Desire, Abolition | Ambition rush if you have Vim
 - Core Items = Ambition, Ruin
@@ -302,7 +303,7 @@ loadout Hoplite Duelist = QZo0biIZmqrgfaAj
 loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
 skill Q W E
 spells Vanquish, Blitz, Blink, Wither, Tailwind
-desc Loadout: Armor Hoplite. Other pages: EXP Hoplite, Hoplite Duelist, Standard Duelist.
+desc Loadout: Armor Hoplite.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback = Discipline, Growth | If no early debuff item: Subjugation or Equilibrium
 - Core Items = Rebirth, Subjugation, Equilibrium | Rebirth + Subjugation or Equilibrium
@@ -359,7 +360,7 @@ loadout CDR Warden = DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi
 loadout MS Haste = 2MF4fPEb9WspYI6u0BoUJik7aq
 skill Q E W
 spells Drain, Blink, Stasis, Wither, Dispel, Blitz
-desc Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen, Split Damage Warden, CDR Warden, MS Haste.
+desc Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout: Split Damage Regen.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback: Damage = Aggression
 - 1st Buyback: Utility = Purity | Utility/Haste build
@@ -378,7 +379,7 @@ loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
 loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
 skill E W Q
 spells Blitz, Tailwind, Wither, Drain
-desc Loadout: Split Damage Warden. Other page: Armor Regen Warden (Warden Armor Lane).
+desc Loadout: Split Damage Warden.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Shop = Prosperity, Resolve | Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get Prosperity.
 - Cheap Tier 2: Efficient = Growth, Resolve, Discipline | Cost efficient if behind. You can also opt for the other tier 2 items where it makes sense
@@ -398,7 +399,7 @@ loadout Armor Regen = t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL
 loadout Magic Resist Regen = t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88
 skill Q W E
 spells Drain, Tailwind, Wither
-desc Max Q first for damage, or E for guaranteed damage reduction and consistent output. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen.
+desc Max Q first for damage, or E for guaranteed damage reduction and consistent output. Loadout: Split Damage Regen.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = 2x Purity | If you can't afford a Pestilence or Devotion
 - 1st Buyback: Scaling = Prosperity | Scaling defensive
@@ -432,7 +433,7 @@ loadout Penetration Hoplite = 3hxPze2CT06SbFEddVXg4rKjdWo4xlEQFYk8lG
 loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
 skill Q W E
 spells Vanquish, Blink, Blitz
-desc Spells in order. Loadout: Penetration Hoplite (max Q first). On the Power Armor 16/16 page, max E first instead.
+desc Spells in order. Loadout: Penetration Hoplite.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback = 2x Form | Suffering from Magic? Opt for an early Conviction or Resolve rather than that second early Form
 - Core Items = Adamance, Preservation, Resolve
@@ -452,7 +453,7 @@ loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
 skill W Q E
 levels E W Q | W Q E
 spells Drain, Tailwind, Wither, Blink
-desc Usually start E at level 1 for stun setup on harass or an easy kill for invades. Loadout: Split Damage Warden. Other page: Armor Regen Warden.
+desc Usually start E at level 1 for stun setup on harass or an easy kill for invades. Loadout: Split Damage Warden.
 - Starting Items = Life, 3x Vitality Potion
 - Early Items = Purity [Standard], Vigor [Greed] | Vigor for greed, Purity for standard
 - 1st Buyback: Greed = Prosperity | Rush it without other purchases and be ahead. Must be done before 12-13 minutes for value
@@ -474,7 +475,7 @@ loadout Pen Warden = DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW
 skill E Q W
 levels Q E W | E Q W
 spells Bastion, Blink, Blitz, Drain, Tailwind, Dispel
-desc Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Split Damage Warden. Other pages: CDR Warden, MS Haste, Pen Regen Split, Flat Armor Pen, Pen Armor Regen, Pen Warden.
+desc Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Split Damage Warden.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = Aggression
 - Core Items = Destruction, Potency
@@ -494,7 +495,7 @@ loadout Armor Hoplite = 3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc
 loadout Lifedrain Power = BP6T42Z0ingIexgGLtdELqYJw5l8EdS
 skill W Q E
 spells Vanquish, Blitz, Blink, Wither
-desc Loadout: Standard Duelist. Other pages: Armor Hoplite, Lifedrain Power.
+desc Loadout: Standard Duelist.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback: Hoplite = Form, Desire | Hoplite loadout
 - 1st Buyback: Duelist = Pride, Desire | Duelist loadout
@@ -529,7 +530,7 @@ loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
 loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
 skill Q E W
 spells Dispel, Blink, Blitz
-desc Spells in no particular order. Loadout: Standard Duelist. Other page: Ravager Power.
+desc Spells in no particular order. Loadout: Standard Duelist.
 - Starting Items = Hunger, Vitality Potion
 - Core Items = Pursuit, Pain, Resonance, Rage | Purchase in order, left to right
 - Late Game Core = Justice | Late game additional core
@@ -542,7 +543,7 @@ loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
 skill E W Q
 levels E Q W | E3 W E Q
 spells Dispel, Blink, Blitz
-desc 1 point in Q early for tough last hits, then 3 points into E and max W. Save the rest of Q until W and E are maxed. Loadout: Standard Duelist. Other page: Ravager Power.
+desc 1 point in Q early for tough last hits, then 3 points into E and max W. Save the rest of Q until W and E are maxed. Loadout: Standard Duelist.
 - Starting Items = Hunger, Vitality Potion
 - 1st Shop = Desire, Abolition | If you can full buy Ambition, prioritize it
 - Core Items = Ambition, Ruin, Fate | For an earlier mid-game spike, double Abolition: the on-hit passive is stackable
@@ -570,7 +571,7 @@ loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
 loadout CDR Warden = DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi
 skill E Q W
 spells Blink, Blitz, Tailwind, Wither, Dispel
-desc Spells in no particular order. Loadout: Split Damage Warden. Other page: CDR Warden.
+desc Spells in no particular order. Loadout: Split Damage Warden.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Shop = Prosperity | Scaling defensive item to make Viyana less squishy
 - Core Items = Harmony | Standard 1st core purchase, helps with CDR
@@ -591,7 +592,7 @@ loadout Experimental % Haste = 3AJkKVoLIBmt1rSNLiGRSQBZVdkU7Rp6r7
 skill E W Q
 levels E W Q | E3 W E Q
 spells Vanquish, Blitz, Blink, Wither, Dispel, Bastion
-desc 3 points in E, then max W first. Vanquish and Blitz always. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Experimental % Haste (must max E first).
+desc 3 points in E, then max W first. Vanquish and Blitz always. Loadout: Standard Duelist.
 - Starting Items = Resilience, 3x Vitality Potion
 - 1st Buyback = Desire, Might
 - Core Items = Ambition, Decay, Adamance, Oppression | Oppression or Adamance depends on enemy damage
@@ -613,7 +614,7 @@ loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
 skill Q E W
 levels W Q E | Q E W
 spells Blink, Dispel, Stasis, Blitz, Tailwind, Wither
-desc Take W first, then max Q, then E. Loadout: Power Armor 16/16. Other pages: Flat Armor Pen 12/12, Split Damage Warden, Armor Regen Warden.
+desc Take W first, then max Q, then E. Loadout: Power Armor 16/16.
 - Starting Items = Life, 3x Vitality Potion
 - 1st Buyback = Aggression
 - Core Items = Destruction, Chaos

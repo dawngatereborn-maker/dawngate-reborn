@@ -210,7 +210,8 @@ def main(argv):
         print(len(guides), 'guides,', bad, 'differences')
         sys.exit(1 if bad else 0)
     with open(out, 'w', encoding='utf-8', newline='\n') as fh:
-        json.dump([g for _, g in guides], fh, ensure_ascii=False, indent=1)
+        # the game gets one loadout per guide, the first (Decade: several are confusing); the source keeps the others
+        json.dump([dict(g, loadouts=g['loadouts'][:1]) if 'loadouts' in g else g for _, g in guides], fh, ensure_ascii=False, indent=1)
         fh.write('\n')
     print(len(guides), 'guides for', len({s for s, _ in guides}), 'Shapers ->', out)
 

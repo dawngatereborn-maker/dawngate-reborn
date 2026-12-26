@@ -166,18 +166,6 @@
    {
     "name": "Pen Regen Split",
     "code": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp"
-   },
-   {
-    "name": "Flat Armor Pen",
-    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
-   },
-   {
-    "name": "Pen Armor Regen",
-    "code": "4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0"
-   },
-   {
-    "name": "Pen Warden",
-    "code": "DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW"
    }
   ],
   "loadout": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp",
@@ -194,7 +182,7 @@
    "Wither",
    "Dispel"
   ],
-  "desc": "Loadout: Pen Regen Split. Other pages: Flat Armor Pen, Pen Armor Regen, Pen Warden."
+  "desc": "Loadout: Pen Regen Split."
  },
  {
   "shaper": "Dancer",
@@ -374,10 +362,6 @@
    {
     "name": "Flat Armor Pen 12/12",
     "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
-   },
-   {
-    "name": "Power Armor 16/16",
-    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
    }
   ],
   "loadout": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK",
@@ -392,7 +376,7 @@
    "Dispel",
    "Stasis"
   ],
-  "desc": "E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier. Loadout: Flat Armor Pen 12/12. Other page: Power Armor 16/16."
+  "desc": "E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier. Loadout: Flat Armor Pen 12/12."
  },
  {
   "shaper": "Dancer",
@@ -720,18 +704,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Hoplite Duelist",
-    "code": "QZo0biIZmqrgfaAj"
-   },
-   {
-    "name": "Armor Hoplite",
-    "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
-   },
-   {
-    "name": "EXP Hoplite",
-    "code": "DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -747,7 +719,7 @@
    "Blink",
    "Wither"
   ],
-  "desc": "Take E at level 1 for your first camp, Q at level 2, then max Q first. Blitz or Blink 2nd. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Armor Hoplite, EXP Hoplite."
+  "desc": "Take E at level 1 for your first camp, Q at level 2, then max Q first. Blitz or Blink 2nd. Loadout: Standard Duelist."
  },
  {
   "shaper": "Warden",
@@ -1064,10 +1036,6 @@
    {
     "name": "Armor Regen Warden",
     "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
-   },
-   {
-    "name": "Power Armor 16/16",
-    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
    }
   ],
   "loadout": "ekyCQ4r7FNTg4DFkwSx587etzNzB",
@@ -1081,7 +1049,7 @@
    "Dispel",
    "Stasis"
   ],
-  "desc": "You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking. Loadout: Armor Regen Warden (defensive sustain). Other page: Power Armor 16/16 (early power)."
+  "desc": "You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking. Loadout: Armor Regen Warden (defensive sustain)."
  },
  {
   "shaper": "Desecrator",
@@ -1247,10 +1215,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Power Armor 16/16",
-    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -1268,7 +1232,7 @@
    "Dispel",
    "Stasis"
   ],
-  "desc": "No point into W until level 4. I prefer Blink 2nd to guarantee a surprise melee range Q. Tailwind works too. Loadout: Standard Duelist. Other page: Power Armor 16/16."
+  "desc": "No point into W until level 4. I prefer Blink 2nd to guarantee a surprise melee range Q. Tailwind works too. Loadout: Standard Duelist."
  },
  {
   "shaper": "Dreamer",
@@ -1415,10 +1379,6 @@
    {
     "name": "Split Damage Warden",
     "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "Armor Regen Warden",
-    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
    }
   ],
   "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
@@ -1435,7 +1395,7 @@
    "Stasis",
    "Tailwind"
   ],
-  "desc": "Can max W first if it is a defensive lane. Loadout: Split Damage Warden. Other page: Armor Regen Warden."
+  "desc": "Can max W first if it is a defensive lane. Loadout: Split Damage Warden."
  },
  {
   "shaper": "Golem",
@@ -1880,10 +1840,6 @@
    {
     "name": "Power Armor 16/16",
     "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
-   },
-   {
-    "name": "Flat Armor Pen 12/12",
-    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
    }
   ],
   "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
@@ -1900,7 +1856,7 @@
    "Dispel",
    "Stasis"
   ],
-  "desc": "Max W first, then E. Wither works too. Loadout: Power Armor 16/16. Other page: Flat Armor Pen 12/12."
+  "desc": "Max W first, then E. Wither works too. Loadout: Power Armor 16/16."
  },
  {
   "shaper": "Golem",
@@ -2483,14 +2439,6 @@
    {
     "name": "Split Damage Warden",
     "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "Armor Regen Warden",
-    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
-   },
-   {
-    "name": "Lifedrain Power",
-    "code": "BP6T42Z0ingIexgGLtdELqYJw5l8EdS"
    }
   ],
   "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
@@ -2507,7 +2455,7 @@
    "Bastion",
    "Wither"
   ],
-  "desc": "Spells in no particular order. Loadout: Split Damage Warden. Other pages: Armor Regen Warden, Lifedrain Power."
+  "desc": "Spells in no particular order. Loadout: Split Damage Warden."
  },
  {
   "shaper": "HuTank",
@@ -2663,10 +2611,6 @@
    {
     "name": "Armor Hoplite",
     "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
-   },
-   {
-    "name": "EXP Hoplite",
-    "code": "DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA"
    }
   ],
   "loadout": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc",
@@ -2682,7 +2626,7 @@
    "Tailwind",
    "Wither"
   ],
-  "desc": "I prefer Blitz or Tailwind depending on how much CC they have. Loadout: Armor Hoplite. Other page: EXP Hoplite."
+  "desc": "I prefer Blitz or Tailwind depending on how much CC they have. Loadout: Armor Hoplite."
  },
  {
   "shaper": "Survivor",
@@ -2850,10 +2794,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Hoplite Duelist",
-    "code": "QZo0biIZmqrgfaAj"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -2870,7 +2810,7 @@
    "Dispel",
    "Bastion"
   ],
-  "desc": "Vanquish and Blitz always. Loadout: Standard Duelist. Other page: Hoplite Duelist."
+  "desc": "Vanquish and Blitz always. Loadout: Standard Duelist."
  },
  {
   "shaper": "Raider",
@@ -2991,18 +2931,6 @@
    {
     "name": "Armor Hoplite",
     "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
-   },
-   {
-    "name": "EXP Hoplite",
-    "code": "DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA"
-   },
-   {
-    "name": "Hoplite Duelist",
-    "code": "QZo0biIZmqrgfaAj"
-   },
-   {
-    "name": "Standard Duelist",
-    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
    }
   ],
   "loadout": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc",
@@ -3018,7 +2946,7 @@
    "Wither",
    "Tailwind"
   ],
-  "desc": "Loadout: Armor Hoplite. Other pages: EXP Hoplite, Hoplite Duelist, Standard Duelist."
+  "desc": "Loadout: Armor Hoplite."
  },
  {
   "shaper": "Savage",
@@ -3684,26 +3612,6 @@
    {
     "name": "Split Damage Regen",
     "code": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX"
-   },
-   {
-    "name": "Armor Regen",
-    "code": "t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL"
-   },
-   {
-    "name": "Magic Resist Regen",
-    "code": "t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88"
-   },
-   {
-    "name": "Split Damage Warden",
-    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "CDR Warden",
-    "code": "DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi"
-   },
-   {
-    "name": "MS Haste",
-    "code": "2MF4fPEb9WspYI6u0BoUJik7aq"
    }
   ],
   "loadout": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX",
@@ -3720,7 +3628,7 @@
    "Dispel",
    "Blitz"
   ],
-  "desc": "Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen, Split Damage Warden, CDR Warden, MS Haste."
+  "desc": "Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout: Split Damage Regen."
  },
  {
   "shaper": "Druid",
@@ -3884,10 +3792,6 @@
    {
     "name": "Split Damage Warden",
     "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "Armor Regen Warden",
-    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
    }
   ],
   "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
@@ -3902,7 +3806,7 @@
    "Wither",
    "Drain"
   ],
-  "desc": "Loadout: Split Damage Warden. Other page: Armor Regen Warden (Warden Armor Lane)."
+  "desc": "Loadout: Split Damage Warden."
  },
  {
   "shaper": "Doll",
@@ -4039,14 +3943,6 @@
    {
     "name": "Split Damage Regen",
     "code": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX"
-   },
-   {
-    "name": "Armor Regen",
-    "code": "t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL"
-   },
-   {
-    "name": "Magic Resist Regen",
-    "code": "t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88"
    }
   ],
   "loadout": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX",
@@ -4060,7 +3956,7 @@
    "Tailwind",
    "Wither"
   ],
-  "desc": "Max Q first for damage, or E for guaranteed damage reduction and consistent output. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen."
+  "desc": "Max Q first for damage, or E for guaranteed damage reduction and consistent output. Loadout: Split Damage Regen."
  },
  {
   "shaper": "Otter",
@@ -4346,10 +4242,6 @@
    {
     "name": "Penetration Hoplite",
     "code": "3hxPze2CT06SbFEddVXg4rKjdWo4xlEQFYk8lG"
-   },
-   {
-    "name": "Power Armor 16/16",
-    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
    }
   ],
   "loadout": "3hxPze2CT06SbFEddVXg4rKjdWo4xlEQFYk8lG",
@@ -4363,7 +4255,7 @@
    "Blink",
    "Blitz"
   ],
-  "desc": "Spells in order. Loadout: Penetration Hoplite (max Q first). On the Power Armor 16/16 page, max E first instead."
+  "desc": "Spells in order. Loadout: Penetration Hoplite."
  },
  {
   "shaper": "Sculptor",
@@ -4477,10 +4369,6 @@
    {
     "name": "Split Damage Warden",
     "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "Armor Regen Warden",
-    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
    }
   ],
   "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
@@ -4496,7 +4384,7 @@
    "Wither",
    "Blink"
   ],
-  "desc": "Usually start E at level 1 for stun setup on harass or an easy kill for invades. Loadout: Split Damage Warden. Other page: Armor Regen Warden."
+  "desc": "Usually start E at level 1 for stun setup on harass or an easy kill for invades. Loadout: Split Damage Warden."
  },
  {
   "shaper": "SnowQueen",
@@ -4729,30 +4617,6 @@
    {
     "name": "Split Damage Warden",
     "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "CDR Warden",
-    "code": "DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi"
-   },
-   {
-    "name": "MS Haste",
-    "code": "2MF4fPEb9WspYI6u0BoUJik7aq"
-   },
-   {
-    "name": "Pen Regen Split",
-    "code": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp"
-   },
-   {
-    "name": "Flat Armor Pen 12/12",
-    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
-   },
-   {
-    "name": "Pen Armor Regen",
-    "code": "4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0"
-   },
-   {
-    "name": "Pen Warden",
-    "code": "DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW"
    }
   ],
   "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
@@ -4770,7 +4634,7 @@
    "Tailwind",
    "Dispel"
   ],
-  "desc": "Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Split Damage Warden. Other pages: CDR Warden, MS Haste, Pen Regen Split, Flat Armor Pen, Pen Armor Regen, Pen Warden."
+  "desc": "Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Split Damage Warden."
  },
  {
   "shaper": "Penitent",
@@ -4902,14 +4766,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Armor Hoplite",
-    "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
-   },
-   {
-    "name": "Lifedrain Power",
-    "code": "BP6T42Z0ingIexgGLtdELqYJw5l8EdS"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -4924,7 +4780,7 @@
    "Blink",
    "Wither"
   ],
-  "desc": "Loadout: Standard Duelist. Other pages: Armor Hoplite, Lifedrain Power."
+  "desc": "Loadout: Standard Duelist."
  },
  {
   "shaper": "SkyCaptain",
@@ -5150,10 +5006,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Ravager Power",
-    "code": "szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -5167,7 +5019,7 @@
    "Blink",
    "Blitz"
   ],
-  "desc": "Spells in no particular order. Loadout: Standard Duelist. Other page: Ravager Power."
+  "desc": "Spells in no particular order. Loadout: Standard Duelist."
  },
  {
   "shaper": "Creature",
@@ -5279,10 +5131,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Ravager Power",
-    "code": "szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -5297,7 +5145,7 @@
    "Blink",
    "Blitz"
   ],
-  "desc": "1 point in Q early for tough last hits, then 3 points into E and max W. Save the rest of Q until W and E are maxed. Loadout: Standard Duelist. Other page: Ravager Power."
+  "desc": "1 point in Q early for tough last hits, then 3 points into E and max W. Save the rest of Q until W and E are maxed. Loadout: Standard Duelist."
  },
  {
   "shaper": "DeepOne",
@@ -5539,10 +5387,6 @@
    {
     "name": "Split Damage Warden",
     "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "CDR Warden",
-    "code": "DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi"
    }
   ],
   "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
@@ -5558,7 +5402,7 @@
    "Wither",
    "Dispel"
   ],
-  "desc": "Spells in no particular order. Loadout: Split Damage Warden. Other page: CDR Warden."
+  "desc": "Spells in no particular order. Loadout: Split Damage Warden."
  },
  {
   "shaper": "WarlockKnight",
@@ -5780,14 +5624,6 @@
    {
     "name": "Standard Duelist",
     "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
-   },
-   {
-    "name": "Hoplite Duelist",
-    "code": "QZo0biIZmqrgfaAj"
-   },
-   {
-    "name": "Experimental % Haste",
-    "code": "3AJkKVoLIBmt1rSNLiGRSQBZVdkU7Rp6r7"
    }
   ],
   "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
@@ -5805,7 +5641,7 @@
    "Dispel",
    "Bastion"
   ],
-  "desc": "3 points in E, then max W first. Vanquish and Blitz always. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Experimental % Haste (must max E first)."
+  "desc": "3 points in E, then max W first. Vanquish and Blitz always. Loadout: Standard Duelist."
  },
  {
   "shaper": "LoreMaster",
@@ -5961,18 +5797,6 @@
    {
     "name": "Power Armor 16/16",
     "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
-   },
-   {
-    "name": "Flat Armor Pen 12/12",
-    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
-   },
-   {
-    "name": "Split Damage Warden",
-    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
-   },
-   {
-    "name": "Armor Regen Warden",
-    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
    }
   ],
   "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
@@ -5990,6 +5814,6 @@
    "Tailwind",
    "Wither"
   ],
-  "desc": "Take W first, then max Q, then E. Loadout: Power Armor 16/16. Other pages: Flat Armor Pen 12/12, Split Damage Warden, Armor Regen Warden."
+  "desc": "Take W first, then max Q, then E. Loadout: Power Armor 16/16."
  }
 ]

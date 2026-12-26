@@ -55,7 +55,7 @@ const (
 	MaxSecItems = 12
 	MaxSpells   = 6
 	MaxCode     = 48
-	MaxLoadouts = 8
+	MaxLoadouts = 1        // one page per guide: several are confusing (Decade)
 	MaxPageName = 32       // blaze cuts loadout page names here too
 	MaxPerUser  = 50       // saved guides per account
 	ListSize    = 20       // guides in a list event
@@ -428,7 +428,7 @@ func (s *Service) Validate(g Guide) (Guide, error) {
 		return out, errors.New("bad loadout code")
 	}
 	if len(g.Loadouts) > MaxLoadouts {
-		return out, fmt.Errorf("at most %d loadouts", MaxLoadouts)
+		return out, fmt.Errorf("at most %d loadout", MaxLoadouts)
 	}
 	codes := map[string]bool{}
 	for _, l := range g.Loadouts {
