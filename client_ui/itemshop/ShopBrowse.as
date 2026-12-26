@@ -250,7 +250,10 @@ package {
         private var classicSel:String = ""; // the selection Classic last followed
         private var own:String = "";    // the owned item whose inventory slot was clicked last: its path is the one shown
         private var ownSel:String = ""; // the game's selection at that click (it may stay on it, or clear, or follow)
-        private var railOpen:Array = [0, 0, 0]; // Classic's filter column: which of Offense, Utility, Defense is open
+        // Classic's filter column, as the original shop's: an open group is itself a filter, and any number of its
+        // stats can be ticked. An item has to match all of them.
+        private var railOpen:Array = [0, 0, 0]; // Offense, Utility, Defense
+        private var ticks:Object = {};          // FILTERS index -> true
         private var drawn:String = "";
         private var heldSig:String = "";
         private var affordSig:int = 0;
@@ -505,12 +508,15 @@ package {
                 // Classic follows the selection from anywhere (Grid, a tree, a guide, search), as the live shop's
                 // columns do: the item's path is shown with its lines
                 classicSel = sel;
+                if (sel != "" && items[sel] != null && !matches(items[sel])) {
+                    clearTicks();
+                }
                 if (sel != "" && items[sel] != null && items[sel].t >= 0 && items[sel].t <= 2) {
                     classicPick(sel);
                 }
             }
             var sig:String = [t, tree, view, filt, grp, query, sel, own, cpB, cpA, heldSig, nx != null ? nx.k + nx.author : "",
-                rowsCount, affordSig, railOpen.join("")].join("/");
+                rowsCount, affordSig, railOpen.join(""), ticked().join(",")].join("/");
             if (sig != drawn) {
                 drawn = sig;
                 draw();
@@ -788,7 +794,7 @@ package {
                     head("Search results", 190);
                     drawSearch();
                 } else if (tree < 0) {
-                    head("Every item \u00B7 the game\u2019s shop order", 190);
+                    head(view == "classic" ? "Pick an item to see its upgrades" : "Every item \u00B7 the game\u2019s shop order", 190);
                     drawToggle();
                     if (view == "classic") {
                         drawClassic();
@@ -917,6 +923,7 @@ package {
             own = k;
             ownSel = sel;
             if (tree < 0 && view == "classic") {
+                clearTicks();
                 cpB = cpA = ""; // picked afresh: a second click on a Basic item would close it
                 classicPick(k);
             } else if (tree < 0 || !pathSet(k)[BASES[tree]]) { // an item of two trees stays in the one that is open
@@ -971,6 +978,12 @@ package {
 
         private function viewPick(v:String):Function {
             return function ():void {
+                if (v != view) { // the two filter columns work differently: each view starts without a filter
+                    filt = -1;
+                    grp = "";
+                    clearTicks();
+                    railScroll = 0;
+                }
                 view = v;
                 own = "";
                 cpB = cpA = "";
@@ -983,18 +996,22 @@ package {
 
         private function drawRail():void {
             var y:Number = 2;
-            y = railRow("All items", -1, "", y, 0, true);
+            if (view != "classic") {
+                y = railRow("All items", -1, "", y, 0, true);
+            }
             for (var gi:int = 0; gi < GROUPS.length; gi++) {
                 var g:Array = GROUPS[gi] as Array;
                 if (view == "classic") {
-                    // the live shop's filter column: each group a header that opens and closes (the one holding the
-                    // chosen filter stays open)
-                    var mine:Boolean = grp == g[0] || (filt >= 0 && FILTERS[filt][0] == g[0]);
-                    var open:Boolean = railOpen[gi] == 1 || mine;
-                    y = railHead(String(g[1]), gi, open, mine, y);
-                    if (!open) {
-                        continue;
+                    // the original shop's filter column: each group a header that opens and closes, its stats with
+                    // tick boxes; a stat no item left in the lists has is grey
+                    var open:Boolean = railOpen[gi] == 1;
+                    y = railHead(String(g[1]), gi, open, y);
+                    for (var ti:int = 0; open && ti < FILTERS.length; ti++) {
+                        if (FILTERS[ti][0] == g[0]) {
+                            y = tickRow(String(FILTERS[ti][1]), ti, y);
+                        }
                     }
+                    continue;
                 } else {
                     var h:TextField = txt(15, LABEL);
                     h.text = String(g[1]);
@@ -1030,7 +1047,7 @@ package {
         private var midFixed:Shape = null;
 
         // a Classic group header (150 x 24): framed, a triangle that points right when closed and down when open
-        private function railHead(label:String, gi:int, open:Boolean, mine:Boolean, y:Number):Number {
+        private function railHead(label:String, gi:int, open:Boolean, y:Number):Number {
             var b:Sprite = new Sprite();
             b.x = 2;
             b.y = y + 2;
@@ -1061,14 +1078,99 @@ package {
             t.width = 126;
             b.addChild(t);
             button(b, function ():void {
-                if (mine && open) {
-                    return; // holds the chosen filter: pick "All items" to close it
-                }
                 railOpen[gi] = open ? 0 : 1;
-                railScroll = 0;
+                for (var i:int = 0; i < FILTERS.length; i++) {
+                    if (FILTERS[i][0] == GROUPS[gi][0]) {
+                        delete ticks[i];
+                    }
+                }
+                filterChanged();
             });
             railBody.addChild(b);
             return y + 28;
+        }
+
+        // a Classic stat with its tick box
+        private function tickRow(label:String, f:int, y:Number):Number {
+            var on:Boolean = ticks[f] === true;
+            var can:Boolean = on || anyWith(f);
+            var b:Sprite = new Sprite();
+            b.x = 2;
+            b.y = y;
+            var gr:Graphics = b.graphics;
+            gr.beginFill(0, 0.01);
+            gr.drawRect(0, 0, 150, 21);
+            gr.endFill();
+            gr.beginFill(on ? TEAL : 0x5D5640);
+            gr.drawRect(4, 4, 13, 13);
+            gr.endFill();
+            gr.beginFill(0x14110F);
+            gr.drawRect(5, 5, 11, 11);
+            gr.endFill();
+            if (on) {
+                gr.beginFill(TEAL);
+                gr.drawRect(7, 7, 7, 7);
+                gr.endFill();
+            }
+            var t:TextField = txt(13, on ? TEAL : WHITE);
+            t.text = label;
+            t.x = 22;
+            t.y = 0;
+            t.width = 128;
+            b.addChild(t);
+            if (can) {
+                button(b, function ():void {
+                    if (on) {
+                        delete ticks[f];
+                    } else {
+                        ticks[f] = true;
+                    }
+                    filterChanged();
+                });
+            } else {
+                b.alpha = 0.35;
+            }
+            railBody.addChild(b);
+            return y + 21;
+        }
+
+        // a Classic filter was changed: the columns show what matches, not the picked item's path (as in the original)
+        private function filterChanged():void {
+            cpB = cpA = "";
+            own = "";
+            classicSel = sel;
+            midScroll = 0;
+        }
+
+        // would any item stay if this stat were ticked too?
+        private function anyWith(f:int):Boolean {
+            for (var t:int = 0; t < 3; t++) { // the lists, not items: that one always holds the Lightning items
+                for each (var k:String in tiers[t]) {
+                    if (items[k].tags.indexOf(f.toString(16)) >= 0 && matches(items[k])) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private function ticked():Array {
+            var l:Array = [];
+            for (var i:int = 0; i < FILTERS.length; i++) {
+                if (ticks[i] === true) {
+                    l.push(i);
+                }
+            }
+            return l;
+        }
+
+        private function clearTicks():void {
+            railOpen = [0, 0, 0];
+            ticks = {};
+        }
+
+        private function filtering():Boolean {
+            return view == "classic" ? railOpen.indexOf(1) >= 0 : filt >= 0 || grp != "";
         }
 
         private function railRow(label:String, f:int, g:String, y:Number, dot:uint, bold:Boolean):Number {
@@ -1114,6 +1216,19 @@ package {
         }
 
         private function matches(it:Object):Boolean {
+            if (view == "classic") {
+                for (var gi:int = 0; gi < GROUPS.length; gi++) {
+                    if (railOpen[gi] == 1 && it.grp.indexOf(GROUPS[gi][0]) < 0) {
+                        return false;
+                    }
+                }
+                for each (var f:int in ticked()) {
+                    if (it.tags.indexOf(f.toString(16)) < 0) {
+                        return false;
+                    }
+                }
+                return true;
+            }
             if (filt >= 0 && it.tags.indexOf(filt.toString(16)) < 0) {
                 return false;
             }
@@ -1145,7 +1260,7 @@ package {
                     tl.x = 6 + (i % 12) * 45;
                     tl.y = y + Math.floor(i / 12) * 45;
                     var it:Object = items[l[i]];
-                    tl.alpha = (filt >= 0 || grp != "") && !matches(it) ? 0.22 : 1;
+                    tl.alpha = filtering() && !matches(it) ? 0.22 : 1;
                     midBody.addChild(tl);
                 }
                 y += Math.ceil(l.length / 12) * 45;
@@ -1190,11 +1305,14 @@ package {
 
         // Classic: the live shop's three columns and its path behaviour
         private function drawClassic():void {
-            var filtered:Boolean = filt >= 0 || grp != "";
+            // Nothing picked: the Basic items only. A filter: the Basic items that don't match go dark, the other two
+            // columns hold only what matches.
+            var filtered:Boolean = filtering();
             var path:Boolean = cpB != "" && !filtered;
+            var fits:Function = function (k:String, ...z):Boolean { return matches(items[k]); };
             var lists:Array = [tiers[0],
-                path ? items[cpB].into : tiers[1],
-                path ? (cpA != "" ? items[cpA].into : []) : tiers[2]];
+                path ? items[cpB].into : (filtered ? tiers[1].filter(fits) : []),
+                path && cpA != "" ? items[cpA].into : (filtered ? tiers[2].filter(fits) : [])];
             var off:Array = [0, 0, 0];
             if (path) {
                 off[1] = Math.max(0, (lists[0] as Array).indexOf(cpB) + 0.5 - lists[1].length / 2);
@@ -1358,7 +1476,7 @@ package {
             // The tray is a plain shape in midBody, and its cards and "or" texts sit in midBody too, like the Advanced
             // cards: a kept card nested in a clip that a redraw drops broke in the client (build 14).
             // a stat filter alone decides what is dimmed (dimTo): the selected item's path must not dim what it matches
-            var off:Boolean = filt < 0 && grp == "" && path != null && !path[a];
+            var off:Boolean = !filtering() && path != null && !path[a];
             var tray:Shape = new Shape();
             tray.x = 194;
             tray.y = ry;
@@ -1411,7 +1529,7 @@ package {
         }
 
         private function dimTo(s:Sprite, k:String, path:Object):void {
-            if (filt >= 0 || grp != "") {
+            if (filtering()) {
                 if (!matches(items[k])) {
                     s.alpha = 0.25;
                 }
@@ -1796,6 +1914,12 @@ package {
             }
             tagItem(s, k);
             button(s, function ():void {
+                if (filtering() && matches(it)) {
+                    classicSel = k; // the filter stays, as in the original; an item it hides or darkens ends it
+                    select(k, false);
+                    return;
+                }
+                clearTicks();
                 classicPick(k);
                 classicSel = k; // picked here: not followed again
                 select(k, false);
