@@ -248,6 +248,8 @@ package {
         private var sel:String = "";
         private var cpB:String = "", cpA:String = ""; // the Classic view's picked Basic and Advanced
         private var classicSel:String = ""; // the selection Classic last followed
+        private var own:String = "";    // the owned item whose inventory slot was clicked last: its path is the one shown
+        private var ownSel:String = ""; // the game's selection at that click (it may stay on it, or clear, or follow)
         private var railOpen:Array = [0, 0, 0]; // Classic's filter column: which of Offense, Utility, Defense is open
         private var drawn:String = "";
         private var heldSig:String = "";
@@ -334,6 +336,11 @@ package {
             bus.selected = selectedKey;
             bus.keyOfIcon = keyOfIcon;
             bus.show = showItem;
+            for each (var n:String in INV) {
+                if (shop[n] is DisplayObject) {
+                    DisplayObject(shop[n]).addEventListener(MouseEvent.CLICK, slotClicker(n), false, 0, false); // strong: a closure
+                }
+            }
             layer = new Sprite();
             addChild(layer);
             tabsBox = new Sprite();
@@ -476,6 +483,7 @@ package {
             if (h != heldSig) {
                 heldSig = h;
                 prices = {};
+                own = ""; // sold, refunded or moved: the slot clicked is not what it was
             }
             tab = t;
             layer.visible = t == "items" || t == "cons";
@@ -486,6 +494,13 @@ package {
             if (frames % 30 == 0) {
                 affordSig = affordable(); // red prices turn back when the vim comes in: a redraw only then
             }
+            if (own != "") {
+                if (sel == "" || sel == ownSel || sel == own) {
+                    classicSel = sel; // the click on the owned item already set Classic's path
+                } else {
+                    own = ""; // something else was selected since
+                }
+            }
             if (view == "classic" && sel != classicSel) {
                 // Classic follows the selection from anywhere (Grid, a tree, a guide, search), as the live shop's
                 // columns do: the item's path is shown with its lines
@@ -494,7 +509,7 @@ package {
                     classicPick(sel);
                 }
             }
-            var sig:String = [t, tree, view, filt, grp, query, sel, cpB, cpA, heldSig, nx != null ? nx.k + nx.author : "",
+            var sig:String = [t, tree, view, filt, grp, query, sel, own, cpB, cpA, heldSig, nx != null ? nx.k + nx.author : "",
                 rowsCount, affordSig, railOpen.join("")].join("/");
             if (sig != drawn) {
                 drawn = sig;
@@ -713,6 +728,7 @@ package {
             if (r == null || it == null) {
                 return false;
             }
+            own = "";
             var ok:Object = ExternalInterface.call(it.t == 3 ? "MaxisItemShop.OnConsClicked" : "MaxisItemShop.OnItemClicked", r.id);
             if (ok) {
                 shop.ShowSelectedItem(String(r.assetID), String(r.icon));
@@ -872,6 +888,40 @@ package {
                 tree = BASES.indexOf(b);
             }
             sel = k;
+            own = "";
+            midScroll = 0;
+            drawn = "";
+        }
+
+        // An owned item clicked in its inventory slot while Items is open: what it builds into comes up, in its Basic
+        // item's tree, or in Classic's columns when Classic is the view. The game's own handler still selects the slot
+        // for selling. On Guides and Consumables the page stays.
+        private function slotClicker(n:String):Function {
+            return function (e:MouseEvent):void {
+                if (e.ctrlKey || e.altKey || isRightButton(e)) {
+                    return; // the team ping, and the game's own right click
+                }
+                try {
+                    showOwned(keyOfIcon(String(shop[n].mcIcon.Resource)));
+                } catch (err:Error) {
+                    oops("slot " + n, err);
+                }
+            };
+        }
+
+        private function showOwned(k:String):void {
+            if (k == "" || items[k] == null || items[k].t > 2 || String(bus.tab) != "items") {
+                return;
+            }
+            clearSearch();
+            own = k;
+            ownSel = sel;
+            if (tree < 0 && view == "classic") {
+                cpB = cpA = ""; // picked afresh: a second click on a Basic item would close it
+                classicPick(k);
+            } else if (tree < 0 || !pathSet(k)[BASES[tree]]) { // an item of two trees stays in the one that is open
+                tree = BASES.indexOf(treeOf(k));
+            }
             midScroll = 0;
             drawn = "";
         }
@@ -922,6 +972,7 @@ package {
         private function viewPick(v:String):Function {
             return function ():void {
                 view = v;
+                own = "";
                 cpB = cpA = "";
                 classicSel = ""; // Classic picks up the present selection
                 midScroll = 0;
@@ -1255,7 +1306,8 @@ package {
             var step:Number = Math.min(90, Math.floor((MID_H - 4) / Math.max(1, n))); // the tree always fits: no scrolling
             var hgt:Number = n * step - 4;
             var top:Number = Math.max(4, (MID_H - hgt) / 2);
-            var path:Object = sel != "" && treeOf(sel) == b ? pathSet(sel) : null;
+            var on:String = own != "" ? own : sel;
+            var path:Object = on != "" && treeOf(on) == b ? pathSet(on) : null;
             var g:Graphics = midBody.graphics;
             var base:Sprite = card(b, 76, "");
             base.x = 6;
@@ -1305,7 +1357,8 @@ package {
             var tw:Number = 4 + legs.length * cw + Math.max(0, legs.length - 1) * gap;
             // The tray is a plain shape in midBody, and its cards and "or" texts sit in midBody too, like the Advanced
             // cards: a kept card nested in a clip that a redraw drops broke in the client (build 14).
-            var off:Boolean = path != null && !path[a];
+            // a stat filter alone decides what is dimmed (dimTo): the selected item's path must not dim what it matches
+            var off:Boolean = filt < 0 && grp == "" && path != null && !path[a];
             var tray:Shape = new Shape();
             tray.x = 194;
             tray.y = ry;
