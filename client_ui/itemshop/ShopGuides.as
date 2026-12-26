@@ -16,8 +16,8 @@
 //    number, in the old HUD's box (#1D160C to #0C0905, 1 px gold rim #D4A94A, number #F4E9CF).
 // The Guides tab:
 //  - left, the guides for the Shaper played: the pinned one first, then the player's own, favourites and the top
-//    public ones (the server's guides.match), and the game's own Recommended build as the "Original" guide (read from
-//    the hidden Recommended row, so it shows without a server); a row: badges, votes, title, author and role;
+//    public ones, the project's own before other players' (the server's guides.match). The game's own Recommended
+//    build, Waystone's of 2014, is not shown (Decade, 2026-12-25). A row: badges, votes, title, author and role;
 //  - the centre: the guide's Buy next / Then / Then cards (the first three items of the guide after its starting
 //    section that the player doesn't hold and hasn't built past, with the game's price and stats), then every
 //    section (up to 12) as the shop's own icons, repeats as xN, the author's notes on hover, no prices;
@@ -103,13 +103,6 @@ package {
             varion: "Gunman", vex: "Creature", viridian: "DeepOne", viyana: "BloodMage", voluc: "WarlockKnight",
             zalgus: "LoreMaster", kel: "Shepherd", lillin: "Planeswalker", mikella: "MerchantPrincess",
             nissa: "HighHuntress", raina: "Guardian", ronan: "Outlaw", zeri: "Artist"};
-        // the role the 2014 build shows (the game's data names none; as the Collection's Guides tab, GuideBoard)
-        private static const MAIN_ROLE:Object = {
-            Dancer: "Hunter", Enforcer: "Hunter", Golem: "Hunter", HuTank: "Hunter", Survivor: "Hunter", Raider: "Hunter",
-            ShadowAssassin: "Hunter", Otter: "Hunter", Artificer: "Hunter", Penitent: "Hunter", WarlockKnight: "Hunter",
-            DeepOne: "Hunter", TidalQueen: "Tactician", Warden: "Tactician", Dreamer: "Tactician", Druid: "Tactician",
-            Doll: "Tactician", Sculptor: "Tactician", SkyCaptain: "Tactician", BloodMage: "Tactician", Artist: "Tactician",
-            KingOfMasks: "Tactician", Guardian: "Tactician", Shepherd: "Tactician"};
         private static const CLASSES:Array = ["Alpha", "Artificer", "BloodMage", "Creature", "Dancer", "DeepOne",
             "Desecrator", "Doll", "Dreamer", "Druid", "Enforcer", "Golem", "Gunman", "HuTank", "KingOfMasks", "LoreMaster",
             "Otter", "Penitent", "Raider", "Savage", "Sculptor", "ShadowAssassin", "SkyCaptain", "SnowQueen", "Survivor",
@@ -151,8 +144,7 @@ package {
         private var retryAt:int = 0;
         private var hint:String = "";
         private var shaperName:String = "";
-        private var guides:Array = [];           // the server's, then the game's Recommended build
-        private var server:Array = [];
+        private var guides:Array = [];           // the server's
         private var pinned:String = "";
         private var cur:String = "";              // the shown guide's id
         private var voted:Object = {};
@@ -401,14 +393,14 @@ package {
                     hideNative();
                     placeNative();
                     if (bus.items != null) {
-                        readRec();
+                        findShaper();
                         if (!fetched && !fetching && frames >= retryAt && (hint != "" || frames >= 60)) {
                             fetching = true;
                             send("guides.match", matchArgs());
                         }
-                        if (bus.rowsCount > 0 && (guides.length > 0 || recGuide != null)) {
+                        if (bus.rowsCount > 0 && guides.length > 0) {
                             var preHeld:Object = bus.held();
-                            var preSig:String = [tabNow, cur, pinned, guides.length, hsig(preHeld), voted[cur], shaperName, bus.rowsCount].join("/");
+                            var preSig:String = [tabNow, cur, pinned, guides.length, hsig(preHeld), voted[cur], shaperName, hint, fetched, bus.rowsCount].join("/");
                             if (tabNow == "guides" && preSig != drawn) {
                                 drawn = preSig;
                                 drawGuides(preHeld);
@@ -439,11 +431,10 @@ package {
             awaySelection(t == "guides" || offTab(t));
             if (justOpened || frames % 15 == 0 || drawn == "") {
                 if (bus.items != null) {
-                    readRec();
-                    var g:Object = guide();
+                    findShaper();
                     var held:Object = bus.held();
                     // rowsCount: icons come from the game's rows, so a guide drawn before they arrived is drawn again
-                    var sig:String = [t, cur, pinned, guides.length, hsig(held), voted[cur], shaperName, bus.rowsCount].join("/");
+                    var sig:String = [t, cur, pinned, guides.length, hsig(held), voted[cur], shaperName, hint, fetched, bus.rowsCount].join("/");
                     if (t == "guides" && sig != drawn) {
                         drawn = sig;
                         drawGuides(held);
@@ -1072,54 +1063,8 @@ package {
             return guides.length > 0 ? guides[0] : null;
         }
 
-        // the game's own Recommended build (its hidden row): the "Original" guide, always last
-        private var recSig:String = "";
-
-        private function readRec():void {
-            var rec:Object = shop.mcRecItems;
-            var out:Array = [];
-            var sig:String = "";
-            try {
-                var items:Array = rec.Items as Array;
-                var labels:Array = rec.Labels as Array;
-                var cats:Array = [];
-                for (var j:int = 0; j < labels.length; j++) {
-                    var l:TextField = labels[j] as TextField;
-                    if (l != null && l.parent != null && l.text != "") {
-                        cats.push({x: l.x, t: l.text, items: []});
-                    }
-                }
-                cats.sortOn("x", Array.NUMERIC);
-                for (var i:int = 0; i < items.length; i++) {
-                    var it:Object = items[i];
-                    if (it == null || it.parent == null || it.mcIcon == null) {
-                        continue;
-                    }
-                    var k:String = bus.keyOfIcon(String(it.mcIcon.url || it.mcIcon.Resource));
-                    if (k == "") {
-                        continue;
-                    }
-                    var c:Object = null;
-                    for each (var cc:Object in cats) {
-                        if (cc.x <= it.x + 4) {
-                            c = cc;
-                        }
-                    }
-                    if (c == null && cats.length > 0) {
-                        c = cats[0];
-                    }
-                    if (c != null) {
-                        c.items.push({id: bus.items[k].id});
-                        sig += c.t + k;
-                    }
-                }
-                for each (var c2:Object in cats) {
-                    if (c2.items.length > 0) {
-                        out.push({t: c2.t, items: c2.items});
-                    }
-                }
-            } catch (err:Error) {
-            }
+        // which Shaper is played: its PlayerClass for the server (hint) and its name for the heading (shaperName)
+        private function findShaper():void {
             if (hint == "") {
                 hint = shaperHint();
             }
@@ -1129,27 +1074,6 @@ package {
                     hint = ch;
                 }
             }
-            if (sig == recSig) {
-                return;
-            }
-            recSig = sig;
-            build(out);
-        }
-
-        private var recGuide:Object = null;
-
-        private function build(recSecs:Array):void {
-            var cls:String = hint != "" ? hint : "";
-            recGuide = recSecs.length > 0 ? {id: "rec", title: "Recommended (2014)", author: "Waystone Games",
-                role: MAIN_ROLE[cls] is String ? MAIN_ROLE[cls] : "Gladiator", badge: "Original", sec: recSecs, local: true} : null;
-            guides = server.slice(0, MAX_GUIDES);
-            if (recGuide != null) {
-                guides.push(recGuide);
-            }
-            if (guide() != null && cur == "") {
-                cur = String(guide().id);
-            }
-            drawn = "";
         }
 
         private function onMatch(d:Object):void {
@@ -1159,7 +1083,7 @@ package {
                 return;
             }
             fetched = true;
-            server = (d.guides as Array).slice(0, MAX_GUIDES);
+            guides = (d.guides as Array).slice(0, MAX_GUIDES);
             pinned = d.pinned is String ? String(d.pinned) : "";
             if (pinLocal != null && pinned != pinLocal) {
                 log("[dgshop] pin: server has '" + pinned + "', player picked '" + pinLocal + "'");
@@ -1168,15 +1092,15 @@ package {
                 hint = String(d.shaper);
             }
             var keep:Boolean = false;
-            for each (var g:Object in server) {
+            for each (var g:Object in guides) {
                 if (String(g.id) == cur) {
                     keep = true;
                 }
             }
             if (!keep) {
-                cur = pinned != "" ? pinned : (server.length > 0 ? String(server[0].id) : "rec");
+                cur = pinned != "" ? pinned : (guides.length > 0 ? String(guides[0].id) : "");
             }
-            build(recGuide != null ? recGuide.sec : []);
+            drawn = "";
         }
 
         // the guide's next buys: after its starting section, items not held and not built past (consumables skipped)
@@ -1235,7 +1159,7 @@ package {
                 }
             }
             if (p == null && pinLocal == null && guides.length > 0) {
-                p = guides[0]; // only the Shaper's own Recommended (it can't be pinned): its next buy all the same
+                p = guides[0]; // none pinned yet: the top guide's next buy all the same
             }
             var nx:Array = p != null ? nextBuys(p, held, 1) : [];
             var was:Object = bus.next;
@@ -1294,7 +1218,7 @@ package {
                 var on:Boolean = String(g.id) == String(guide().id);
                 var badges:Array = [];
                 if (g.badge is String && g.badge != "") {
-                    badges.push([clip(String(g.badge), 16), g.badge == "Original"]);
+                    badges.push([clip(String(g.badge), 16), false]);
                 } else if (me != "" && String(g.author) == me) {
                     badges.push(["Mine", true]);
                 }
@@ -1323,23 +1247,21 @@ package {
                 var t:TextField = txt(14.5, 0xF0E6CC, 136);
                 t.text = clip(String(g.title), 48);
                 var tw:Number = 136;
-                if (!g.local) {
-                    // the vote count at the right of the title's first line (as the design); if the title's first word
-                    // can't sit beside it, on the badges' line
-                    var n:int = int(g.votes) + int(voted[String(g.id)] || 0);
-                    var vc:Sprite = votes(n);
-                    var vw:Number = votesW(vc);
-                    vc.x = 147 - vw;
-                    var first:TextField = txt(14.5, 0, 0);
-                    first.text = t.text.split(" ")[0];
-                    if (first.textWidth + 4 > 136 - vw - 4 && badges.length > 0) {
-                        vc.y = 9;
-                    } else {
-                        vc.y = ty + 1;
-                        tw = vc.x - 9 - 1;
-                    }
-                    row.addChild(vc);
+                // the vote count at the right of the title's first line (as the design); if the title's first word
+                // can't sit beside it, on the badges' line
+                var n:int = int(g.votes) + int(voted[String(g.id)] || 0);
+                var vc:Sprite = votes(n);
+                var vw:Number = votesW(vc);
+                vc.x = 147 - vw;
+                var first:TextField = txt(14.5, 0, 0);
+                first.text = t.text.split(" ")[0];
+                if (first.textWidth + 4 > 136 - vw - 4 && badges.length > 0) {
+                    vc.y = 9;
+                } else {
+                    vc.y = ty + 1;
+                    tw = vc.x - 9 - 1;
                 }
+                row.addChild(vc);
                 t.width = tw;
                 if (t.textWidth > tw - 4) {
                     t.wordWrap = true; // a long title wraps at a word
@@ -1485,6 +1407,19 @@ package {
             if (g == null) {
                 bodyMax = 0;
                 drawBodyBar(bb);
+                var who:String = shaperName != "" ? shaperName : displayOf(hint);
+                var none:TextField = txt(15, LABEL, 536);
+                none.text = !fetched ? "Looking for guides..." : "No guide for " + (who != "" ? who : "this Shaper") + " yet.";
+                none.x = 6;
+                none.y = 8;
+                body.addChild(none);
+                if (fetched) {
+                    var more:TextField = txt(13, DIM, 536);
+                    more.text = "Import a build code on the right, or shop from the Items tab.";
+                    more.x = 6;
+                    more.y = 32;
+                    body.addChild(more);
+                }
                 return;
             }
             var y:Number = 8;
@@ -1731,6 +1666,7 @@ package {
             importBox.visible = true;
             if (g == null) {
                 dropSpells();
+                importBox.y = 168; // no guide: the import box right under the heading
                 return;
             }
             var y:Number = 168;
@@ -1801,14 +1737,13 @@ package {
             rt.width = 200;
             info.addChild(rt);
             y += 29;
-            var local:Boolean = g.local == true;
             var my:int = int(voted[String(g.id)] || 0);
             var up:Sprite = voteButton(true, my == 1);
             up.x = SIDE_X;
             up.y = y + 1;
             info.addChild(up);
             var vn:TextField = txt(20, VOTE);
-            vn.text = local ? "-" : String(int(g.votes) + my);
+            vn.text = String(int(g.votes) + my);
             vn.x = SIDE_X + 40;
             vn.y = y - 1;
             vn.width = vn.textWidth + 8;
@@ -1823,12 +1758,8 @@ package {
             vl.y = y + 5;
             vl.width = 60;
             info.addChild(vl);
-            if (local) {
-                up.alpha = dn.alpha = 0.45;
-            } else {
-                button(up, function ():void { vote(1); });
-                button(dn, function ():void { vote(-1); });
-            }
+            button(up, function ():void { vote(1); });
+            button(dn, function ():void { vote(-1); });
             y += 41;
             var isPinned:Boolean = String(g.id) == pinId();
             var pb:Sprite = wide(isPinned ? "Pinned" : "Pin", A_TEAL, 116, WHITE);
@@ -1839,12 +1770,8 @@ package {
             cb.x = SIDE_X + 122;
             cb.y = y;
             info.addChild(cb);
-            if (local) {
-                pb.alpha = cb.alpha = 0.45;
-            } else {
-                button(pb, pin);
-                button(cb, copyCode);
-            }
+            button(pb, pin);
+            button(cb, copyCode);
             importBox.y = y + 46;
         }
 
@@ -1929,7 +1856,7 @@ package {
 
         private function vote(dir:int):void {
             var g:Object = guide();
-            if (g == null || g.local) {
+            if (g == null) {
                 return;
             }
             var id:String = String(g.id);
@@ -1942,7 +1869,7 @@ package {
         // Pin, or Unpin when this guide is the pinned one (the button reads "Pinned"); the pick holds for the match
         private function pin():void {
             var g:Object = guide();
-            if (g == null || g.local) {
+            if (g == null) {
                 return;
             }
             var sh:String = g.shaper is String && g.shaper != "" ? String(g.shaper) : String(matchArgs().shaper || "");
@@ -1959,7 +1886,7 @@ package {
 
         private function copyCode():void {
             var g:Object = guide();
-            if (g != null && !g.local) {
+            if (g != null) {
                 send("guides.code", {id: String(g.id)});
             }
         }
