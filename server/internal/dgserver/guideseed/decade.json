@@ -1542,11 +1542,7 @@
      },
      {
       "id": "Legendary_Justice",
-      "note": "Mastery"
-     },
-     {
-      "id": "Legendary_Justice",
-      "note": "Power"
+      "note": "Mastery / Power"
      },
      {
       "id": "Legendary_Supremacy",
@@ -1780,11 +1776,7 @@
      },
      {
       "id": "Legendary_Justice",
-      "note": "Mastery"
-     },
-     {
-      "id": "Legendary_Justice",
-      "note": "Power"
+      "note": "Mastery / Power"
      },
      {
       "id": "Legendary_Supremacy",
@@ -2367,7 +2359,7 @@
      },
      {
       "id": "Legendary_Justice",
-      "note": "Flat Power"
+      "note": "Flat Power / Mastery"
      },
      {
       "id": "Legendary_Conquest",
@@ -2383,10 +2375,6 @@
      },
      {
       "id": "Legendary_Divinity",
-      "note": "Mastery"
-     },
-     {
-      "id": "Legendary_Justice",
       "note": "Mastery"
      }
     ],
@@ -3324,7 +3312,7 @@
      },
      {
       "id": "Legendary_Justice",
-      "note": "Pure Power"
+      "note": "Pure Power / Pure Mastery"
      },
      {
       "id": "Legendary_Conquest",
@@ -3336,10 +3324,6 @@
      },
      {
       "id": "Legendary_Divinity",
-      "note": "Pure Mastery"
-     },
-     {
-      "id": "Legendary_Justice",
       "note": "Pure Mastery"
      },
      {
@@ -3422,23 +3406,15 @@
      },
      {
       "id": "Legendary_Rebirth",
-      "note": "Defensive HP"
+      "note": "Defensive HP / Defensive Healing"
      },
      {
       "id": "Legendary_Creation",
-      "note": "Defensive HP"
+      "note": "Defensive HP / Defensive Healing"
      },
      {
       "id": "Legendary_Glory",
       "note": "Defensive HP"
-     },
-     {
-      "id": "Legendary_Creation",
-      "note": "Defensive Healing"
-     },
-     {
-      "id": "Legendary_Rebirth",
-      "note": "Defensive Healing"
      },
      {
       "id": "Legendary_Passion",
@@ -3608,7 +3584,7 @@
      },
      {
       "id": "Legendary_Justice",
-      "note": "Late Game Power/Mastery"
+      "note": "Late Game Power/Mastery / Power"
      },
      {
       "id": "Legendary_Decay",
@@ -3620,10 +3596,6 @@
      },
      {
       "id": "Legendary_Wisdom",
-      "note": "Power"
-     },
-     {
-      "id": "Legendary_Justice",
       "note": "Power"
      }
     ],
@@ -4642,7 +4614,7 @@
      },
      {
       "id": "Legendary_Justice",
-      "note": "Power"
+      "note": "Power / Mastery"
      },
      {
       "id": "Legendary_Pursuit",
@@ -4658,10 +4630,6 @@
      },
      {
       "id": "Legendary_Divinity",
-      "note": "Mastery"
-     },
-     {
-      "id": "Legendary_Justice",
       "note": "Mastery"
      },
      {

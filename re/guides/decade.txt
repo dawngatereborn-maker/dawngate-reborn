@@ -10,7 +10,7 @@
 #   - <section> = <item>, <item> [note on the item], 3x <item> | <tip>
 #
 # A guide has at most 12 sections (Decade, 2026-12-25: more is too long a scroll). Small lists share one: each item's
-# note starts with the name of its list, and the tip says which is which.
+# note starts with the name of its list ("Power Items / Mastery Items" when in both), and the tip says which is which.
 #
 # Two builds in one guide get a section each ("1st Buyback: Damage", "1st Buyback: Utility"). Limits:
 # server/internal/guides/guides.go.
@@ -179,7 +179,7 @@ desc Always max Q first. Max W second for more burst, or E second if you need mo
 - Late Game = Vengeance, Betrayal, Ruin
 - Optional = Finesse, Fate, Judgement | You can build more on-hit, but building pure tank is also viable
 - Penetration = Rage [Tanks], Judgement [Good overall thanks to his split damage], Betrayal [Better with on-hit]
-- Power and Mastery = Hostility [Mastery: if your support doesn't build it], Pain [Mastery], Divinity [Mastery], Justice [Mastery], Justice [Power], Supremacy [Power], Wisdom [Power] | Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom
+- Power and Mastery = Hostility [Mastery: if your support doesn't build it], Pain [Mastery], Divinity [Mastery], Justice [Mastery / Power], Supremacy [Power], Wisdom [Power] | Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom
 - Defense: Other = Ambition [Defensive Sustain], Rebirth [Defensive Sustain], Defiance [Defensive HP], Rampancy [Defensive HP], Hope [Defensive Hybrid] | Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope
 - Defensive Armor = Preservation, Adamance, Order
 - Defensive Magic Resist = Betrayal, Faith, Retribution, Oppression, Valor
@@ -198,7 +198,7 @@ desc Max W first, then E. Wither works too. Loadout: Power Armor 16/16. Other pa
 - Late Game = Destruction, Conquest, Chaos
 - Optional = Potency, Pain, Divinity, Justice
 - Penetration = Destruction [Caster burst build only], Rage [Tanks], Oppression [Makes a burst build tankier], Betrayal [Burst or on-hit, better with on-hit]
-- Power and Mastery = Hostility [Mastery: if your support doesn't build it], Pain [Mastery], Divinity [Mastery], Justice [Mastery], Justice [Power], Supremacy [Power], Wisdom [Power] | Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom
+- Power and Mastery = Hostility [Mastery: if your support doesn't build it], Pain [Mastery], Divinity [Mastery], Justice [Mastery / Power], Supremacy [Power], Wisdom [Power] | Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom
 - Defense: Other = Ambition [Defensive Sustain], Rebirth [Defensive Sustain], Defiance [Defensive HP], Rampancy [Defensive HP], Hope [Defensive Hybrid] | Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope
 - Defensive Armor = Preservation, Adamance, Order
 - Defensive Magic Resist = Betrayal, Faith, Retribution, Oppression, Valor
@@ -251,7 +251,7 @@ desc Spells in no particular order. Loadout: Split Damage Warden. Other pages: A
 - 1st Buyback: Power = Might, Strife
 - Core: Strife + Decay = Power, Decay, Passion, Ambition [Or Ambition over Passion] | Back Might early and stack it fully before Strife. Can also hold Vim to full buy Strife over a 2nd Power
 - Core: Decay + Tank = Decay, Ambition, Valor, Oppression [Or Oppression over Valor] | Faster spike, less scaling than the Strife build
-- Power and Mastery = Pursuit [Flat Power], Justice [Flat Power], Conquest [Flat Power], Potency [Mastery], Chaos [Mastery], Divinity [Mastery], Justice [Mastery] | Flat Power: Pursuit, Justice, Conquest. Mastery: Potency, Chaos, Divinity, Justice
+- Power and Mastery = Pursuit [Flat Power], Justice [Flat Power / Mastery], Conquest [Flat Power], Potency [Mastery], Chaos [Mastery], Divinity [Mastery] | Flat Power: Pursuit, Justice, Conquest. Mastery: Potency, Chaos, Divinity, Justice
 - Penetration = Rage, Destruction, Judgement | Rage faster spike, Destruction versus squishies, Judgement with a mage team comp
 - Defensive Armor = Preservation, Passion, Order, Adamance
 - Defensive MR = Oppression, Faith, Valor
@@ -343,11 +343,11 @@ desc No point into E until level 4. Blitz second is the preference, for a full s
 - 1st Buyback: Magic = Balance | For magic resist
 - Core: Full Offense = Destruction, Chaos, Pain
 - Core: Bruiser = Preservation, Oppression, Valor, Adamance [Or Adamance over Valor]
-- Power and Mastery = Destruction [Pure Power], Wisdom [Pure Power], Supremacy [Pure Power], Justice [Pure Power], Conquest [Pure Power], Pursuit [Pure Power], Divinity [Pure Mastery], Justice [Pure Mastery], Pain [Pure Mastery], Hostility [Pure Mastery], Chaos [Pure Mastery] | Power: Destruction, Wisdom, Supremacy, Justice, Conquest, Pursuit. Mastery: Divinity, Justice, Pain, Hostility, Chaos
+- Power and Mastery = Destruction [Pure Power], Wisdom [Pure Power], Supremacy [Pure Power], Justice [Pure Power / Pure Mastery], Conquest [Pure Power], Pursuit [Pure Power], Divinity [Pure Mastery], Pain [Pure Mastery], Hostility [Pure Mastery], Chaos [Pure Mastery] | Power: Destruction, Wisdom, Supremacy, Justice, Conquest, Pursuit. Mastery: Divinity, Justice, Pain, Hostility, Chaos
 - Penetration = Destruction [For power], Judgement [For multiple AP team], Rage [For tank shred] | Destruction for power, Judgement for multiple AP team, Rage for tank shred
 - Defensive Armor = Adamance, Preservation, Order, Glory, Passion
 - Defensive Magic Resist = Oppression, Valor, Faith
-- Defense: Other = Defiance [Defensive HP], Rampancy [Defensive HP], Rebirth [Defensive HP], Creation [Defensive HP], Glory [Defensive HP], Creation [Defensive Healing], Rebirth [Defensive Healing], Passion [Defensive Healing], Ambition [Defensive Healing], Hope [Defense Split] | HP: Defiance, Rampancy, Rebirth, Creation, Glory. Healing: Creation, Rebirth, Passion, Ambition. Split: Hope
+- Defense: Other = Defiance [Defensive HP], Rampancy [Defensive HP], Rebirth [Defensive HP / Defensive Healing], Creation [Defensive HP / Defensive Healing], Glory [Defensive HP], Passion [Defensive Healing], Ambition [Defensive Healing], Hope [Defense Split] | HP: Defiance, Rampancy, Rebirth, Creation, Glory. Healing: Creation, Rebirth, Passion, Ambition. Split: Hope
 - Debuffs and CC = Stability [CC Immunity: Momentum if Full Offense], Momentum [CC Immunity: Momentum if Full Offense], Corruption [Heal Debuff: if power stacking, go Pain], Equilibrium [Debuffs: one per team], Subjugation [Debuffs: one per team] | CC: Stability, Momentum. Heal: Corruption. Debuffs: Equilibrium, Subjugation (one per team)
 
 @ kingofmasks Tactician | Utility mage
@@ -366,7 +366,7 @@ desc Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout
 - Core Items: Damage = Destruction, Chaos
 - Core Items: Utility = Harmony, Chaos | Utility/Haste option
 - Late Game Haste = Pursuit, Potency, Chaos, Corruption, Grace, Justice
-- Power and Mastery = Potency [Late Game Power/Mastery], Pain [Late Game Power/Mastery], Divinity [Late Game Power/Mastery], Justice [Late Game Power/Mastery], Decay [Power], Supremacy [Power], Wisdom [Power], Justice [Power] | Late Game Power/Mastery: Potency, Pain, Divinity, Justice. Power: Decay, Supremacy, Wisdom, Justice
+- Power and Mastery = Potency [Late Game Power/Mastery], Pain [Late Game Power/Mastery], Divinity [Late Game Power/Mastery], Justice [Late Game Power/Mastery / Power], Decay [Power], Supremacy [Power], Wisdom [Power] | Late Game Power/Mastery: Potency, Pain, Divinity, Justice. Power: Decay, Supremacy, Wisdom, Justice
 - Penetration = Rage, Destruction, Judgement | Destruction vs squishies, Rage for tank shred, Judgement with 3+ mages on your team
 - Defense Armor = Order, Preservation
 - Defense Magic Resist = Faith, Oppression, Valor
@@ -481,7 +481,7 @@ desc Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Spl
 - Haste Item Options = Potency, Chaos, Grace, Influence, Fluidity, Pursuit
 - Penetration = Destruction [Burst and low resists], Rage [Tank shredding], Judgement [3+ mages on your team] | Destruction for burst and low resists, Rage for tanks, Judgement with 3+ mages on your team
 - Utility Items = Pestilence, Devotion, Harmony, Influence, Hostility
-- Power and Mastery = Supremacy [Power], Wisdom [Power], Justice [Power], Pursuit [Power], Hostility [Mastery], Pain [Mastery], Divinity [Mastery], Justice [Mastery], Chaos [Mastery], Potency [Mastery] | Power: Supremacy, Wisdom, Justice, Pursuit. Mastery: Hostility, Pain, Divinity, Justice, Chaos, Potency
+- Power and Mastery = Supremacy [Power], Wisdom [Power], Justice [Power / Mastery], Pursuit [Power], Hostility [Mastery], Pain [Mastery], Divinity [Mastery], Chaos [Mastery], Potency [Mastery] | Power: Supremacy, Wisdom, Justice, Pursuit. Mastery: Hostility, Pain, Divinity, Justice, Chaos, Potency
 - Defense: Other = Defiance [Defensive HP], Oppression [Defensive HP], Hope [Defensive Hybrid] | HP: Defiance, Oppression. Hybrid: Hope
 - Defensive Armor = Preservation, Order
 - Defensive Magic Resist = Faith, Oppression, Valor

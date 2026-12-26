@@ -172,7 +172,7 @@ def check(guides, folder, by_name):
             split = set().union(*(r for t, r in rows if t in (head.split()[0], (label or head).split()[0]) and r <= want))
             # small lists share a section ("CC and Heal Debuff"); each item's note names its list
             name = re.sub(r' (Options|Items?)\b', '', label or head).strip()
-            noted = {i['id'] for g in gs for s in g['sec'] for i in s['items'] if i.get('note', '').split(':')[0] == name}
+            noted = {i['id'] for g in gs for s in g['sec'] for i in s['items'] if name in i.get('note', '').split(':')[0].split(' / ')}
             one = [w for h, _, w in sections if h == head]  # "- Rage for tank shred": the lines make one section
             if want and split != want and noted != want and want not in [r for _, r in rows] and set(sum(one, [])) not in [r for _, r in rows]:
                 say('no section with exactly %s (%s %s)' % (', '.join(want), head, label))
