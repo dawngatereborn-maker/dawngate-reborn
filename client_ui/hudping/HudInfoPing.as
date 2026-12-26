@@ -533,24 +533,32 @@ package {
             wrappedPanels = [];
         }
 
-        // In the next match: a leftover with a new panel in its place is removed for good. Without one the game
-        // still uses the old panel, so it comes back.
+        // In the next match: one new panel means that the game has built its HUD anew, so all leftovers go for good.
+        // All of them, because a spectator who watches nobody has no new bar. With no new panel at all the game
+        // still uses the old ones, so they come back.
         private function settleLeftovers():void {
             var old:Array = leftovers;
+            var rebuilt:Boolean = false;
+            var l:Object;
+            for each (l in old) {
+                var fresh:DisplayObject = panelNamed(l.key);
+                if (fresh != null && fresh != l.obj && fresh.stage != null) {
+                    rebuilt = true;
+                }
+            }
             leftovers = [];
-            for each (var l:Object in old) {
+            for each (l in old) {
                 var o:DisplayObject = l.obj as DisplayObject;
                 if (o == null || o.stage == null) {
                     continue;
                 }
-                var fresh:DisplayObject = panelNamed(l.key);
-                if (fresh != null && fresh != o && fresh.stage != null) {
-                    try {
-                        o.parent.removeChild(o);
-                    } catch (e:Error) {
-                    }
-                } else if (l.shown) {
-                    o.visible = true;
+                if (!rebuilt) {
+                    o.visible = l.shown;
+                    continue;
+                }
+                try {
+                    o.parent.removeChild(o);
+                } catch (e:Error) {
                 }
             }
         }
