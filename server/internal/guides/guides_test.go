@@ -480,3 +480,68 @@ func TestEditorCalls(t *testing.T) {
 		t.Error("code of a broken guide")
 	}
 }
+
+// The project's own guides come first in the shop and for the HUD, whatever the votes, and are in the "rec" list; the
+// whole answer stays under the channel's line.
+func TestRecommended(t *testing.T) {
+	s, _ := newSvc()
+	s.Public = PublicOpen
+	var ids []string
+	for i := int64(1); i <= 7; i++ {
+		g := guide(Public)
+
+		g.Sections = nil
+		for j := 0; j < MaxSections; j++ {
+			sec := Section{Title: "Part", Tip: strings.Repeat("t", MaxTip)}
+			for k := 0; k < MaxSecItems; k++ {
+				sec.Items = append(sec.Items, Item{ID: "Legendary_Decay", Note: strings.Repeat("n", MaxNote)})
+			}
+			g.Sections = append(g.Sections, sec)
+		}
+		id, err := s.Save(i, g)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if _, err := s.Vote(99, ids[0], 1); err != nil {
+		t.Fatal(err)
+	}
+	s.Recommended = map[string]bool{ids[3]: true}
+	m, err := s.Match(50, "WarlockKnight", "")
+	if err != nil || len(m.Guides) < 2 || m.Guides[0].ID != ids[3] || m.Guides[0].Badge != RecommendedBadge || m.Guides[1].ID != ids[0] {
+		t.Fatalf("the shop's order: %d guides, %v", len(m.Guides), err)
+	}
+	if b, _ := json.Marshal(m); len(b) > MatchBytes+200 {
+		t.Errorf("guides.match has %d bytes", len(b))
+	}
+	if l, _ := s.List(50, "WarlockKnight", "", "rec"); len(l) != 1 || l[0].ID != ids[3] || l[0].Badge != RecommendedBadge {
+		t.Errorf("rec: %+v", l)
+	}
+	if l, _ := s.List(50, "WarlockKnight", "", "public"); len(l) != 7 || l[0].ID != ids[0] {
+		t.Errorf("public: %d", len(l))
+	}
+}
+
+func TestLoadouts(t *testing.T) {
+	s, _ := newSvc()
+	g := guide(Public)
+	g.Loadout = ""
+	g.Loadouts = []Loadout{{"Standard Duelist", "abc"}, {"Hoplite Duelist", "def"}}
+	v, err := s.Validate(g)
+	if err != nil || v.Loadout != "abc" || len(v.Loadouts) != 2 {
+		t.Errorf("%+v %v", v, err)
+	}
+	g.Loadout = "xyz" // an older editor changed the one it knows
+	if v, err = s.Validate(g); err != nil || v.Loadout != "xyz" || v.Loadouts != nil {
+		t.Errorf("%+v %v", v, err)
+	}
+	g.Loadout = ""
+	for _, bad := range [][]Loadout{{{"", "abc"}}, {{"A", ""}}, {{"A", "a b"}}, {{"A", "abc"}, {"B", "abc"}},
+		{{strings.Repeat("n", MaxPageName+1), "abc"}}, make([]Loadout, MaxLoadouts+1)} {
+		g.Loadouts = bad
+		if _, err := s.Validate(g); err == nil {
+			t.Errorf("%+v passed", bad)
+		}
+	}
+}

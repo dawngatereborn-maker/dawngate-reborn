@@ -1,0 +1,627 @@
+# Decade's guides as the game shows them (the shop's Guides tab, the Collection). re/scripts/guide_seed.py turns this
+# file into server/internal/dgserver/guideseed/decade.json and checks it against the written guides.
+#
+#   @ <shaper> <role> | <title>          one guide; the shaper's display name in one word
+#   was <title>                          the title before, when it changed: the stored guide is updated, not added again
+#   loadout <page name> = <build code>   the recommended page first, then the others
+#   skill / spells / desc                skill priority, up to 6 spells in order, the note
+#   levels <first levels> | <phases>     only where the written guide says when to take a point: "Q W Q E | Q W E",
+#                                        E3 = three points in E; R is always 6, 11 and 16
+#   - <section> = <item>, <item> [note on the item], 3x <item> | <tip>
+#
+# A guide has at most 12 sections (Decade, 2026-12-25: more is too long a scroll). Small lists share one: each item's
+# note starts with the name of its list, and the tip says which is which.
+#
+# Two builds in one guide get a section each ("1st Buyback: Damage", "1st Buyback: Utility"). Limits:
+# server/internal/guides/guides.go.
+
+@ amarynth Tactician | Burst mage
+loadout Pen Regen Split = 4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp
+loadout Flat Armor Pen = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
+loadout Pen Armor Regen = 4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0
+loadout Pen Warden = DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW
+skill Q E W
+spells Drain, Blink, Stasis, Tailwind, Wither, Dispel
+desc Loadout: Pen Regen Split. Other pages: Flat Armor Pen, Pen Armor Regen, Pen Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback: Damage = Aggression
+- 1st Buyback: Utility = Purity | If going for Pestilence or Harmony
+- Core Items: Damage = Destruction, Chaos
+- Core Items: Utility = Pestilence, Destruction
+- Damage Item Options = Potency, Chaos, Wisdom, Divinity, Justice
+- Support Item Options = Harmony, Pestilence, Hostility
+- Penetration = Destruction, Rage
+- Defense Armor = Order, Preservation
+- Defense Magic Resist = Faith, Oppression, Integrity
+- CC and Heal Debuff = Momentum [CC Immunity], Pain [Heal Debuff], Corruption [Heal Debuff] | CC: Momentum. Heal: Pain, Corruption
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ ashabel Gladiator | Lane mage
+loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill Q W E
+spells Blink, Blitz, Dispel, Stasis
+desc E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier. Loadout: Flat Armor Pen 12/12. Other page: Power Armor 16/16.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Destruction, Chaos
+- Pure Power Options = Destruction, Wisdom, Supremacy, Justice, Pursuit
+- Pure Mastery Options = Divinity, Justice, Pain, Hostility, Chaos, Potency
+- Haste Options = Chaos, Potency, Pursuit
+- Penetration = Rage, Judgement | Judgement with multiple mages, Rage with MR stacking
+- Defense Armor = Order, Preservation, Passion
+- Defense Magic Resist = Faith, Valor
+- Defense HP = Defiance, Prosperity
+- CC and Heal Debuff = Momentum [CC Immunity], Corruption [Heal Debuff: only go Pain if power stacking] | CC: Momentum. Heal: Corruption
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ ashabel Hunter | Jungle mage
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill Q W E
+levels Q W Q E | Q W E
+spells Vanquish, Blink, Blitz, Dispel, Stasis
+desc Can wait on E until level 4. Loadout: Power Armor 16/16.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Destruction, Chaos
+- Pure Power Options = Destruction, Wisdom, Supremacy, Justice, Pursuit
+- Pure Mastery Options = Divinity, Justice, Pain, Hostility, Chaos, Potency
+- Haste Options = Chaos, Potency, Pursuit
+- Penetration = Rage, Judgement | Judgement with multiple mages, Rage with MR stacking
+- Defense Armor = Order, Preservation, Passion
+- Defense Magic Resist = Faith, Valor
+- Defense HP = Defiance, Prosperity
+- CC and Heal Debuff = Momentum [CC Immunity], Corruption [Heal Debuff: only go Pain if power stacking] | CC: Momentum. Heal: Corruption
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ basko Hunter | Early game brawler
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Hoplite Duelist = QZo0biIZmqrgfaAj
+loadout Armor Hoplite = 3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc
+loadout EXP Hoplite = DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA
+skill Q W E
+levels E Q W | Q W E
+spells Vanquish, Blitz, Blink, Wither
+desc Take E at level 1 for your first camp, Q at level 2, then max Q first. Blitz or Blink 2nd. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Armor Hoplite, EXP Hoplite.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Form, Pride | Unless you can full buy Vengeance
+- Core Items = Adamance, Vengeance, Rebirth, Resolve | I do not like building Power on Basko: low ratios outside of Q, and far too squishy to frontline
+- Armor = Order, Adamance, Preservation
+- Magic Resist = Retribution, Faith
+- Split Damage Defense = Hope
+- CC Reduction = Stability
+- Sustain = Rebirth, Ambition
+- Heal Debuff = Corruption
+- Debuff = Equilibrium, Subjugation | Unique, one per team
+
+@ cerulean Tactician | Roaming flipper
+loadout Outrider Regen = 3hUjp9Mv4wPZueNmB1mIMwbfULfpAghRPFCULQ
+skill Q W E
+spells Blink, Blitz, Tailwind, Wither
+desc Loadout: Outrider Regen (Armor Life Regen Outrider).
+- Starting Items = Life, 3x Vitality Potion
+- 1st Shop = Prosperity, Resolve | Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get Prosperity.
+- Cheap Tier 2: Efficient = Growth, Resolve, Discipline | Cost efficient if behind. You can also opt for the other tier 2 items where it makes sense
+- Cheap Tier 2: Resistance = Integrity [Armor], Conviction [Magic] | Can solve difficult lanes
+- Cheap Tier 2: Movement = Motion, Freedom | Movement speed for mobility
+- Cheap Tier 2: Haste = Discipline | Cheap haste and armor item to later build some kind of debuff item
+- Armor = Order, Adamance
+- Armor Shred = Judgement
+- Burst Mages = Faith
+- Mixed Defensive = Hope, Resolve | Early Resolve can be a great way to get tanky stats, then build to other items
+- Sustain, CC Reduction = Stability, Rebirth | Rebirth is great for a second life in long fights
+- Debuffs = Corruption [Heal Debuff], Subjugation [Debuff: unique, don't build multiple on a team], Equilibrium [Debuff: unique, don't build multiple on a team] | Heal: Corruption. Debuff: Subjugation, Equilibrium (one per team)
+
+@ desecrator Gladiator | Power stacking mage
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill Q E W
+spells Blink, Dispel, Stasis
+desc You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking. Loadout: Armor Regen Warden (defensive sustain). Other page: Power Armor 16/16 (early power).
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Might | Shop for your 1st Might ASAP to begin stacking. Full stacks transfer if you upgrade to Strife or Decay
+- Early Core Items = Strife, Might | As soon as you can afford Strife and maybe a second Might, try to recall to stack early
+- Core Items = Strife, Chaos, Decay, Aggression
+- Penetration = Rage, Destruction, Judgement | Destruction vs squishies, Rage vs tanks, Judgement with a multi mage team
+- Overload Damage = Pain, Divinity | Good for squishy targets
+- Pure Power Spike = Wisdom
+- Armor = Preservation
+- MR Defensive = Valor, Oppression
+- CC Immunity = Momentum
+- Debuff = Subjugation, Equilibrium | Unique, one per team
+
+@ desecrator Hunter | Scaling mage
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill Q E W
+levels Q E Q W | Q E W
+spells Vanquish, Blitz, Blink, Wither, Dispel, Stasis
+desc No point into W until level 4. I prefer Blink 2nd to guarantee a surprise melee range Q. Tailwind works too. Loadout: Standard Duelist. Other page: Power Armor 16/16.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Might, Discipline
+- Core Items = Decay, Equilibrium, Subjugation | Decay + one debuff item: Equilibrium or Subjugation, whichever is best for the enemy
+- Damage Item Options = Destruction, Chaos, Wisdom, Divinity
+- Penetration = Rage, Judgement | Rage for tank shred, Judgement with a multi mage team
+- Armor = Order, Adamance, Preservation
+- Magic Resist = Retribution, Faith, Oppression
+- Defense Health = Rebirth, Defiance
+- CC, Heal, Slow Debuff = Stability [CC Immunity: Stability priority if they have a lot of CC], Momentum [CC Immunity: Stability priority if they have a lot of CC], Pursuit [Slow Debuff], Corruption [Heal Debuff: only go Pain if power stacking] | CC: Stability, Momentum. Slow: Pursuit. Heal: Corruption
+- Defense Split = Hope
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ dibs Tactician | Protective utility
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+skill Q W E
+spells Drain, Blink, Blitz, Wither, Stasis, Tailwind
+desc Can max W first if it is a defensive lane. Loadout: Split Damage Warden. Other page: Armor Regen Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Purity
+- Core Items = Pestilence, Devotion | Pestilence or Devotion
+- Aura Item Options = Harmony, Devotion, Pestilence, Hostility
+- Damage Item Options = Destruction, Chaos
+- Defense Armor = Order, Preservation
+- Defensive Magic Resist = Faith
+- Defense HP = Prosperity
+- Defense Split = Hope
+- CC, Heal, Slow Debuff = Momentum [CC Immunity], Pursuit [Slow Debuff], Corruption [Heal Debuff: only go Pain if power stacking], Pain [Heal Debuff: only go Pain if power stacking] | CC: Momentum. Slow: Pursuit. Heal: Corruption, Pain
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ faris Gladiator | On-hit carry
+was On-hit or caster carry
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill Q W E
+spells Bastion, Blink, Blitz, Drain, Dispel, Stasis
+desc Always max Q first. Max W second for more burst, or E second if you need mobility or an escape. Wither works too. Loadout: Standard Duelist.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Pride
+- Core Items = Vengeance, Betrayal
+- Late Game = Vengeance, Betrayal, Ruin
+- Optional = Finesse, Fate, Judgement | You can build more on-hit, but building pure tank is also viable
+- Penetration = Rage [Tanks], Judgement [Good overall thanks to his split damage], Betrayal [Better with on-hit]
+- Power and Mastery = Hostility [Mastery: if your support doesn't build it], Pain [Mastery], Divinity [Mastery], Justice [Mastery], Justice [Power], Supremacy [Power], Wisdom [Power] | Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom
+- Defense: Other = Ambition [Defensive Sustain], Rebirth [Defensive Sustain], Defiance [Defensive HP], Rampancy [Defensive HP], Hope [Defensive Hybrid] | Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope
+- Defensive Armor = Preservation, Adamance, Order
+- Defensive Magic Resist = Betrayal, Faith, Retribution, Oppression, Valor
+- Debuffs = Equilibrium, Subjugation | One per team
+- Heal and Slow Debuff = Corruption [Heal Debuff], Pursuit [Slow Debuff] | Heal: Corruption. Slow: Pursuit
+
+@ faris Gladiator | Caster carry
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
+skill W E Q
+spells Bastion, Blink, Blitz, Drain, Dispel, Stasis
+desc Max W first, then E. Wither works too. Loadout: Power Armor 16/16. Other page: Flat Armor Pen 12/12.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Destruction, Conquest
+- Late Game = Destruction, Conquest, Chaos
+- Optional = Potency, Pain, Divinity, Justice
+- Penetration = Destruction [Caster burst build only], Rage [Tanks], Oppression [Makes a burst build tankier], Betrayal [Burst or on-hit, better with on-hit]
+- Power and Mastery = Hostility [Mastery: if your support doesn't build it], Pain [Mastery], Divinity [Mastery], Justice [Mastery], Justice [Power], Supremacy [Power], Wisdom [Power] | Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom
+- Defense: Other = Ambition [Defensive Sustain], Rebirth [Defensive Sustain], Defiance [Defensive HP], Rampancy [Defensive HP], Hope [Defensive Hybrid] | Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope
+- Defensive Armor = Preservation, Adamance, Order
+- Defensive Magic Resist = Betrayal, Faith, Retribution, Oppression, Valor
+- Debuffs = Equilibrium, Subjugation | One per team
+- Heal and Slow Debuff = Pain [Heal Debuff: with Mastery], Pursuit [Slow Debuff] | Heal: Pain. Slow: Pursuit
+
+@ faris Hunter | Melee/ranged assassin
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill Q W E
+spells Vanquish, Dispel, Blink, Blitz
+desc Max W 2nd for more damage, or E 2nd if you need an escape from a high CC team or a gap close. Vanquish, the other spells are situational. Loadout: Standard Duelist, best with On-Hit.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Desire, Pride | If you can't full buy Ambition
+- Core Items = Ambition, Vengeance, Betrayal
+- Damage/On Hit = Fate, Ruin, Pursuit
+- Armor = Adamance, Order, Preservation
+- Burst Mages = Faith, Valor
+- Mixed Defensive = Hope, Resolve | Early Resolve can be a great way to get tanky stats, then build to other items
+- CC Protection = Momentum
+- Heal Debuff = Corruption
+- Debuff = Subjugation, Equilibrium | Unique, don't build multiple on a team
+
+@ faris Tactician | On-hit lane harasser
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill Q E W
+spells Bastion, Blink, Blitz, Drain, Dispel, Stasis
+desc Max Q first, then E over W so you can dash in, auto, and dash out while staying highly mobile. Wither works too. Loadout: Standard Duelist.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Pride
+- Core Items = Vengeance, Betrayal
+- Late Game = Vengeance, Betrayal, Ruin
+- Optional = Finesse, Fate, Judgement | You can build more on-hit, but building pure tank is also viable
+- Penetration = Rage [Tanks], Judgement [Good overall thanks to his split damage], Betrayal [On-hit]
+- Defense: Other = Ambition [Defensive Sustain], Rebirth [Defensive Sustain], Defiance [Defensive HP], Rampancy [Defensive HP], Hope [Defensive Hybrid] | Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope
+- Defensive Armor = Preservation, Adamance, Order
+- Defensive Magic Resist = Betrayal, Faith, Retribution, Oppression, Valor
+- Debuffs = Equilibrium, Subjugation | One per team
+- Heal and Slow Debuff = Corruption [Heal Debuff], Pursuit [Slow Debuff] | Heal: Corruption. Slow: Pursuit
+
+@ fenmore Gladiator | High-risk fighter
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+loadout Lifedrain Power = BP6T42Z0ingIexgGLtdELqYJw5l8EdS
+skill Q E W
+spells Blink, Dispel, Blitz, Stasis, Bastion, Wither
+desc Spells in no particular order. Loadout: Split Damage Warden. Other pages: Armor Regen Warden, Lifedrain Power.
+- Starting Items: Life = Life, 3x Vitality Potion | By far the safest start
+- Starting Items: Power = Power, 3x Vitality Potion | Mainly to greed a Strife build
+- 1st Buyback: Life = Might, Desire
+- 1st Buyback: Power = Might, Strife
+- Core: Strife + Decay = Power, Decay, Passion, Ambition [Or Ambition over Passion] | Back Might early and stack it fully before Strife. Can also hold Vim to full buy Strife over a 2nd Power
+- Core: Decay + Tank = Decay, Ambition, Valor, Oppression [Or Oppression over Valor] | Faster spike, less scaling than the Strife build
+- Power and Mastery = Pursuit [Flat Power], Justice [Flat Power], Conquest [Flat Power], Potency [Mastery], Chaos [Mastery], Divinity [Mastery], Justice [Mastery] | Flat Power: Pursuit, Justice, Conquest. Mastery: Potency, Chaos, Divinity, Justice
+- Penetration = Rage, Destruction, Judgement | Rage faster spike, Destruction versus squishies, Judgement with a mage team comp
+- Defensive Armor = Preservation, Passion, Order, Adamance
+- Defensive MR = Oppression, Faith, Valor
+- Defense: Other = Defiance [Defensive HP], Creation [Defensive HP], Rampancy [Defensive HP], Hope [Defensive Split Damage] | HP: Defiance, Creation, Rampancy. Split Damage: Hope
+- Debuffs and CC = Stability [CC Reduction: Stability better with tank build + gives MS], Momentum [CC Reduction: Stability better with tank build + gives MS], Pain [Heal Debuff: if not stacking Mastery/Power, opt for Corruption over Pain], Corruption [Heal Debuff: if not stacking Mastery/Power, opt for Corruption over Pain], Equilibrium [Debuffs: one per team], Subjugation [Debuffs: one per team] | CC: Stability, Momentum. Heal: Pain, Corruption. Debuffs: Equilibrium, Subjugation (one per team)
+
+@ flin Hunter | Tank initiator
+loadout Armor Hoplite = 3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc
+loadout EXP Hoplite = DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA
+skill W E Q
+spells Vanquish, Blitz, Blink, Tailwind, Wither
+desc I prefer Blitz or Tailwind depending on how much CC they have. Loadout: Armor Hoplite. Other page: EXP Hoplite.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback: Form = Form
+- 1st Buyback: Glory = Pride | If going Glory
+- Core Items: Form = Adamance, Rebirth, Equilibrium, Subjugation [Or Subjugation over Equilibrium]
+- Core Items: Glory = Glory, Rebirth, Hope
+- Defensive Armor = Adamance, Preservation, Order, Glory
+- Defensive Magic Resist = Faith
+- Defensive HP = Glory, Rebirth, Creation
+- CC, Heal, Slow Debuff = Stability [CC Immunity], Pursuit [Slow Debuff], Corruption [Heal Debuff] | CC: Stability. Slow: Pursuit. Heal: Corruption
+- Defense Split = Hope
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ freia Hunter | High mobility assassin
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Hoplite Duelist = QZo0biIZmqrgfaAj
+skill Q W E
+spells Vanquish, Blitz, Blink, Wither, Dispel, Bastion
+desc Vanquish and Blitz always. Loadout: Standard Duelist. Other page: Hoplite Duelist.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Desire, Abolition | Ambition rush if you have Vim
+- Core Items = Ambition, Ruin
+- On-Hit Options = Vengeance, Betrayal, Fate, Finesse
+- Power Options = Justice, Dominance, Hostility, Conquest
+- Penetration = Rage
+- Defense Armor = Order, Passion, Adamance, Preservation
+- Defense Magic Resist = Faith, Retribution
+- Defense Health = Rebirth, Defiance
+- CC and Slow Debuff = Momentum [CC Immunity], Pursuit [Slow Debuff] | CC: Momentum. Slow: Pursuit
+- Defense Split = Hope
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ kahgen Hunter | Debuff bruiser
+loadout Armor Hoplite = 3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc
+loadout EXP Hoplite = DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA
+loadout Hoplite Duelist = QZo0biIZmqrgfaAj
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill Q W E
+spells Vanquish, Blitz, Blink, Wither, Tailwind
+desc Loadout: Armor Hoplite. Other pages: EXP Hoplite, Hoplite Duelist, Standard Duelist.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Discipline, Growth | If no early debuff item: Subjugation or Equilibrium
+- Core Items = Rebirth, Subjugation, Equilibrium | Rebirth + Subjugation or Equilibrium
+- Armor = Adamance, Order, Preservation | Other than Discipline, early Form items can be viable for a higher damage build with Hoplite
+- Mixed Defensive = Hope, Resolve | Early Resolve can be a great way to get tanky stats, then build to other items
+- Burst Mages = Faith
+- CC Reduction = Stability
+- Heal Debuff = Corruption | Salous and Kahgen are some of the few junglers able to apply heal debuffs well
+- Debuff = Subjugation, Equilibrium | Unique, don't build multiple on a team
+
+@ kensu Gladiator | Haste ADC
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill Q E W
+spells Dispel, Blink, Blitz, Bastion
+desc Grab a point in W around level 3 for early ganks. Loadout: Standard Duelist.
+- Starting Items = Hunger, Vitality Potion
+- 1st Buyback: Vengeance = Desire, Pride
+- 1st Buyback: Ruin = Desire, Abolition
+- Core Items: Vengeance = Ambition, Vengeance, Betrayal, Fate
+- Core Items: Ruin = Ambition, Ruin, Fate, Finesse
+- On-Hit Items = Ruin, Finesse, Ambition | Late game Vengeance
+- Mastery Items = Dominance, Resonance, Pain | Ruin build
+- Penetration = Rage, Judgement | Judgement is better for the Vengeance build than Rage
+- Defense Armor = Order, Preservation
+- Defense MR = Faith, Retribution | Retribution especially strong on the Vengeance build
+- Defense Split Damage = Hope
+- Debuffs and CC = Momentum [CC Immunity], Corruption [Heal Debuff: Pain can be an option if you go Ruin with Mastery items], Pain [Heal Debuff: Pain can be an option if you go Ruin with Mastery items], Equilibrium [Debuffs: one per team], Subjugation [Debuffs: one per team] | CC: Momentum. Heal: Corruption, Pain. Debuffs: Equilibrium, Subjugation (one per team)
+
+@ kindra Hunter | Bruiser assassin
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill Q W E
+levels Q W Q E | Q W E
+spells Vanquish, Blitz, Blink, Stasis, Drain, Wither
+desc No point into E until level 4. Blitz second is the preference, for a full spell rotation in a fight. Dispel works too. Loadout: Power Armor 16/16, fastest clear.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback: Damage = Aggression | For raw damage
+- 1st Buyback: Armor = Form | For armor
+- 1st Buyback: Magic = Balance | For magic resist
+- Core: Full Offense = Destruction, Chaos, Pain
+- Core: Bruiser = Preservation, Oppression, Valor, Adamance [Or Adamance over Valor]
+- Power and Mastery = Destruction [Pure Power], Wisdom [Pure Power], Supremacy [Pure Power], Justice [Pure Power], Conquest [Pure Power], Pursuit [Pure Power], Divinity [Pure Mastery], Justice [Pure Mastery], Pain [Pure Mastery], Hostility [Pure Mastery], Chaos [Pure Mastery] | Power: Destruction, Wisdom, Supremacy, Justice, Conquest, Pursuit. Mastery: Divinity, Justice, Pain, Hostility, Chaos
+- Penetration = Destruction [For power], Judgement [For multiple AP team], Rage [For tank shred] | Destruction for power, Judgement for multiple AP team, Rage for tank shred
+- Defensive Armor = Adamance, Preservation, Order, Glory, Passion
+- Defensive Magic Resist = Oppression, Valor, Faith
+- Defense: Other = Defiance [Defensive HP], Rampancy [Defensive HP], Rebirth [Defensive HP], Creation [Defensive HP], Glory [Defensive HP], Creation [Defensive Healing], Rebirth [Defensive Healing], Passion [Defensive Healing], Ambition [Defensive Healing], Hope [Defense Split] | HP: Defiance, Rampancy, Rebirth, Creation, Glory. Healing: Creation, Rebirth, Passion, Ambition. Split: Hope
+- Debuffs and CC = Stability [CC Immunity: Momentum if Full Offense], Momentum [CC Immunity: Momentum if Full Offense], Corruption [Heal Debuff: if power stacking, go Pain], Equilibrium [Debuffs: one per team], Subjugation [Debuffs: one per team] | CC: Stability, Momentum. Heal: Corruption. Debuffs: Equilibrium, Subjugation (one per team)
+
+@ kingofmasks Tactician | Utility mage
+loadout Split Damage Regen = t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX
+loadout Armor Regen = t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL
+loadout Magic Resist Regen = t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout CDR Warden = DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi
+loadout MS Haste = 2MF4fPEb9WspYI6u0BoUJik7aq
+skill Q E W
+spells Drain, Blink, Stasis, Wither, Dispel, Blitz
+desc Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen, Split Damage Warden, CDR Warden, MS Haste.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback: Damage = Aggression
+- 1st Buyback: Utility = Purity | Utility/Haste build
+- Core Items: Damage = Destruction, Chaos
+- Core Items: Utility = Harmony, Chaos | Utility/Haste option
+- Late Game Haste = Pursuit, Potency, Chaos, Corruption, Grace, Justice
+- Power and Mastery = Potency [Late Game Power/Mastery], Pain [Late Game Power/Mastery], Divinity [Late Game Power/Mastery], Justice [Late Game Power/Mastery], Decay [Power], Supremacy [Power], Wisdom [Power], Justice [Power] | Late Game Power/Mastery: Potency, Pain, Divinity, Justice. Power: Decay, Supremacy, Wisdom, Justice
+- Penetration = Rage, Destruction, Judgement | Destruction vs squishies, Rage for tank shred, Judgement with 3+ mages on your team
+- Defense Armor = Order, Preservation
+- Defense Magic Resist = Faith, Oppression, Valor
+- Defense Hybrid = Hope
+- Debuffs and CC = Subjugation [Debuffs: one per team], Equilibrium [Debuffs: one per team], Pain [Heal Debuff], Corruption [Heal Debuff], Pursuit [Slow Debuff], Momentum [CC Immunity] | Debuffs: Subjugation, Equilibrium (one per team). Heal: Pain, Corruption. Slow: Pursuit. CC: Momentum
+
+@ marah Tactician | Hard engage tank
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+skill E W Q
+spells Blitz, Tailwind, Wither, Drain
+desc Loadout: Split Damage Warden. Other page: Armor Regen Warden (Warden Armor Lane).
+- Starting Items = Life, 3x Vitality Potion
+- 1st Shop = Prosperity, Resolve | Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get Prosperity.
+- Cheap Tier 2: Efficient = Growth, Resolve, Discipline | Cost efficient if behind. You can also opt for the other tier 2 items where it makes sense
+- Cheap Tier 2: Resistance = Integrity [Armor], Conviction [Magic] | Can solve difficult lanes
+- Cheap Tier 2: Movement = Freedom | Movement speed for mobility
+- Cheap Tier 2: Haste = Discipline | Cheap haste and armor item to later build some kind of debuff item
+- Damage = Glory, Vengeance
+- Armor = Order, Adamance
+- Burst Mages = Faith, Valor
+- Mixed Defensive = Hope, Resolve | Early Resolve can be a great way to get tanky stats, then build to other items
+- Sustain, CC Reduction = Stability, Rebirth | Rebirth is great for a second life in long fights
+- Debuffs = Corruption [Heal Debuff], Subjugation [Debuff: unique, don't build multiple on a team], Equilibrium [Debuff: unique, don't build multiple on a team] | Heal: Corruption. Debuff: Subjugation, Equilibrium (one per team)
+
+@ mina Tactician | Slippery aura support
+loadout Split Damage Regen = t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX
+loadout Armor Regen = t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL
+loadout Magic Resist Regen = t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88
+skill Q W E
+spells Drain, Tailwind, Wither
+desc Max Q first for damage, or E for guaranteed damage reduction and consistent output. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = 2x Purity | If you can't afford a Pestilence or Devotion
+- 1st Buyback: Scaling = Prosperity | Scaling defensive
+- Core Items = Pestilence, Hostility
+- Additional Aura = Harmony
+- Damage Amp = Chaos | Damage amp for mages/damage
+- Damage = Potency
+- Armor = Adamance
+- Magic Resist = Oppression
+- Defensive = Defiance
+- CC and Heal Debuff = Momentum [CC Immunity], Pain [Heal Debuff] | CC: Momentum. Heal: Pain
+- Debuff = Subjugation, Equilibrium | Unique, one per team
+
+@ moya Hunter | On-hit brawler
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill Q W E
+spells Vanquish, Blitz, Blink, Wither
+desc Take E to level 2 only for jungle sustain, then max W second. Loadout: Standard Duelist, his W and E are auto attack resets that stack it fast on camps.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Desire, Pride | If you can't full buy Ambition
+- Core Items = Ambition, Vengeance
+- Damage/On Hit = Betrayal, Ruin
+- Armor = Adamance, Order
+- Burst Mages = Faith
+- Mixed Defensive = Hope, Resolve | Early Resolve can be a great way to get tanky stats, then build to other items
+- Sustain, CC Reduction = Stability, Rebirth | Rebirth is great for a second life in long fights
+- Debuff = Subjugation, Equilibrium | Unique, don't build multiple on a team
+
+@ petrus Hunter | Brawler
+loadout Penetration Hoplite = 3hxPze2CT06SbFEddVXg4rKjdWo4xlEQFYk8lG
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill Q W E
+spells Vanquish, Blink, Blitz
+desc Spells in order. Loadout: Penetration Hoplite (max Q first). On the Power Armor 16/16 page, max E first instead.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = 2x Form | Suffering from Magic? Opt for an early Conviction or Resolve rather than that second early Form
+- Core Items = Adamance, Preservation, Resolve
+- Damage = Pursuit, Decay
+- Penetration = Judgement, Destruction, Rage
+- Armor = Order
+- Magic Resist = Retribution, Faith
+- Sustain = Passion, Rebirth, Ambition
+- Split Damage Defense = Hope
+- CC Reduction = Stability, Momentum
+- Heal Debuff = Corruption
+- Debuff = Equilibrium, Subjugation | Unique, one per team
+
+@ renzo Tactician | Tanky lane bully
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+skill W Q E
+levels E W Q | W Q E
+spells Drain, Tailwind, Wither, Blink
+desc Usually start E at level 1 for stun setup on harass or an easy kill for invades. Loadout: Split Damage Warden. Other page: Armor Regen Warden.
+- Starting Items = Life, 3x Vitality Potion
+- Early Items = Purity [Standard], Vigor [Greed] | Vigor for greed, Purity for standard
+- 1st Buyback: Greed = Prosperity | Rush it without other purchases and be ahead. Must be done before 12-13 minutes for value
+- 1st Buyback: Standard = Harmony | Non-greed
+- Aura Items = Pestilence, Devotion, Influence
+- Defense Health = Rebirth, Defiance
+- Defensive Armor = Order, Preservation
+- Defense Magic Resist = Faith
+- Defense Split = Hope
+
+@ sakari Tactician | Burst mage
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout CDR Warden = DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi
+loadout MS Haste = 2MF4fPEb9WspYI6u0BoUJik7aq
+loadout Pen Regen Split = 4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp
+loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
+loadout Pen Armor Regen = 4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0
+loadout Pen Warden = DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW
+skill E Q W
+levels Q E W | E Q W
+spells Bastion, Blink, Blitz, Drain, Tailwind, Dispel
+desc Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Split Damage Warden. Other pages: CDR Warden, MS Haste, Pen Regen Split, Flat Armor Pen, Pen Armor Regen, Pen Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Destruction, Potency
+- Haste Item Options = Potency, Chaos, Grace, Influence, Fluidity, Pursuit
+- Penetration = Destruction [Burst and low resists], Rage [Tank shredding], Judgement [3+ mages on your team] | Destruction for burst and low resists, Rage for tanks, Judgement with 3+ mages on your team
+- Utility Items = Pestilence, Devotion, Harmony, Influence, Hostility
+- Power and Mastery = Supremacy [Power], Wisdom [Power], Justice [Power], Pursuit [Power], Hostility [Mastery], Pain [Mastery], Divinity [Mastery], Justice [Mastery], Chaos [Mastery], Potency [Mastery] | Power: Supremacy, Wisdom, Justice, Pursuit. Mastery: Hostility, Pain, Divinity, Justice, Chaos, Potency
+- Defense: Other = Defiance [Defensive HP], Oppression [Defensive HP], Hope [Defensive Hybrid] | HP: Defiance, Oppression. Hybrid: Hope
+- Defensive Armor = Preservation, Order
+- Defensive Magic Resist = Faith, Oppression, Valor
+- CC, Heal, Slow Debuff = Momentum [CC Immunity], Corruption [Heal Debuff: Haste build], Pain [Heal Debuff: Power/Mastery build], Pursuit [Slow Debuff], Inevitability [Slow Debuff] | CC: Momentum. Heal: Corruption, Pain. Slow: Pursuit, Inevitability
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ salous Hunter | Sustain bruiser
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Armor Hoplite = 3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc
+loadout Lifedrain Power = BP6T42Z0ingIexgGLtdELqYJw5l8EdS
+skill W Q E
+spells Vanquish, Blitz, Blink, Wither
+desc Loadout: Standard Duelist. Other pages: Armor Hoplite, Lifedrain Power.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback: Hoplite = Form, Desire | Hoplite loadout
+- 1st Buyback: Duelist = Pride, Desire | Duelist loadout
+- Core Items = Ambition, Vengeance
+- Armor = Adamance, Order, Preservation
+- Mixed Defensive = Hope, Resolve | Early Resolve can be a great way to get tanky stats, then build to other items
+- Burst Mages = Faith
+- Sustain, CC Reduction = Stability, Rebirth | Rebirth is great for a second life in long fights
+- Heal Debuff = Corruption | Salous and Kahgen are some of the few junglers able to apply heal debuffs well
+- Debuff = Subjugation, Equilibrium | Unique, don't build multiple on a team
+
+@ tess Tactician | On-hit support carry
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill E W Q
+spells Drain, Blink, Blitz, Tailwind, Wither, Dispel
+desc Loadout: Standard Duelist.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback: On-Hit = Pride | AD heavy or early on-hit
+- 1st Buyback: vs AP = Balance | AP heavy
+- 1st Buyback: Support = Purity | Supporting
+- Core: Early On-Hit = Vengeance, Betrayal
+- Core: With Pestilence = Pestilence, Vengeance | Early on-hit with Pestilence
+- Sustain On Hit = Ambition
+- Late Game On-Hit = Fate | Mandatory on-hit late game
+- Shred = Judgement
+- CC Reduction = Momentum
+- Heal Debuff = Corruption
+- Debuff = Subjugation, Equilibrium | Unique, one per team. Fate application works here
+
+@ varion Gladiator | Haste/crit carry
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
+skill Q E W
+spells Dispel, Blink, Blitz
+desc Spells in no particular order. Loadout: Standard Duelist. Other page: Ravager Power.
+- Starting Items = Hunger, Vitality Potion
+- Core Items = Pursuit, Pain, Resonance, Rage | Purchase in order, left to right
+- Late Game Core = Justice | Late game additional core
+- 6th Item over Justice = Insight, Momentum
+- Ravager Page, if Ahead = Desire, Force, Pain | Stay at Desire and Force, and rush Pain and other items
+
+@ vex Gladiator | Hyper-scaling on-hit
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
+skill E W Q
+levels E Q W | E3 W E Q
+spells Dispel, Blink, Blitz
+desc 1 point in Q early for tough last hits, then 3 points into E and max W. Save the rest of Q until W and E are maxed. Loadout: Standard Duelist. Other page: Ravager Power.
+- Starting Items = Hunger, Vitality Potion
+- 1st Shop = Desire, Abolition | If you can full buy Ambition, prioritize it
+- Core Items = Ambition, Ruin, Fate | For an earlier mid-game spike, double Abolition: the on-hit passive is stackable
+- On-Hit Options = Finesse, Betrayal, Vengeance
+- W Uptime CDR Item = Zeal
+- Penetration = Judgement, Rage
+- CC Immunity = Momentum
+- Heal Debuff = Corruption
+- Debuff = Subjugation, Equilibrium | Unique, one per team
+
+@ viridian Hunter | High skill melee assassin
+loadout Mastery Armor = 2MtSxdI6MIa9CpIDmz02NYpYuf
+skill W E Q
+spells Vanquish, Blink, Blitz, Dispel, Stasis, Drain
+desc Max W first, then E, then Q. Rank R whenever you can. Always take Vanquish first, the rest is situational (Wither works too). Loadout: Mastery Armor, for his clear.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Abolition, Force
+- Core Items = Conquest, Dominance
+- Core Endgame Items = Potency, Pain, Justice, Wisdom
+- Optional Mastery = Divinity [Biggest spike: top mastery plus extra overload], Hostility [When you want even more crit damage] | Mastery is huge on Viridian: Q-buffed W crits can hit for over 1,000 damage
+- Optional CC Immunity = Momentum | Against heavy CC teams, stops you from getting locked down mid-combo before you can W or R back out
+
+@ viyana Tactician | Lane bully, pick support
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout CDR Warden = DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi
+skill E Q W
+spells Blink, Blitz, Tailwind, Wither, Dispel
+desc Spells in no particular order. Loadout: Split Damage Warden. Other page: CDR Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Shop = Prosperity | Scaling defensive item to make Viyana less squishy
+- Core Items = Harmony | Standard 1st core purchase, helps with CDR
+- Carry Enabler Support = Pestilence, Devotion | Only one built per team
+- Defensive HP and Healing = Creation, Rebirth, Vibrance
+- Niche Defensive = Defiance | Resets your support cooldowns, helps if bursted
+- Mixed Defensive = Hope
+- Armor = Order
+- Magic Resist = Faith
+- CC Reduction = Stability, Momentum
+- Move Speed and Chase = Fluidity
+- Debuff Item = Inevitability
+
+@ voluc Hunter | Sustain bruiser
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+loadout Hoplite Duelist = QZo0biIZmqrgfaAj
+loadout Experimental % Haste = 3AJkKVoLIBmt1rSNLiGRSQBZVdkU7Rp6r7
+skill E W Q
+levels E W Q | E3 W E Q
+spells Vanquish, Blitz, Blink, Wither, Dispel, Bastion
+desc 3 points in E, then max W first. Vanquish and Blitz always. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Experimental % Haste (must max E first).
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Desire, Might
+- Core Items = Ambition, Decay, Adamance, Oppression | Oppression or Adamance depends on enemy damage
+- On-Hit Options = Vengeance, Betrayal, Conquest, Ruin | Conquest only if power stacking
+- Power/Mastery Options = Pain, Hostility, Divinity, Justice, Strife | Strife you must buy first, before anything else
+- Haste Options = Fluidity, Influence, Justice
+- Penetration = Rage, Judgement | Judgement is great on Voluc due to split damage
+- Defense Armor = Preservation, Adamance, Order, Passion
+- Defense Magic Resist = Oppression, Valor, Faith, Retribution
+- Defense: Other = Rebirth [Defense Health], Rampancy [Defense Health], Defiance [Defense Health], Creation [Defense Health], Hope [Defense Split] | Health: Rebirth, Rampancy, Defiance, Creation. Split: Hope
+- CC, Heal, Slow Debuff = Inevitability [Slow Debuff], Pursuit [Slow Debuff], Stability [CC Immunity: Stability priority if they have a lot of CC], Momentum [CC Immunity: Stability priority if they have a lot of CC], Corruption [Heal Debuff: only go Pain if power stacking] | Slow: Inevitability, Pursuit. CC: Stability, Momentum. Heal: Corruption
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ zalgus Tactician | Auto-attack poke and picks
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+skill Q E W
+levels W Q E | Q E W
+spells Blink, Dispel, Stasis, Blitz, Tailwind, Wither
+desc Take W first, then max Q, then E. Loadout: Power Armor 16/16. Other pages: Flat Armor Pen 12/12, Split Damage Warden, Armor Regen Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Destruction, Chaos
+- Penetration Items = Destruction [Flat pen and power. Best into squishy Shapers with low resists], Rage [Tank shred, when the enemy stacks armor or magic resist] | They pair well: % pen is applied before flat pen
+- Utility Items = Harmony, Pestilence | For when your team needs more support from you than raw damage
+- Power = Supremacy, Wisdom, Justice [Strong late: you cast a lot of spells in every trade] | Go Power when you're ahead and want your chain + E combo to burst squishy Shapers
+- Mastery = Pain [Doubles as your heal debuff: Viyana, Fenmore, Renzo], Divinity [The biggest mastery spike], Chaos, Justice, Hostility | Adds crits to your autos, which fits his auto-and-passive chip damage
+- Defensive Magic Resist = Faith | Against burst mages. Buy it when an enemy mage can delete you in one combo
+- Defensive Armor = Order, Preservation | Against divers and auto-attack carries. Armor buys you time when a Gladiator or Hunter jumps on you
+- CC Immunity = Momentum | You have few escapes: stops you from being chained down and picked by heavy CC teams
+- Debuff = Equilibrium, Subjugation | One per team, these don't stack. Check with your team before you build it

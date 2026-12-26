@@ -52,15 +52,6 @@ package opendawngate {
         private static const ART:String = "UI/Scaleform/Collection/guides/"; // our own textures, in our archive
         private static const ROLE_ICON:Object = {Gladiator: "Role_Carry", Tactician: "Role_Support",
             Hunter: "Role_Jungler", Predator: "Role_Roamer"};
-        // The role the 2014 build shows: the game's data names none for a Shaper. It is the one of the project's own guide
-        // for the Shaper; those without a guide go by their archetype (carries and mages Gladiator, support and tanks
-        // Tactician), which is the default too.
-        private static const MAIN_ROLE:Object = {
-            Dancer: "Hunter", Enforcer: "Hunter", Golem: "Hunter", HuTank: "Hunter", Survivor: "Hunter", Raider: "Hunter",
-            ShadowAssassin: "Hunter", Otter: "Hunter", Artificer: "Hunter", Penitent: "Hunter", WarlockKnight: "Hunter",
-            DeepOne: "Hunter", TidalQueen: "Tactician", Warden: "Tactician", Dreamer: "Tactician", Druid: "Tactician",
-            Doll: "Tactician", Sculptor: "Tactician", SkyCaptain: "Tactician", BloodMage: "Tactician", Artist: "Tactician",
-            KingOfMasks: "Tactician", Guardian: "Tactician", Shepherd: "Tactician"};
         // the server's limits (server/internal/guides)
         private static const MAX_TITLE:int = 40;
         private static const MAX_DESC:int = 200;
@@ -68,6 +59,7 @@ package opendawngate {
         private static const MAX_SEC_TITLE:int = 24;
         private static const MAX_ITEMS:int = 12;
         private static const MAX_NOTE:int = 80;
+        private static const MAX_TIP:int = 120;
         private static const MAX_SPELLS:int = 6;
         private static const MAX_CODE:int = 48;
         private static const MAX_GUIDE_CODE:int = 600;
@@ -141,7 +133,6 @@ package opendawngate {
         private var shaperName:String = "";
         private var shaper:String = "";        // the PlayerClass short name, the server's
         private var skillIcons:Object = {};    // P, Q, W, E, R -> texture path
-        private var gameBuild:Object = null;   // the game's own recommended build for the Shaper, as a guide
 
         private var list:String = "rec";
         private var rows:Array = [];
@@ -369,14 +360,12 @@ package opendawngate {
             }
         }
 
-        // The Shaper the details show. icons: P, Q, W, E, R -> texture; build: the game's recommended items as
-        // [{label, icons: [texture, ...]}], or null.
-        public function setShaper(name:String, id:String, icons:Object, build:Array):void {
+        // The Shaper the details show. icons: P, Q, W, E, R -> texture.
+        public function setShaper(name:String, id:String, icons:Object):void {
             var other:Boolean = id != shaper;
             shaperName = name;
             shaper = id;
             skillIcons = icons;
-            gameBuild = fromGame(build);
             if (other) {
                 if (edit != null) {
                     close();
@@ -387,36 +376,6 @@ package opendawngate {
                 pinned = "";
             }
             ask();
-        }
-
-        private function fromGame(build:Array):Object {
-            var byIcon:Object = {};
-            for each (var it:Object in items) {
-                byIcon[fileOf(it.icon)] = it.name;
-            }
-            var secs:Array = [];
-            for each (var c:Object in build) {
-                var got:Array = [];
-                for each (var ic:String in c.icons) {
-                    var n:String = byIcon[fileOf(ic)];
-                    if (n != null && got.length < MAX_ITEMS) {
-                        got.push({id: n});
-                    }
-                }
-                if (got.length > 0) {
-                    secs.push({t: cut(String(c.label), MAX_SEC_TITLE), items: got});
-                }
-            }
-            return secs.length == 0 ? null : {id: "game", local: true, shaper: shaper,
-                role: MAIN_ROLE[shaper.indexOf("PC_") == 0 ? shaper.substr(3) : shaper] || "Gladiator", title: "Recommended (2014)",
-                author: "Waystone Games", badge: "Original", desc: "", vis: "public", sec: secs, skill: [], levels: "", spells: [],
-                loadout: "", votes: 0};
-        }
-
-        private static function fileOf(path:String):String {
-            var n:String = Str.swap(String(path).toLowerCase(), "\\", "/");
-            n = n.substr(n.lastIndexOf("/") + 1);
-            return n.lastIndexOf(".") > 0 ? n.substr(0, n.lastIndexOf(".")) : n;
         }
 
         // The channel (re)opened, or the screen shows: ask for what it needs.
@@ -489,15 +448,15 @@ package opendawngate {
 
         private function listed():Array {
             var a:Array = rows.slice();
+            if (sort == 0 && list == "rec") {
+                return a; // the server's order: the project's own guides first, then by votes
+            }
             if (sort == 0) {
                 a.sort(function (x:Object, y:Object):int { return int(y.votes) - int(x.votes) || int(y.updated) - int(x.updated); });
             } else if (sort == 1) {
                 a.sort(function (x:Object, y:Object):int { return int(y.updated) - int(x.updated); });
             } else {
                 a.sort(function (x:Object, y:Object):int { return String(x.title).toLowerCase() < String(y.title).toLowerCase() ? -1 : 1; });
-            }
-            if (list == "rec" && gameBuild != null) {
-                a.unshift(gameBuild);
             }
             return a;
         }
@@ -516,16 +475,13 @@ package opendawngate {
         private function show(id:String):void {
             view = id;
             sureDelete = false;
-            if (id != "" && id != "game" && cache[id] == null) {
+            if (id != "" && cache[id] == null) {
                 call("guides.get", {id: id});
             }
         }
 
         // the shown guide with its list row's numbers, null while it loads
         private function shown():Object {
-            if (view == "game") {
-                return gameBuild;
-            }
             var g:Object = cache[view];
             if (g == null) {
                 return null;
@@ -843,6 +799,9 @@ package opendawngate {
             var g:Object = shown();
             if (g != null) {
                 drawGuide(g);
+            } else if (all.length == 0 && list == "rec") {
+                txt(right, "No recommended guide for " + shaperName + " yet.", 914, 250, 15, LABEL);
+                txt(right, "Look under Public, or write one with + New guide.", 914, 274, 13, FAINT);
             }
         }
 
@@ -866,7 +825,7 @@ package opendawngate {
             }
             roleIcon(b, r, 6, 10, 26);
             txt(b, String(r.title), 38, 18, 14.5, on ? YEL : 0xF0F0F0, "left", 142);
-            var what:String = r.local ? "" : r.mine ? visText(r.vis) : int(r.votes) + (int(r.votes) == 1 ? " vote" : " votes");
+            var what:String = r.mine ? visText(r.vis) : int(r.votes) + (int(r.votes) == 1 ? " vote" : " votes");
             txt(b, String(r.author || "") + (what != "" ? " \u00B7 " + what : ""), 38, 35, 12, SUB, "left", 142);
             if (r.id == pinned) {
                 var t:TextField = txt(b, "in shop", 180, 9, 11, TEAL, "right");
@@ -907,31 +866,29 @@ package opendawngate {
             for each (var p:Array in parts) {
                 x += txt(right, p[0], x, 266, 12.5, p[1]).textWidth;
             }
-            if (!g.local) {
-                x = 1432 - 28;
-                var fav:Sprite = btn(right, "", x, 241, 28, false, function ():void {
-                    var was:Boolean = g.fav;
-                    if (call("guides.fav", {id: g.id, on: !was, shaper: shaper})) {
-                        g.fav = !was;
-                        for each (var r:Object in rows) {
-                            if (r.id == g.id) {
-                                r.fav = !was;
-                            }
+            x = 1432 - 28;
+            var fav:Sprite = btn(right, "", x, 241, 28, false, function ():void {
+                var was:Boolean = g.fav;
+                if (call("guides.fav", {id: g.id, on: !was, shaper: shaper})) {
+                    g.fav = !was;
+                    for each (var r:Object in rows) {
+                        if (r.id == g.id) {
+                            r.fav = !was;
                         }
-                        draw();
                     }
-                });
-                star(fav.graphics, 14, 16, 6.5, g.fav);
-                if (!g.mine) {
-                    var votes:String = String(int(g.votes));
-                    var w:Number = Math.max(28, 14 + 6.5 * votes.length);
-                    var up:Sprite = btn(right, "", x - 4 - w, 241, w, false, function ():void {
-                        call("guides.vote", {id: g.id, dir: g.myVote == 1 ? 0 : 1});
-                    });
-                    var vc:uint = g.myVote == 1 ? HOT : 0xE6E6E6;
-                    tri(up.graphics, 5, 16.5, 2, 0, vc);
-                    txt(up, votes, 8.5, 16, 12.5, vc);
+                    draw();
                 }
+            });
+            star(fav.graphics, 14, 16, 6.5, g.fav);
+            if (!g.mine) {
+                var votes:String = String(int(g.votes));
+                var w:Number = Math.max(28, 14 + 6.5 * votes.length);
+                var up:Sprite = btn(right, "", x - 4 - w, 241, w, false, function ():void {
+                    call("guides.vote", {id: g.id, dir: g.myVote == 1 ? 0 : 1});
+                });
+                var vc:uint = g.myVote == 1 ? HOT : 0xE6E6E6;
+                tri(up.graphics, 5, 16.5, 2, 0, vc);
+                txt(up, votes, 8.5, 16, 12.5, vc);
             }
             box(gr, 914, 278, 518, 1, 0x1D1D1C);
 
@@ -998,17 +955,15 @@ package opendawngate {
 
             // the footer
             var row:Array = [];
-            if (!g.local) {
-                row.push([pinned == g.id ? "Pinned" : "Pin", 1, true, function ():void {
-                    var on:Boolean = pinned != g.id;
-                    if (call("guides.pin", {shaper: shaper, id: on ? g.id : ""})) {
-                        pinned = on ? g.id : "";
-                        draw();
-                    }
-                }]);
-            }
+            row.push([pinned == g.id ? "Pinned" : "Pin", 1, true, function ():void {
+                var on:Boolean = pinned != g.id;
+                if (call("guides.pin", {shaper: shaper, id: on ? g.id : ""})) {
+                    pinned = on ? g.id : "";
+                    draw();
+                }
+            }]);
             row.push(["Copy guide code", 1, false, function ():void {
-                call("guides.code", g.local ? {id: "", guide: {shaper: shaper, role: g.role, title: g.title, sec: g.sec}} : {id: g.id});
+                call("guides.code", {id: g.id});
             }]);
             row.push([g.mine ? "Edit" : "Copy and edit", 1, false, function ():void { open(g, !g.mine); }]);
             if (g.mine) {
@@ -1619,7 +1574,7 @@ package opendawngate {
             marks.push({y: y, h: h, paint: paint});
             var fy:Number = y + (h - 47) / 2;
             var t:TextField = field(on, 22, fy + 3, 140, 20, 13, s.t, "Section", MAX_SEC_TITLE, function (v:String):void { s.t = v; });
-            var tip:TextField = field(on, 22, fy + 24, 140, 20, 13, s.tip, "Tip", MAX_NOTE, function (v:String):void { s.tip = v; }, false, false, SUB);
+            var tip:TextField = field(on, 22, fy + 24, 140, 20, 13, s.tip, "Tip", MAX_TIP, function (v:String):void { s.tip = v; }, false, false, SUB);
             for each (var f:TextField in [t, tip]) {
                 f.addEventListener(FocusEvent.FOCUS_IN, function (e:Event):void { choose(i); });
             }

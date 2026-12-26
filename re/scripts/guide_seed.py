@@ -1,181 +1,219 @@
-"""Turn Decade's text guides (guides-text/<shaper>-<role>.md) into the guides dgserver adds at its first start
-(server/internal/dgserver/guideseed/decade.json, --guides-seed): one public guide per text guide, sections as the text
-has them, the game's item asset names, within the guide limits (server/internal/guides: 12 sections of 12 items,
-titles 24, tips 80, description 200).
+"""Turn Decade's guides (re/guides/decade.txt, the format is explained at its top) into the guides dgserver ships
+(server/internal/dgserver/guideseed/decade.json, --guides-seed), within the guide limits (server/internal/guides).
 
-    python3 -I re/scripts/guide_seed.py <guides-text dir> <dgitems.json> server/internal/dgserver/guideseed/decade.json
+    python3 -I re/scripts/guide_seed.py re/guides/decade.txt <dgitems.json> server/internal/dgserver/guideseed/decade.json
+    python3 -I re/scripts/guide_seed.py --check re/guides/decade.txt <dgitems.json> <guides-text dir>
+
+--check compares every guide with the written one (guides-text/<shaper>-<role>.md): the items of its item sections,
+the loadout code, the skill order's letters and the spells. It prints what differs and ends with 1 if anything does.
 """
 import json, os, re, sys
 
 PC = {'amarynth': 'TidalQueen', 'ashabel': 'Dancer', 'basko': 'Enforcer', 'cerulean': 'Warden',
       'desecrator': 'Desecrator', 'dibs': 'Dreamer', 'faris': 'Golem', 'fenmore': 'Alpha', 'flin': 'HuTank',
-      'freia': 'Survivor', 'kahgen': 'Raider', 'kensu': 'Savage', 'kindra': 'ShadowAssassin',
-      'kingofmasks': 'KingOfMasks', 'marah': 'Druid', 'mina': 'Doll', 'moya': 'Otter', 'petrus': 'Artificer',
-      'renzo': 'Sculptor', 'rezen': 'Sculptor', 'sakari': 'SnowQueen', 'salous': 'Penitent', 'tess': 'SkyCaptain',
-      'varion': 'Gunman', 'vex': 'Creature', 'viridian': 'DeepOne', 'viyana': 'BloodMage', 'voluc': 'WarlockKnight',
-      'zalgus': 'LoreMaster'}
-ROLES = {'hunter': 'Hunter', 'gladiator': 'Gladiator', 'tactician': 'Tactician', 'predator': 'Predator'}
-SKIP = re.compile(r'loadout|skill order|spellbook|playstyle|notes', re.I)
-MAX_SEC, MAX_ITEMS, MAX_SEC_TITLE, MAX_TIP, MAX_DESC, MAX_TITLE = 12, 12, 24, 80, 200, 40
-SPELLS = {'Blink', 'Blitz', 'Vanquish', 'Wither', 'Dispel', 'Bastion', 'Stasis', 'Drain', 'Tailwind', 'Ignite',
-          'Rejuvenate', 'Panacea', 'Reveal', 'Heal', 'Fortify', 'Shroud', 'Recall'}
+      'freia': 'Survivor', 'kahgen': 'Raider', 'kel': 'Shepherd', 'kensu': 'Savage', 'kindra': 'ShadowAssassin',
+      'kingofmasks': 'KingOfMasks', 'lillin': 'Planeswalker', 'marah': 'Druid', 'mikella': 'MerchantPrincess',
+      'mina': 'Doll', 'moya': 'Otter', 'nissa': 'HighHuntress', 'petrus': 'Artificer', 'raina': 'Guardian',
+      'renzo': 'Sculptor', 'rezen': 'Weaver', 'ronan': 'Outlaw', 'sakari': 'SnowQueen', 'salous': 'Penitent',
+      'tess': 'SkyCaptain', 'varion': 'Gunman', 'vex': 'Creature', 'viridian': 'DeepOne', 'viyana': 'BloodMage',
+      'voluc': 'WarlockKnight', 'zalgus': 'LoreMaster', 'zeri': 'Artist'}
+ROLES = ('Hunter', 'Gladiator', 'Tactician', 'Predator')
+MAX_SEC, MAX_ITEMS, MAX_SEC_TITLE, MAX_TIP, MAX_NOTE, MAX_DESC, MAX_TITLE = 12, 12, 24, 120, 80, 200, 40
+MAX_SPELLS, MAX_CODE, MAX_PAGE, MAX_LOADOUTS = 6, 48, 32, 8
+SPELLS = {'Blink', 'Blitz', 'Vanquish', 'Wither', 'Dispel', 'Bastion', 'Stasis', 'Drain', 'Tailwind'}
+ULT = (6, 11, 16)
 
 
-def clip(s, n):
-    s = re.sub(r'\s+', ' ', s.replace('>', '\u203a').replace('<', '\u2039').replace('*', '').replace('`', '')).strip()
-    if len(s) <= n:
-        return s
-    cut = s[:n - 1].rsplit(' ', 1)[0].rstrip(' ,;:-')
-    return cut + '\u2026'
+class Bad(Exception):
+    pass
 
 
-def title_of(s):
-    """A heading as a section title: no markup or brackets, cut at a word to the title limit."""
-    s = re.sub(r'\s*\(.*?\)', '', s.replace('*', '').replace('`', '')).strip().rstrip(':')
-    s = s[:1].upper() + s[1:]
-    while len(s) > MAX_SEC_TITLE and ' ' in s:
-        s = s.rsplit(' ', 1)[0].rstrip(' ,;:-')
-    return s[:MAX_SEC_TITLE]
+def text(s, n, what):
+    s = s.strip()
+    if len(s) > n:
+        raise Bad('%s is %d characters, over %d: %s' % (what, len(s), n, s))
+    if re.search(r'[<>\t]', s):
+        raise Bad('%s has markup: %s' % (what, s))
+    return s
 
 
-def items_in(text, by_name):
-    """The items a line names, in order: "3x Vitality Potion" thrice, "(or Oppression)" too, unknown words left out."""
+def levels(spec):
+    """"Q W Q E | Q W E": the first levels as written, then each skill to its rank in turn; R at 6, 11 and 16. A skill
+    takes at most one rank per two levels, so a full one waits and the next in line goes ahead."""
+    first, _, rest = spec.partition('|')
+    first, phases = first.split(), [(p[0], int(p[1:] or 5)) for p in rest.split()]
+    n, out = {'Q': 0, 'W': 0, 'E': 0}, ''
+    for lv in range(1, 19):
+        if lv in ULT:
+            out += 'R'
+            continue
+        k = first.pop(0) if first else next((s for s, top in phases if n[s] < min(top, (lv + 1) // 2)), None)
+        if k is None:
+            raise Bad('levels: nothing left to take at level %d: %s' % (lv, spec))
+        n[k] += 1
+        out += k
+    if any(v != 5 for v in n.values()):
+        raise Bad('levels: not every skill ends at 5: ' + spec)
+    return out
+
+
+def items_of(s, by_name):
     out = []
-    text = text.replace('(', ',').replace(')', ',')
-    for part in re.split(r',|\+|/|\bor\b|\band\b|;', text):
-        p = part.strip().strip('.').strip()
-        m = re.match(r'(\d+)\s*x\s+(.*)', p, re.I)
-        n = 1
-        if m:
-            n, p = int(m.group(1)), m.group(2)
-        p = re.sub(r'^(only|then|late game|early)\s+', '', p, flags=re.I).strip()
-        key = p.lower()
-        if key in by_name:
-            out += [by_name[key]] * n
+    for m in re.finditer(r'\s*(?:(\d+)x\s+)?([^,\[\]]+?)\s*(?:\[([^\]]*)\])?\s*(?:,|$)', s):
+        k = m.group(2).lower()
+        if k not in by_name:
+            raise Bad('no item "%s"' % m.group(2))
+        it = {'id': by_name[k]}
+        if m.group(3):
+            it['note'] = text(m.group(3), MAX_NOTE, 'note')
+        out += [dict(it) for _ in range(int(m.group(1) or 1))]
     return out
 
 
 def parse(path, by_name):
-    lines = open(path, encoding='utf-8').read().splitlines()
-    head = lines[1] if len(lines) > 1 else ''
-    m = re.match(r'(\w+)\s*\(([^)]*)\)', head)
-    role_word = head.split()[0].lower() if head else ''
-    title = (m.group(2) if m else '').strip()
-    secs, cur, skill, desc, spells, code = [], None, [], [], [], ''
-    mode = ''
-    for raw in lines[2:]:
+    guides, g = [], None
+    for no, raw in enumerate(open(path, encoding='utf-8'), 1):
         line = raw.strip()
-        if line.startswith('## '):
-            h = line[3:].strip().rstrip(':')
-            mode = 'skip'
-            cur = None
-            if re.match(r'skill order', h, re.I):
-                mode = 'skill'
-            elif re.match(r'spellbook', h, re.I):
-                mode = 'spells'
-            elif re.match(r'loadout codes?', h, re.I):
-                mode = 'code'
-            elif re.match(r'situational', h, re.I):
-                mode = 'sit'
-            elif not SKIP.search(h):
-                mode = 'sec'
-                cur = {'t': title_of(h), 'items': []}
-                secs.append(cur)
+        if not line or line[0] == '#':
             continue
-        if not line:
-            continue
-        if mode == 'skill':
-            if not skill:
-                ks = re.findall(r'\b([QWE])\b', line)
-                if len(ks) >= 3 and len(set(ks[:3])) == 3:
-                    skill = ks[:3]
-                    continue
-            desc.append(line.lstrip('-# ').strip())
-        elif mode == 'spells':
-            if not spells:
-                spells = [s for s in re.findall(r'[A-Z][a-z]+', line) if s in SPELLS]
-        elif mode == 'code':
-            c = re.search(r'`([^`]+)`', line)
-            if c and not code:
-                code = c.group(1)
-        elif mode == 'sec' and cur is not None:
-            if line.startswith('-'):
-                if 'tip' not in cur:
-                    cur['tip'] = clip(line.lstrip('- ').strip(), MAX_TIP)
+        try:
+            if line[0] == '@':
+                head, title = line[1:].split('|')
+                shaper, role = head.split()
+                if role not in ROLES:
+                    raise Bad('no role ' + role)
+                g = {'shaper': PC[shaper], 'role': role, 'title': text(title, MAX_TITLE, 'title'), 'vis': 'public', 'sec': []}
+                guides.append((shaper, g))
+            elif line[0] == '-':
+                name, _, rest = line[1:].partition(' = ')
+                its, _, tip = rest.partition(' | ')
+                sec = {'t': text(name, MAX_SEC_TITLE, 'section'), 'items': items_of(its, by_name)}
+                if tip:
+                    sec['tip'] = text(tip, MAX_TIP, 'tip')
+                if not 0 < len(sec['items']) <= MAX_ITEMS:
+                    raise Bad('%d items' % len(sec['items']))
+                g['sec'].append(sec)
+                if len(g['sec']) > MAX_SEC:
+                    raise Bad('over %d sections' % MAX_SEC)
             else:
-                cur['items'] += items_in(line, by_name)
-        elif mode == 'sit':
-            if line.startswith('-'):
-                if secs and secs[-1].get('sit') and 'tip' not in secs[-1]:
-                    secs[-1]['tip'] = clip(line.lstrip('- ').strip(), MAX_TIP)
-                continue
-            if ':' in line:
-                label, rest = line.split(':', 1)
-                if ',' in label or len(label.split()) > 4:
-                    # advice, not a list of picks: the last section's tip
-                    if secs and 'tip' not in secs[-1]:
-                        secs[-1]['tip'] = clip(line, MAX_TIP)
+                key, val = line.split(None, 1)
+                if key == 'loadout':
+                    name, _, code = val.partition(' = ')
+                    pages = g.setdefault('loadouts', [])
+                    pages.append({'name': text(name, MAX_PAGE, 'page name'), 'code': text(code, MAX_CODE, 'code')})
+                    if len(pages) > MAX_LOADOUTS:
+                        raise Bad('over %d loadouts' % MAX_LOADOUTS)
+                    g['loadout'] = pages[0]['code']
+                elif key == 'was':
+                    g['was'] = val
+                elif key == 'desc':
+                    g['desc'] = text(val, MAX_DESC, 'desc')
+                elif key == 'skill':
+                    g['skill'] = val.split()
+                    if sorted(g['skill']) != ['E', 'Q', 'W']:
+                        raise Bad('skill needs Q, W and E once each')
+                elif key == 'levels':
+                    g['levels'] = levels(val)
+                elif key == 'spells':
+                    g['spells'] = val.split(', ')
+                    if len(g['spells']) > MAX_SPELLS or not set(g['spells']) <= SPELLS:
+                        raise Bad('spells')
+                else:
+                    raise Bad('what is "%s"?' % key)
+        except (Bad, KeyError, ValueError, IndexError) as e:
+            sys.exit('%s:%d: %s' % (path, no, e))
+    return guides
+
+
+def written(path, by_name):
+    """Every item name of the written guide's item sections (Starting Items up to Loadout), its codes, skill, spells."""
+    parts, head = {}, ''
+    lines = open(path, encoding='utf-8').read().split('## Playstyle')[0].splitlines()
+    sections = []  # (label, items) of each line that lists items
+    for l in lines[2:]:
+        if l.startswith('## '):
+            head = l[3:].strip()
+        elif l.strip():
+            parts.setdefault(head, []).append(l.strip())
+            if not re.match(r'loadout|skill order|spellbook|jungle combo|item notes|build notes|build tips', head, re.I):
+                low = re.sub(r'^\*\*(.*?):\*\*', r'\1:', l.strip())
+                # advice, not picks: a line under a list (one that starts with an item is a list of its own), and
+                # words in brackets, other than "(or Oppression)"
+                m = re.match(r'-\s+\W*([A-Z][a-z]+)\W+for\b', low)
+                if m and m.group(1).lower() in by_name:
+                    sections.append((head, '', [by_name[m.group(1).lower()]]))
                     continue
-                note = re.findall(r'\(([^)]*)\)', rest)
-                s = {'t': title_of(label), 'items': items_in(re.sub(r'\([^)]*\)', '', rest), by_name), 'sit': True}
-                if note:
-                    s['tip'] = clip(note[0][:1].upper() + note[0][1:], MAX_TIP)
-                secs.append(s)
-    out = []
-    for s in secs:
-        its, seen = [], []
-        for i in s['items']:
-            its.append(i)
-        if not its:
-            continue
-        sec = {'t': s['t'], 'items': [{'id': i} for i in its[:MAX_ITEMS]]}
-        if s.get('tip'):
-            sec['tip'] = s['tip']
-        out.append(sec)
-    if len(out) > MAX_SEC:
-        # the rest of the situational picks in one last section
-        rest = []
-        for sec in out[MAX_SEC - 1:]:
-            for it in sec['items']:
-                if it not in rest:
-                    rest.append(it)
-        out = out[:MAX_SEC - 1] + [{'t': 'Situational', 'items': rest[:MAX_ITEMS]}]
-    g = {'role': ROLES.get(role_word, ''), 'title': clip(title[:1].upper() + title[1:] if title else ROLES.get(role_word, '') + ' build', MAX_TITLE),
-         'vis': 'public', 'sec': out}
-    if desc:
-        g['desc'] = clip(' '.join(desc), MAX_DESC)
-    if skill:
-        g['skill'] = skill
-    if spells:
-        g['spells'] = spells[:6]
-    if code and len(code) <= 48:
-        g['loadout'] = code
-    return g
+                if low.startswith('-'):
+                    continue
+                low = re.sub(r'\((?!or [A-Z])[^)]*\)', '', low)
+                label, _, rest = low.partition(':') if ':' in low else ('', '', low)
+                sections.append((head, label, [by_name[w.lower()] for w in re.findall(r'\b[A-Z][a-z]+(?: Potion)?\b', rest)
+                                               if w.lower() in by_name]))
+    return parts, sections
 
 
-def main(src, items_json, out):
+def check(guides, folder, by_name):
+    bad, seen = 0, {}
+    for shaper, g in guides:
+        seen.setdefault((shaper, g['role'].lower()), []).append(g)
+    files = {tuple(f[:-3].rsplit('-', 1)) for f in os.listdir(folder)
+             if f.endswith('.md') and f[:-3].rsplit('-', 1)[-1].capitalize() in ROLES}
+    for miss in sorted(files ^ set(seen)):
+        print('%s %s: only on one side' % miss)
+        bad += 1
+    for key in sorted(files & set(seen)):
+        parts, sections = written(os.path.join(folder, '%s-%s.md' % key), by_name)
+        gs = seen[key]
+        rows = [(s['t'].split()[0], {i['id'] for i in s['items']}) for g in gs for s in g['sec']]
+        say = lambda m: print('%s %s: %s' % (key + (m,)))
+        # a written list must be one section of the guide with just these items, or sections of one name that split it
+        for head, label, want in sections:
+            want = set(want)
+            split = set().union(*(r for t, r in rows if t in (head.split()[0], (label or head).split()[0]) and r <= want))
+            # small lists share a section ("CC and Heal Debuff"); each item's note names its list
+            name = re.sub(r' (Options|Items?)\b', '', label or head).strip()
+            noted = {i['id'] for g in gs for s in g['sec'] for i in s['items'] if i.get('note', '').split(':')[0] == name}
+            one = [w for h, _, w in sections if h == head]  # "- Rage for tank shred": the lines make one section
+            if want and split != want and noted != want and want not in [r for _, r in rows] and set(sum(one, [])) not in [r for _, r in rows]:
+                say('no section with exactly %s (%s %s)' % (', '.join(want), head, label))
+                bad += 1
+        have, want = {i for _, r in rows for i in r}, {i for _, _, s in sections for i in s}
+        if have != want:
+            say('items differ: %s' % sorted(have ^ want))
+            bad += 1
+        body = '\n'.join(l for h, ls in parts.items() if h.lower().startswith('loadout code') for l in ls)
+        book = [s for s in re.findall(r'[A-Z][a-z]+', parts.get('Spellbook', [''])[0]) if s in SPELLS]
+        if set(re.findall(r'`(\S+)`', body)) != {p['code'] for g in gs for p in g['loadouts']}:
+            say('loadout codes differ')
+            bad += 1
+        for g in gs:
+            if [s for s in book if s in g.get('spells', [])] != g.get('spells') or len(g['spells']) < min(MAX_SPELLS, len(book)):
+                say('spells: written %s, guide %s' % (book, g.get('spells')))
+                bad += 1
+        order = re.findall(r'\b[QWE]\b', parts['Skill Order'][0])[:3]
+        # the written order is what to max, or what to take first (Zalgus: "Take W first, then max Q, then E")
+        if order not in (gs[0]['skill'], list(gs[0].get('levels', '')[:3])):
+            say('skill order: written %s, guide %s' % (order, gs[0]['skill']))
+            bad += 1
+    return bad
+
+
+def main(argv):
+    checking = argv[:1] == ['--check']
+    src, items_json, out = argv[1:] if checking else argv
     data = json.load(open(items_json, encoding='utf-8'))
     items = data['items'] if isinstance(data, dict) else data
     by_name = {i['name'].lower(): i['id'] for i in items if i.get('kind') != 'spell'}
-    by_name['healing potion'] = by_name.get('vitality potion')
-    guides = []
-    for f in sorted(os.listdir(src)):
-        if not f.endswith('.md') or '-' not in f:
-            continue
-        shaper, role = f[:-3].rsplit('-', 1)
-        if shaper not in PC or role not in ROLES:
-            continue
-        g = parse(os.path.join(src, f), by_name)
-        if not g['sec'] or not g['role']:
-            print('skipped', f, file=sys.stderr)
-            continue
-        g = {'shaper': PC[shaper], **g}
-        guides.append(g)
-    with open(out, 'w', encoding='utf-8') as fh:
-        json.dump(guides, fh, ensure_ascii=False, indent=1)
+    guides = parse(src, by_name)
+    if checking:
+        bad = check(guides, out, by_name)
+        print(len(guides), 'guides,', bad, 'differences')
+        sys.exit(1 if bad else 0)
+    with open(out, 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump([g for _, g in guides], fh, ensure_ascii=False, indent=1)
         fh.write('\n')
-    print(len(guides), 'guides for', len({g['shaper'] for g in guides}), 'Shapers ->', out)
+    print(len(guides), 'guides for', len({s for s, _ in guides}), 'Shapers ->', out)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(sys.argv[1:])

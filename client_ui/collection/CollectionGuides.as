@@ -17,8 +17,8 @@
 // Shaper's picture while a guide is edited. A click on any of the game's tabs takes the board away; the selected tab's
 // own click too, which TabsView doesn't dispatch again.
 //
-// Data: UI/Scaleform/Collection/dgitems.json, the file CollectionItems reads; the Shaper's ability icons and the game's
-// own recommended items from the screen's native bridge; guides from the server over the UI channel, open while the
+// Data: UI/Scaleform/Collection/dgitems.json, the file CollectionItems reads; the Shaper's ability icons from the
+// screen's native bridge; guides from the server over the UI channel, open while the
 // Collection screen is up.
 //
 // Build: re/scripts/build_picker.py build collguides (character and depth 2054 in UIRuntime.gfx).
@@ -83,7 +83,7 @@ package {
         private var missedAt:int = 0;
         private var asleep:Boolean = false; // the layer takes no clicks: the pointer is beside the board
         private var shaper:int = -1;
-        private var tidied:Boolean = false; // the Attributes tab's recommended items are laid out
+        private var tidied:Boolean = false; // the Attributes tab's recommended items are off
         private var lookBridge:Object = null; // the game's bridge whose list of looks we complete
 
         public function CollectionGuides() {
@@ -210,7 +210,7 @@ package {
                 if (tabOn) {
                     keepTab();
                 }
-                tidyItems();
+                hideItems();
                 return;
             }
             var cls:String = getQualifiedClassName(detail);
@@ -386,10 +386,9 @@ package {
             return false;
         }
 
-        // The recommended items on the Attributes tab: at most three of a kind, all of one size and with room between
-        // the kinds. The game's layout is made for three: it squeezes five and draws the kinds without a gap. The
-        // whole build is in the Guides tab (Recommended 2014).
-        private function tidyItems():void {
+        // The Attributes tab's recommended items are Waystone's builds of 2014, long out of date (Decade, 2026-12-25): off
+        // the tab with their headings. What to buy is in the Guides tab.
+        private function hideItems():void {
             if (tidied) {
                 return;
             }
@@ -401,16 +400,18 @@ package {
                         continue;
                     }
                     var k:int = 0; // the icons are numbered through all four kinds
+                    var rec:Boolean;
                     for (var c:int = 0; c < 4; c++) {
                         var name:Object = v["category" + c + "Proxy"];
-                        if (name != null && String(name.label) == "Recommended Items") {
-                            name.label = "Recommended"; // wider than its column
-                        }
+                        rec = false;
                         for each (var row:Object in v["cat" + c + "Box"].layoutElements) {
                             if (String(row.name).indexOf("recItemsHBox") == 0) {
-                                k = tidyRow(row, v, k);
-                                tidied = true;
+                                k = hideRow(row, v, k);
+                                rec = tidied = true;
                             }
+                        }
+                        if (rec && name != null) {
+                            name.label = " ";
                         }
                     }
                 }
@@ -420,20 +421,15 @@ package {
             }
         }
 
-        private static function tidyRow(row:Object, v:Object, k:int):int {
+        private static function hideRow(row:Object, v:Object, k:int):int {
             var n:int = 0;
             for each (var b:Object in row.layoutElements) {
-                if (String(b.name).indexOf("spacer") == 0) {
-                    b.drawingAreaDescriptor = {"width": 1, "height": 1};
-                } else if (String(b.name).indexOf("itemBox") == 0) {
-                    var on:Boolean = ++n <= 3;
-                    b.drawingAreaDescriptor = on ? {"width": "28%", "height": "matchWidth"} : {"width": 1, "height": 1};
-                    b.visible = on;
-                    v["itemIcon" + (k + n - 1)].visible = on;
+                if (String(b.name).indexOf("itemBox") == 0) {
+                    n++;
+                    b.visible = false;
+                    v["itemIcon" + (k + n - 1)].visible = false;
                 }
-                b.invalidateSize();
             }
-            row.invalidateSize();
             return k + n;
         }
 
@@ -445,7 +441,7 @@ package {
                 if (String(SHAPERS[i][0]).toLowerCase() == t) {
                     if (i != shaper) {
                         shaper = i;
-                        board.setShaper(SHAPERS[i][0], SHAPERS[i][1], abilityIcons(), gameBuild());
+                        board.setShaper(SHAPERS[i][0], SHAPERS[i][1], abilityIcons());
                     }
                     return;
                 }
@@ -461,24 +457,6 @@ package {
                 }
             } catch (err:Error) {
                 say("CollectionGuides abilities: " + err.message);
-            }
-            return out;
-        }
-
-        // the recommended items the Attributes tab shows
-        private function gameBuild():Array {
-            var out:Array = [];
-            try {
-                var d:Object = screen.nativeBridge.GetShaperAttributesData();
-                for each (var c:Object in d.recItems) {
-                    var icons:Array = [];
-                    for each (var it:Object in c.items) {
-                        icons.push(texture(it.icon));
-                    }
-                    out.push({label: String(c.label), icons: icons});
-                }
-            } catch (err:Error) {
-                say("CollectionGuides items: " + err.message);
             }
             return out;
         }

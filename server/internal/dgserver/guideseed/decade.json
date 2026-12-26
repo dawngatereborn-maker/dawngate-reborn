@@ -23,24 +23,38 @@
     ]
    },
    {
-    "t": "1st Buyback",
+    "t": "1st Buyback: Damage",
     "items": [
-     {
-      "id": "Advanced_Purity"
-     },
-     {
-      "id": "Legendary_Harmony"
-     },
      {
       "id": "Advanced_Aggression"
      }
     ]
    },
    {
-    "t": "Core Items",
+    "t": "1st Buyback: Utility",
     "items": [
      {
+      "id": "Advanced_Purity"
+     }
+    ],
+    "tip": "If going for Pestilence or Harmony"
+   },
+   {
+    "t": "Core Items: Damage",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
       "id": "Legendary_Chaos"
+     }
+    ]
+   },
+   {
+    "t": "Core Items: Utility",
+    "items": [
+     {
+      "id": "Legendary_Pestilence"
      },
      {
       "id": "Legendary_Destruction"
@@ -118,23 +132,22 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC and Heal Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum"
-     }
-    ]
-   },
-   {
-    "t": "Heal Debuff",
-    "items": [
-     {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
      },
      {
-      "id": "Legendary_Corruption"
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
      }
-    ]
+    ],
+    "tip": "CC: Momentum. Heal: Pain, Corruption"
    },
    {
     "t": "Debuffs",
@@ -145,9 +158,29 @@
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Pen Regen Split",
+    "code": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp"
+   },
+   {
+    "name": "Flat Armor Pen",
+    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+   },
+   {
+    "name": "Pen Armor Regen",
+    "code": "4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0"
+   },
+   {
+    "name": "Pen Warden",
+    "code": "DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW"
+   }
+  ],
+  "loadout": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp",
   "skill": [
    "Q",
    "E",
@@ -161,7 +194,7 @@
    "Wither",
    "Dispel"
   ],
-  "loadout": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp"
+  "desc": "Loadout: Pen Regen Split. Other pages: Flat Armor Pen, Pen Armor Regen, Pen Warden."
  },
  {
   "shaper": "Dancer",
@@ -311,29 +344,43 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC and Heal Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: only go Pain if power stacking"
      }
-    ]
+    ],
+    "tip": "CC: Momentum. Heal: Corruption"
    },
    {
-    "t": "Situational",
+    "t": "Debuffs",
     "items": [
-     {
-      "id": "Legendary_Corruption"
-     },
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
-  "desc": "E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier.",
+  "loadouts": [
+   {
+    "name": "Flat Armor Pen 12/12",
+    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+   },
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK",
   "skill": [
    "Q",
    "W",
@@ -345,7 +392,7 @@
    "Dispel",
    "Stasis"
   ],
-  "loadout": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+  "desc": "E and W are flexible, but W increases your Q damage, which makes wave clearing and last hitting easier. Loadout: Flat Armor Pen 12/12. Other page: Power Armor 16/16."
  },
  {
   "shaper": "Dancer",
@@ -495,34 +542,45 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC and Heal Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: only go Pain if power stacking"
      }
-    ]
+    ],
+    "tip": "CC: Momentum. Heal: Corruption"
    },
    {
-    "t": "Situational",
+    "t": "Debuffs",
     "items": [
-     {
-      "id": "Legendary_Corruption"
-     },
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
-  "desc": "Can wait on E until level 4",
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
   "skill": [
    "Q",
    "W",
    "E"
   ],
+  "levels": "QWQEQRQWQWRWWEEREE",
   "spells": [
    "Vanquish",
    "Blink",
@@ -530,7 +588,7 @@
    "Dispel",
    "Stasis"
   ],
-  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+  "desc": "Can wait on E until level 4. Loadout: Power Armor 16/16."
  },
  {
   "shaper": "Enforcer",
@@ -564,7 +622,8 @@
      {
       "id": "Advanced_Pride"
      }
-    ]
+    ],
+    "tip": "Unless you can full buy Vengeance"
    },
    {
     "t": "Core Items",
@@ -581,7 +640,8 @@
      {
       "id": "Advanced_Resolve"
      }
-    ]
+    ],
+    "tip": "I do not like building Power on Basko: low ratios outside of Q, and far too squishy to frontline"
    },
    {
     "t": "Armor",
@@ -641,23 +701,53 @@
      {
       "id": "Legendary_Corruption"
      }
+    ]
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
     ],
-    "tip": "Debuff (unique, one per team): Equilibrium, Subjugation"
+    "tip": "Unique, one per team"
    }
   ],
-  "desc": "Take E at level 1 for your first camp, then Q, maxing Q first",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Hoplite Duelist",
+    "code": "QZo0biIZmqrgfaAj"
+   },
+   {
+    "name": "Armor Hoplite",
+    "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
+   },
+   {
+    "name": "EXP Hoplite",
+    "code": "DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "W",
    "E"
   ],
+  "levels": "EQWQQRQWQWRWWEEREE",
   "spells": [
    "Vanquish",
    "Blitz",
    "Blink",
    "Wither"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Take E at level 1 for your first camp, Q at level 2, then max Q first. Blitz or Blink 2nd. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Armor Hoplite, EXP Hoplite."
  },
  {
   "shaper": "Warden",
@@ -692,24 +782,57 @@
       "id": "Advanced_Resolve"
      }
     ],
-    "tip": "Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get…"
+    "tip": "Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get Prosperity."
    },
    {
-    "t": "Cheap Tier 2 Options",
+    "t": "Cheap Tier 2: Efficient",
     "items": [
+     {
+      "id": "Advanced_Growth"
+     },
      {
       "id": "Advanced_Resolve"
      },
      {
       "id": "Advanced_Discipline"
+     }
+    ],
+    "tip": "Cost efficient if behind. You can also opt for the other tier 2 items where it makes sense"
+   },
+   {
+    "t": "Cheap Tier 2: Resistance",
+    "items": [
+     {
+      "id": "Advanced_Integrity",
+      "note": "Armor"
      },
      {
-      "id": "Advanced_Conviction"
+      "id": "Advanced_Conviction",
+      "note": "Magic"
+     }
+    ],
+    "tip": "Can solve difficult lanes"
+   },
+   {
+    "t": "Cheap Tier 2: Movement",
+    "items": [
+     {
+      "id": "Advanced_Motion"
      },
      {
       "id": "Advanced_Freedom"
      }
-    ]
+    ],
+    "tip": "Movement speed for mobility"
+   },
+   {
+    "t": "Cheap Tier 2: Haste",
+    "items": [
+     {
+      "id": "Advanced_Discipline"
+     }
+    ],
+    "tip": "Cheap haste and armor item to later build some kind of debuff item"
    },
    {
     "t": "Armor",
@@ -751,7 +874,7 @@
     "tip": "Early Resolve can be a great way to get tanky stats, then build to other items"
    },
    {
-    "t": "Sustain and CC Reduction",
+    "t": "Sustain, CC Reduction",
     "items": [
      {
       "id": "Legendary_Stability"
@@ -763,15 +886,31 @@
     "tip": "Rebirth is great for a second life in long fights"
    },
    {
-    "t": "Heal Debuff",
+    "t": "Debuffs",
     "items": [
      {
-      "id": "Legendary_Corruption"
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
+     },
+     {
+      "id": "Legendary_Subjugation",
+      "note": "Debuff: unique, don't build multiple on a team"
+     },
+     {
+      "id": "Legendary_Equilibrium",
+      "note": "Debuff: unique, don't build multiple on a team"
      }
     ],
-    "tip": "Debuff (unique, don't build multiple on a team): Subjugation, Equilibrium"
+    "tip": "Heal: Corruption. Debuff: Subjugation, Equilibrium (one per team)"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Outrider Regen",
+    "code": "3hUjp9Mv4wPZueNmB1mIMwbfULfpAghRPFCULQ"
+   }
+  ],
+  "loadout": "3hUjp9Mv4wPZueNmB1mIMwbfULfpAghRPFCULQ",
   "skill": [
    "Q",
    "W",
@@ -783,7 +922,7 @@
    "Tailwind",
    "Wither"
   ],
-  "loadout": "3hUjp9Mv4wPZueNmB1mIMwbfULfpAghRPFCULQ"
+  "desc": "Loadout: Outrider Regen (Armor Life Regen Outrider)."
  },
  {
   "shaper": "Desecrator",
@@ -815,7 +954,7 @@
       "id": "Advanced_Might"
      }
     ],
-    "tip": "Try and shop for your 1st Might ASAP to begin stacking it. The full stacks…"
+    "tip": "Shop for your 1st Might ASAP to begin stacking. Full stacks transfer if you upgrade to Strife or Decay"
    },
    {
     "t": "Early Core Items",
@@ -827,7 +966,7 @@
       "id": "Advanced_Might"
      }
     ],
-    "tip": "As soon as you can afford Strife and potentially a second Might, try to recall…"
+    "tip": "As soon as you can afford Strife and maybe a second Might, try to recall to stack early"
    },
    {
     "t": "Core Items",
@@ -862,6 +1001,18 @@
     "tip": "Destruction vs squishies, Rage vs tanks, Judgement with a multi mage team"
    },
    {
+    "t": "Overload Damage",
+    "items": [
+     {
+      "id": "Legendary_Pain"
+     },
+     {
+      "id": "Legendary_Divinity"
+     }
+    ],
+    "tip": "Good for squishy targets"
+   },
+   {
     "t": "Pure Power Spike",
     "items": [
      {
@@ -894,11 +1045,32 @@
      {
       "id": "Legendary_Momentum"
      }
+    ]
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
     ],
-    "tip": "Debuff (unique, one per team): Subjugation, Equilibrium"
+    "tip": "Unique, one per team"
    }
   ],
-  "desc": "You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking",
+  "loadouts": [
+   {
+    "name": "Armor Regen Warden",
+    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+   },
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "ekyCQ4r7FNTg4DFkwSx587etzNzB",
   "skill": [
    "Q",
    "E",
@@ -909,7 +1081,7 @@
    "Dispel",
    "Stasis"
   ],
-  "loadout": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+  "desc": "You want to rarely ever level W, to improve the damage/clear of your Q+E for power stacking. Loadout: Armor Regen Warden (defensive sustain). Other page: Power Armor 16/16 (early power)."
  },
  {
   "shaper": "Desecrator",
@@ -958,7 +1130,7 @@
       "id": "Legendary_Subjugation"
      }
     ],
-    "tip": "Debuff item depends on what's best for the enemy"
+    "tip": "Decay + one debuff item: Equilibrium or Subjugation, whichever is best for the enemy"
    },
    {
     "t": "Damage Item Options",
@@ -1029,16 +1201,26 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC, Heal, Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Stability"
+      "id": "Legendary_Stability",
+      "note": "CC Immunity: Stability priority if they have a lot of CC"
      },
      {
-      "id": "Legendary_Momentum"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity: Stability priority if they have a lot of CC"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: only go Pain if power stacking"
      }
     ],
-    "tip": "Stability priority if they have a lot of CC"
+    "tip": "CC: Stability, Momentum. Slow: Pursuit. Heal: Corruption"
    },
    {
     "t": "Defense Split",
@@ -1049,34 +1231,35 @@
     ]
    },
    {
-    "t": "Slow Debuff",
+    "t": "Debuffs",
     "items": [
-     {
-      "id": "Legendary_Pursuit"
-     }
-    ]
-   },
-   {
-    "t": "Situational",
-    "items": [
-     {
-      "id": "Legendary_Corruption"
-     },
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
-  "desc": "Do not put a point into W until level 4",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "E",
    "W"
   ],
+  "levels": "QEQWQRQEQEREEWWRWW",
   "spells": [
    "Vanquish",
    "Blitz",
@@ -1085,7 +1268,7 @@
    "Dispel",
    "Stasis"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "No point into W until level 4. I prefer Blink 2nd to guarantee a surprise melee range Q. Tailwind works too. Loadout: Standard Duelist. Other page: Power Armor 16/16."
  },
  {
   "shaper": "Dreamer",
@@ -1127,7 +1310,8 @@
      {
       "id": "Legendary_Devotion"
      }
-    ]
+    ],
+    "tip": "Pestilence or Devotion"
    },
    {
     "t": "Aura Item Options",
@@ -1193,51 +1377,70 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC, Heal, Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum"
-     }
-    ]
-   },
-   {
-    "t": "Slow Debuff",
-    "items": [
-     {
-      "id": "Legendary_Pursuit"
-     }
-    ]
-   },
-   {
-    "t": "Situational",
-    "items": [
-     {
-      "id": "Legendary_Corruption"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
      },
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
      },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: only go Pain if power stacking"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff: only go Pain if power stacking"
+     }
+    ],
+    "tip": "CC: Momentum. Slow: Pursuit. Heal: Corruption, Pain"
+   },
+   {
+    "t": "Debuffs",
+    "items": [
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
-  "desc": "Can max W first if it is a defensive lane",
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "Armor Regen Warden",
+    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
   "skill": [
    "Q",
    "W",
    "E"
   ],
-  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+  "spells": [
+   "Drain",
+   "Blink",
+   "Blitz",
+   "Wither",
+   "Stasis",
+   "Tailwind"
+  ],
+  "desc": "Can max W first if it is a defensive lane. Loadout: Split Damage Warden. Other page: Armor Regen Warden."
  },
  {
   "shaper": "Golem",
   "role": "Gladiator",
-  "title": "On-hit or caster carry",
+  "title": "On-hit carry",
   "vis": "public",
   "sec": [
    {
@@ -1258,16 +1461,43 @@
     ]
    },
    {
-    "t": "On-Hit Build",
+    "t": "1st Buyback",
     "items": [
      {
+      "id": "Advanced_Pride"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Vengeance"
+     },
+     {
       "id": "Legendary_Betrayal"
+     }
+    ]
+   },
+   {
+    "t": "Late Game",
+    "items": [
+     {
+      "id": "Legendary_Vengeance"
      },
      {
       "id": "Legendary_Betrayal"
      },
      {
       "id": "Legendary_Ruin"
+     }
+    ]
+   },
+   {
+    "t": "Optional",
+    "items": [
+     {
+      "id": "Legendary_Finesse"
      },
      {
       "id": "Legendary_Fate"
@@ -1276,103 +1506,84 @@
       "id": "Legendary_Judgement"
      }
     ],
-    "tip": "You can build more on-hit, but building pure tank is also viable."
-   },
-   {
-    "t": "Caster Build",
-    "items": [
-     {
-      "id": "Legendary_Conquest"
-     },
-     {
-      "id": "Legendary_Conquest"
-     },
-     {
-      "id": "Legendary_Chaos"
-     },
-     {
-      "id": "Legendary_Pain"
-     },
-     {
-      "id": "Legendary_Divinity"
-     },
-     {
-      "id": "Legendary_Justice"
-     }
-    ]
+    "tip": "You can build more on-hit, but building pure tank is also viable"
    },
    {
     "t": "Penetration",
     "items": [
      {
-      "id": "Legendary_Destruction"
+      "id": "Legendary_Rage",
+      "note": "Tanks"
      },
      {
-      "id": "Legendary_Rage"
+      "id": "Legendary_Judgement",
+      "note": "Good overall thanks to his split damage"
      },
      {
-      "id": "Legendary_Judgement"
-     },
-     {
-      "id": "Legendary_Oppression"
-     },
-     {
-      "id": "Legendary_Betrayal"
+      "id": "Legendary_Betrayal",
+      "note": "Better with on-hit"
      }
     ]
    },
    {
-    "t": "Mastery Items",
+    "t": "Power and Mastery",
     "items": [
      {
-      "id": "Legendary_Hostility"
+      "id": "Legendary_Hostility",
+      "note": "Mastery: if your support doesn't build it"
      },
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Pain",
+      "note": "Mastery"
      },
      {
-      "id": "Legendary_Divinity"
+      "id": "Legendary_Divinity",
+      "note": "Mastery"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Justice",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Supremacy",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Wisdom",
+      "note": "Power"
      }
-    ]
+    ],
+    "tip": "Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom"
    },
    {
-    "t": "Power Items",
+    "t": "Defense: Other",
     "items": [
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Ambition",
+      "note": "Defensive Sustain"
      },
      {
-      "id": "Legendary_Supremacy"
+      "id": "Legendary_Rebirth",
+      "note": "Defensive Sustain"
      },
      {
-      "id": "Legendary_Wisdom"
+      "id": "Legendary_Defiance",
+      "note": "Defensive HP"
+     },
+     {
+      "id": "Legendary_Rampancy",
+      "note": "Defensive HP"
+     },
+     {
+      "id": "Legendary_Hope",
+      "note": "Defensive Hybrid"
      }
-    ]
-   },
-   {
-    "t": "Defensive Sustain",
-    "items": [
-     {
-      "id": "Legendary_Ambition"
-     },
-     {
-      "id": "Legendary_Rebirth"
-     }
-    ]
-   },
-   {
-    "t": "Defensive HP",
-    "items": [
-     {
-      "id": "Legendary_Defiance"
-     },
-     {
-      "id": "Legendary_Rampancy"
-     }
-    ]
+    ],
+    "tip": "Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope"
    },
    {
     "t": "Defensive Armor",
@@ -1409,35 +1620,40 @@
     ]
    },
    {
-    "t": "Defensive Hybrid",
-    "items": [
-     {
-      "id": "Legendary_Hope"
-     }
-    ]
-   },
-   {
-    "t": "Situational",
+    "t": "Debuffs",
     "items": [
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
-     },
-     {
-      "id": "Legendary_Corruption"
-     },
-     {
-      "id": "Legendary_Pain"
-     },
-     {
-      "id": "Legendary_Pursuit"
      }
-    ]
+    ],
+    "tip": "One per team"
+   },
+   {
+    "t": "Heal and Slow Debuff",
+    "items": [
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     }
+    ],
+    "tip": "Heal: Corruption. Slow: Pursuit"
    }
   ],
-  "desc": "Always max Q first. Max W second for more burst, or E second if you need mobility or an escape from the enemy team. Caster: W › E Max W first, then E.",
+  "was": "On-hit or caster carry",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "W",
@@ -1451,7 +1667,248 @@
    "Dispel",
    "Stasis"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Always max Q first. Max W second for more burst, or E second if you need mobility or an escape. Wither works too. Loadout: Standard Duelist."
+ },
+ {
+  "shaper": "Golem",
+  "role": "Gladiator",
+  "title": "Caster carry",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Life"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Advanced_Aggression"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
+      "id": "Legendary_Conquest"
+     }
+    ]
+   },
+   {
+    "t": "Late Game",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
+      "id": "Legendary_Conquest"
+     },
+     {
+      "id": "Legendary_Chaos"
+     }
+    ]
+   },
+   {
+    "t": "Optional",
+    "items": [
+     {
+      "id": "Legendary_Potency"
+     },
+     {
+      "id": "Legendary_Pain"
+     },
+     {
+      "id": "Legendary_Divinity"
+     },
+     {
+      "id": "Legendary_Justice"
+     }
+    ]
+   },
+   {
+    "t": "Penetration",
+    "items": [
+     {
+      "id": "Legendary_Destruction",
+      "note": "Caster burst build only"
+     },
+     {
+      "id": "Legendary_Rage",
+      "note": "Tanks"
+     },
+     {
+      "id": "Legendary_Oppression",
+      "note": "Makes a burst build tankier"
+     },
+     {
+      "id": "Legendary_Betrayal",
+      "note": "Burst or on-hit, better with on-hit"
+     }
+    ]
+   },
+   {
+    "t": "Power and Mastery",
+    "items": [
+     {
+      "id": "Legendary_Hostility",
+      "note": "Mastery: if your support doesn't build it"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Divinity",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Supremacy",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Wisdom",
+      "note": "Power"
+     }
+    ],
+    "tip": "Mastery: Hostility, Pain, Divinity, Justice. Power: Justice, Supremacy, Wisdom"
+   },
+   {
+    "t": "Defense: Other",
+    "items": [
+     {
+      "id": "Legendary_Ambition",
+      "note": "Defensive Sustain"
+     },
+     {
+      "id": "Legendary_Rebirth",
+      "note": "Defensive Sustain"
+     },
+     {
+      "id": "Legendary_Defiance",
+      "note": "Defensive HP"
+     },
+     {
+      "id": "Legendary_Rampancy",
+      "note": "Defensive HP"
+     },
+     {
+      "id": "Legendary_Hope",
+      "note": "Defensive Hybrid"
+     }
+    ],
+    "tip": "Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope"
+   },
+   {
+    "t": "Defensive Armor",
+    "items": [
+     {
+      "id": "Legendary_Preservation"
+     },
+     {
+      "id": "Legendary_Adamance"
+     },
+     {
+      "id": "Legendary_Order"
+     }
+    ]
+   },
+   {
+    "t": "Defensive Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Betrayal"
+     },
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Retribution"
+     },
+     {
+      "id": "Legendary_Oppression"
+     },
+     {
+      "id": "Legendary_Valor"
+     }
+    ]
+   },
+   {
+    "t": "Debuffs",
+    "items": [
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
+    ],
+    "tip": "One per team"
+   },
+   {
+    "t": "Heal and Slow Debuff",
+    "items": [
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff: with Mastery"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     }
+    ],
+    "tip": "Heal: Pain. Slow: Pursuit"
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   },
+   {
+    "name": "Flat Armor Pen 12/12",
+    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+   }
+  ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
+  "skill": [
+   "W",
+   "E",
+   "Q"
+  ],
+  "spells": [
+   "Bastion",
+   "Blink",
+   "Blitz",
+   "Drain",
+   "Dispel",
+   "Stasis"
+  ],
+  "desc": "Max W first, then E. Wither works too. Loadout: Power Armor 16/16. Other page: Flat Armor Pen 12/12."
  },
  {
   "shaper": "Golem",
@@ -1485,7 +1942,8 @@
      {
       "id": "Advanced_Pride"
      }
-    ]
+    ],
+    "tip": "If you can't full buy Ambition"
    },
    {
     "t": "Core Items",
@@ -1566,11 +2024,28 @@
      {
       "id": "Legendary_Corruption"
      }
+    ]
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
     ],
-    "tip": "Debuff (unique, don't build multiple on a team): Subjugation, Equilibrium"
+    "tip": "Unique, don't build multiple on a team"
    }
   ],
-  "desc": "Max W 2nd for more damage, or max E 2nd if you need an escape from a high CC team or a gap close",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "W",
@@ -1582,7 +2057,7 @@
    "Blink",
    "Blitz"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Max W 2nd for more damage, or E 2nd if you need an escape from a high CC team or a gap close. Vanquish, the other spells are situational. Loadout: Standard Duelist, best with On-Hit."
  },
  {
   "shaper": "Golem",
@@ -1608,16 +2083,43 @@
     ]
    },
    {
-    "t": "On-Hit Build",
+    "t": "1st Buyback",
     "items": [
      {
+      "id": "Advanced_Pride"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Vengeance"
+     },
+     {
       "id": "Legendary_Betrayal"
+     }
+    ]
+   },
+   {
+    "t": "Late Game",
+    "items": [
+     {
+      "id": "Legendary_Vengeance"
      },
      {
       "id": "Legendary_Betrayal"
      },
      {
       "id": "Legendary_Ruin"
+     }
+    ]
+   },
+   {
+    "t": "Optional",
+    "items": [
+     {
+      "id": "Legendary_Finesse"
      },
      {
       "id": "Legendary_Fate"
@@ -1626,43 +2128,50 @@
       "id": "Legendary_Judgement"
      }
     ],
-    "tip": "You can build more on-hit, but building pure tank is also viable."
+    "tip": "You can build more on-hit, but building pure tank is also viable"
    },
    {
     "t": "Penetration",
     "items": [
      {
-      "id": "Legendary_Rage"
+      "id": "Legendary_Rage",
+      "note": "Tanks"
      },
      {
-      "id": "Legendary_Judgement"
+      "id": "Legendary_Judgement",
+      "note": "Good overall thanks to his split damage"
      },
      {
-      "id": "Legendary_Betrayal"
+      "id": "Legendary_Betrayal",
+      "note": "On-hit"
      }
     ]
    },
    {
-    "t": "Defensive Sustain",
+    "t": "Defense: Other",
     "items": [
      {
-      "id": "Legendary_Ambition"
+      "id": "Legendary_Ambition",
+      "note": "Defensive Sustain"
      },
      {
-      "id": "Legendary_Rebirth"
-     }
-    ]
-   },
-   {
-    "t": "Defensive HP",
-    "items": [
-     {
-      "id": "Legendary_Defiance"
+      "id": "Legendary_Rebirth",
+      "note": "Defensive Sustain"
      },
      {
-      "id": "Legendary_Rampancy"
+      "id": "Legendary_Defiance",
+      "note": "Defensive HP"
+     },
+     {
+      "id": "Legendary_Rampancy",
+      "note": "Defensive HP"
+     },
+     {
+      "id": "Legendary_Hope",
+      "note": "Defensive Hybrid"
      }
-    ]
+    ],
+    "tip": "Sustain: Ambition, Rebirth. HP: Defiance, Rampancy. Hybrid: Hope"
    },
    {
     "t": "Defensive Armor",
@@ -1699,14 +2208,6 @@
     ]
    },
    {
-    "t": "Defensive Hybrid",
-    "items": [
-     {
-      "id": "Legendary_Hope"
-     }
-    ]
-   },
-   {
     "t": "Debuffs",
     "items": [
      {
@@ -1715,26 +2216,31 @@
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    },
    {
-    "t": "Heal Debuff",
+    "t": "Heal and Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Corruption"
-     }
-    ]
-   },
-   {
-    "t": "Slow Debuff",
-    "items": [
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
+     },
      {
-      "id": "Legendary_Pursuit"
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
      }
-    ]
+    ],
+    "tip": "Heal: Corruption. Slow: Pursuit"
    }
   ],
-  "desc": "Max Q first, then E over W so you can dash in, auto, and dash out while staying highly mobile.",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "E",
@@ -1748,7 +2254,7 @@
    "Dispel",
    "Stasis"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Max Q first, then E over W so you can dash in, auto, and dash out while staying highly mobile. Wither works too. Loadout: Standard Duelist."
  },
  {
   "shaper": "Alpha",
@@ -1757,7 +2263,7 @@
   "vis": "public",
   "sec": [
    {
-    "t": "Starting Items",
+    "t": "Starting Items: Life",
     "items": [
      {
       "id": "Basic_Life"
@@ -1770,7 +2276,13 @@
      },
      {
       "id": "Consumable_Potion_HealingPotion"
-     },
+     }
+    ],
+    "tip": "By far the safest start"
+   },
+   {
+    "t": "Starting Items: Power",
+    "items": [
      {
       "id": "Basic_Power"
      },
@@ -1784,13 +2296,24 @@
       "id": "Consumable_Potion_HealingPotion"
      }
     ],
-    "tip": "Life start is by far safest. Power start is mainly to greed a Strife build."
+    "tip": "Mainly to greed a Strife build"
    },
    {
-    "t": "1st Buyback",
+    "t": "1st Buyback: Life",
     "items": [
      {
+      "id": "Advanced_Might"
+     },
+     {
       "id": "Advanced_Desire"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback: Power",
+    "items": [
+     {
+      "id": "Advanced_Might"
      },
      {
       "id": "Legendary_Strife"
@@ -1798,10 +2321,10 @@
     ]
    },
    {
-    "t": "Core Items",
+    "t": "Core: Strife + Decay",
     "items": [
      {
-      "id": "Legendary_Strife"
+      "id": "Basic_Power"
      },
      {
       "id": "Legendary_Decay"
@@ -1810,8 +2333,15 @@
       "id": "Legendary_Passion"
      },
      {
-      "id": "Legendary_Ambition"
-     },
+      "id": "Legendary_Ambition",
+      "note": "Or Ambition over Passion"
+     }
+    ],
+    "tip": "Back Might early and stack it fully before Strife. Can also hold Vim to full buy Strife over a 2nd Power"
+   },
+   {
+    "t": "Core: Decay + Tank",
+    "items": [
      {
       "id": "Legendary_Decay"
      },
@@ -1822,30 +2352,45 @@
       "id": "Legendary_Valor"
      },
      {
-      "id": "Legendary_Oppression"
+      "id": "Legendary_Oppression",
+      "note": "Or Oppression over Valor"
      }
     ],
-    "tip": "Back Might early for stacking. Back Strife early, make sure Might is stacked…"
+    "tip": "Faster spike, less scaling than the Strife build"
    },
    {
-    "t": "Damage Options",
+    "t": "Power and Mastery",
     "items": [
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Pursuit",
+      "note": "Flat Power"
      },
      {
-      "id": "Legendary_Conquest"
+      "id": "Legendary_Justice",
+      "note": "Flat Power"
      },
      {
-      "id": "Legendary_Chaos"
+      "id": "Legendary_Conquest",
+      "note": "Flat Power"
      },
      {
-      "id": "Legendary_Divinity"
+      "id": "Legendary_Potency",
+      "note": "Mastery"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Chaos",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Divinity",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Mastery"
      }
-    ]
+    ],
+    "tip": "Flat Power: Pursuit, Justice, Conquest. Mastery: Potency, Chaos, Divinity, Justice"
    },
    {
     "t": "Penetration",
@@ -1894,63 +2439,73 @@
     ]
    },
    {
-    "t": "Defensive HP",
+    "t": "Defense: Other",
     "items": [
      {
-      "id": "Legendary_Defiance"
+      "id": "Legendary_Defiance",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Creation"
+      "id": "Legendary_Creation",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Rampancy"
-     }
-    ]
-   },
-   {
-    "t": "Defensive Split Damage",
-    "items": [
-     {
-      "id": "Legendary_Hope"
-     }
-    ]
-   },
-   {
-    "t": "CC Reduction",
-    "items": [
-     {
-      "id": "Legendary_Stability"
+      "id": "Legendary_Rampancy",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Momentum"
+      "id": "Legendary_Hope",
+      "note": "Defensive Split Damage"
      }
     ],
-    "tip": "Stability better with tank build + gives MS"
+    "tip": "HP: Defiance, Creation, Rampancy. Split Damage: Hope"
    },
    {
-    "t": "Heal Debuff",
+    "t": "Debuffs and CC",
     "items": [
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Stability",
+      "note": "CC Reduction: Stability better with tank build + gives MS"
      },
      {
-      "id": "Legendary_Corruption"
+      "id": "Legendary_Momentum",
+      "note": "CC Reduction: Stability better with tank build + gives MS"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff: if not stacking Mastery/Power, opt for Corruption over Pain"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: if not stacking Mastery/Power, opt for Corruption over Pain"
+     },
+     {
+      "id": "Legendary_Equilibrium",
+      "note": "Debuffs: one per team"
+     },
+     {
+      "id": "Legendary_Subjugation",
+      "note": "Debuffs: one per team"
      }
     ],
-    "tip": "If not stacking Mastery/Power, opt for Corruption over Pain"
-   },
-   {
-    "t": "Debuffs",
-    "items": [
-     {
-      "id": "Legendary_Equilibrium"
-     },
-     {
-      "id": "Legendary_Subjugation"
-     }
-    ]
+    "tip": "CC: Stability, Momentum. Heal: Pain, Corruption. Debuffs: Equilibrium, Subjugation (one per team)"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "Armor Regen Warden",
+    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+   },
+   {
+    "name": "Lifedrain Power",
+    "code": "BP6T42Z0ingIexgGLtdELqYJw5l8EdS"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
   "skill": [
    "Q",
    "E",
@@ -1964,7 +2519,7 @@
    "Bastion",
    "Wither"
   ],
-  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+  "desc": "Spells in no particular order. Loadout: Split Damage Warden. Other pages: Armor Regen Warden, Lifedrain Power."
  },
  {
   "shaper": "HuTank",
@@ -1990,24 +2545,27 @@
     ]
    },
    {
-    "t": "1st Buyback",
+    "t": "1st Buyback: Form",
     "items": [
      {
       "id": "Advanced_Form"
-     },
-     {
-      "id": "Advanced_Pride"
      }
     ]
    },
    {
-    "t": "Core Items",
+    "t": "1st Buyback: Glory",
     "items": [
      {
-      "id": "Legendary_Rebirth"
-     },
+      "id": "Advanced_Pride"
+     }
+    ],
+    "tip": "If going Glory"
+   },
+   {
+    "t": "Core Items: Form",
+    "items": [
      {
-      "id": "Legendary_Hope"
+      "id": "Legendary_Adamance"
      },
      {
       "id": "Legendary_Rebirth"
@@ -2016,7 +2574,22 @@
       "id": "Legendary_Equilibrium"
      },
      {
-      "id": "Legendary_Subjugation"
+      "id": "Legendary_Subjugation",
+      "note": "Or Subjugation over Equilibrium"
+     }
+    ]
+   },
+   {
+    "t": "Core Items: Glory",
+    "items": [
+     {
+      "id": "Legendary_Glory"
+     },
+     {
+      "id": "Legendary_Rebirth"
+     },
+     {
+      "id": "Legendary_Hope"
      }
     ]
    },
@@ -2060,34 +2633,28 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC, Heal, Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Stability"
+      "id": "Legendary_Stability",
+      "note": "CC Immunity"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
      }
-    ]
+    ],
+    "tip": "CC: Stability. Slow: Pursuit. Heal: Corruption"
    },
    {
     "t": "Defense Split",
     "items": [
      {
       "id": "Legendary_Hope"
-     }
-    ]
-   },
-   {
-    "t": "Slow Debuff",
-    "items": [
-     {
-      "id": "Legendary_Pursuit"
-     }
-    ]
-   },
-   {
-    "t": "Heal Debuff",
-    "items": [
-     {
-      "id": "Legendary_Corruption"
      }
     ]
    },
@@ -2100,9 +2667,21 @@
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Armor Hoplite",
+    "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
+   },
+   {
+    "name": "EXP Hoplite",
+    "code": "DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA"
+   }
+  ],
+  "loadout": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc",
   "skill": [
    "W",
    "E",
@@ -2115,7 +2694,7 @@
    "Tailwind",
    "Wither"
   ],
-  "loadout": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
+  "desc": "I prefer Blitz or Tailwind depending on how much CC they have. Loadout: Armor Hoplite. Other page: EXP Hoplite."
  },
  {
   "shaper": "Survivor",
@@ -2149,7 +2728,8 @@
      {
       "id": "Advanced_Abolition"
      }
-    ]
+    ],
+    "tip": "Ambition rush if you have Vim"
    },
    {
     "t": "Core Items",
@@ -2244,36 +2824,51 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC and Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum"
-     }
-    ]
-   },
-   {
-    "t": "Slow Debuff",
-    "items": [
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
+     },
      {
-      "id": "Legendary_Pursuit"
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
      }
-    ]
+    ],
+    "tip": "CC: Momentum. Slow: Pursuit"
    },
    {
-    "t": "Situational",
+    "t": "Defense Split",
     "items": [
      {
       "id": "Legendary_Hope"
-     },
+     }
+    ]
+   },
+   {
+    "t": "Debuffs",
+    "items": [
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Hoplite Duelist",
+    "code": "QZo0biIZmqrgfaAj"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "W",
@@ -2287,7 +2882,7 @@
    "Dispel",
    "Bastion"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Vanquish and Blitz always. Loadout: Standard Duelist. Other page: Hoplite Duelist."
  },
  {
   "shaper": "Raider",
@@ -2320,11 +2915,9 @@
      },
      {
       "id": "Advanced_Growth"
-     },
-     {
-      "id": "Legendary_Equilibrium"
      }
-    ]
+    ],
+    "tip": "If no early debuff item: Subjugation or Equilibrium"
    },
    {
     "t": "Core Items",
@@ -2338,7 +2931,8 @@
      {
       "id": "Legendary_Equilibrium"
      }
-    ]
+    ],
+    "tip": "Rebirth + Subjugation or Equilibrium"
    },
    {
     "t": "Armor",
@@ -2353,7 +2947,7 @@
       "id": "Legendary_Preservation"
      }
     ],
-    "tip": "Other than Discipline, going early Form and Form items can be viable for a…"
+    "tip": "Other than Discipline, early Form items can be viable for a higher damage build with Hoplite"
    },
    {
     "t": "Mixed Defensive",
@@ -2391,14 +2985,52 @@
      }
     ],
     "tip": "Salous and Kahgen are some of the few junglers able to apply heal debuffs well"
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
+    ],
+    "tip": "Unique, don't build multiple on a team"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Armor Hoplite",
+    "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
+   },
+   {
+    "name": "EXP Hoplite",
+    "code": "DIrPNDQvdSWJ7qOkdPBH79NNYgZlh1hkCEA"
+   },
+   {
+    "name": "Hoplite Duelist",
+    "code": "QZo0biIZmqrgfaAj"
+   },
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc",
   "skill": [
    "Q",
    "W",
    "E"
   ],
-  "loadout": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
+  "spells": [
+   "Vanquish",
+   "Blitz",
+   "Blink",
+   "Wither",
+   "Tailwind"
+  ],
+  "desc": "Loadout: Armor Hoplite. Other pages: EXP Hoplite, Hoplite Duelist, Standard Duelist."
  },
  {
   "shaper": "Savage",
@@ -2418,10 +3050,21 @@
     ]
    },
    {
-    "t": "1st Buyback",
+    "t": "1st Buyback: Vengeance",
     "items": [
      {
+      "id": "Advanced_Desire"
+     },
+     {
       "id": "Advanced_Pride"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback: Ruin",
+    "items": [
+     {
+      "id": "Advanced_Desire"
      },
      {
       "id": "Advanced_Abolition"
@@ -2429,8 +3072,11 @@
     ]
    },
    {
-    "t": "Core Items",
+    "t": "Core Items: Vengeance",
     "items": [
+     {
+      "id": "Legendary_Ambition"
+     },
      {
       "id": "Legendary_Vengeance"
      },
@@ -2439,6 +3085,14 @@
      },
      {
       "id": "Legendary_Fate"
+     }
+    ]
+   },
+   {
+    "t": "Core Items: Ruin",
+    "items": [
+     {
+      "id": "Legendary_Ambition"
      },
      {
       "id": "Legendary_Ruin"
@@ -2463,7 +3117,8 @@
      {
       "id": "Legendary_Ambition"
      }
-    ]
+    ],
+    "tip": "Late game Vengeance"
    },
    {
     "t": "Mastery Items",
@@ -2477,7 +3132,8 @@
      {
       "id": "Legendary_Pain"
      }
-    ]
+    ],
+    "tip": "Ruin build"
    },
    {
     "t": "Penetration",
@@ -2523,38 +3179,39 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "Debuffs and CC",
     "items": [
      {
-      "id": "Legendary_Momentum"
-     }
-    ]
-   },
-   {
-    "t": "Heal Debuff",
-    "items": [
-     {
-      "id": "Legendary_Corruption"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
      },
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: Pain can be an option if you go Ruin with Mastery items"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff: Pain can be an option if you go Ruin with Mastery items"
+     },
+     {
+      "id": "Legendary_Equilibrium",
+      "note": "Debuffs: one per team"
+     },
+     {
+      "id": "Legendary_Subjugation",
+      "note": "Debuffs: one per team"
      }
     ],
-    "tip": "Pain can be an option if you go Ruin with Mastery items"
-   },
-   {
-    "t": "Debuffs",
-    "items": [
-     {
-      "id": "Legendary_Equilibrium"
-     },
-     {
-      "id": "Legendary_Subjugation"
-     }
-    ]
+    "tip": "CC: Momentum. Heal: Corruption, Pain. Debuffs: Equilibrium, Subjugation (one per team)"
    }
   ],
-  "desc": "Grab a point in W around level 3 for early ganks",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "E",
@@ -2566,7 +3223,7 @@
    "Blitz",
    "Bastion"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Grab a point in W around level 3 for early ganks. Loadout: Standard Duelist."
  },
  {
   "shaper": "ShadowAssassin",
@@ -2592,13 +3249,51 @@
     ]
    },
    {
-    "t": "Core Items",
+    "t": "1st Buyback: Damage",
     "items": [
+     {
+      "id": "Advanced_Aggression"
+     }
+    ],
+    "tip": "For raw damage"
+   },
+   {
+    "t": "1st Buyback: Armor",
+    "items": [
+     {
+      "id": "Advanced_Form"
+     }
+    ],
+    "tip": "For armor"
+   },
+   {
+    "t": "1st Buyback: Magic",
+    "items": [
+     {
+      "id": "Advanced_Balance"
+     }
+    ],
+    "tip": "For magic resist"
+   },
+   {
+    "t": "Core: Full Offense",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
+     },
      {
       "id": "Legendary_Chaos"
      },
      {
       "id": "Legendary_Pain"
+     }
+    ]
+   },
+   {
+    "t": "Core: Bruiser",
+    "items": [
+     {
+      "id": "Legendary_Preservation"
      },
      {
       "id": "Legendary_Oppression"
@@ -2607,52 +3302,78 @@
       "id": "Legendary_Valor"
      },
      {
-      "id": "Legendary_Adamance"
+      "id": "Legendary_Adamance",
+      "note": "Or Adamance over Valor"
      }
     ]
    },
    {
-    "t": "Pure Power Options",
+    "t": "Power and Mastery",
     "items": [
      {
-      "id": "Legendary_Destruction"
+      "id": "Legendary_Destruction",
+      "note": "Pure Power"
      },
      {
-      "id": "Legendary_Wisdom"
+      "id": "Legendary_Wisdom",
+      "note": "Pure Power"
      },
      {
-      "id": "Legendary_Supremacy"
+      "id": "Legendary_Supremacy",
+      "note": "Pure Power"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Justice",
+      "note": "Pure Power"
      },
      {
-      "id": "Legendary_Conquest"
+      "id": "Legendary_Conquest",
+      "note": "Pure Power"
      },
      {
-      "id": "Legendary_Pursuit"
+      "id": "Legendary_Pursuit",
+      "note": "Pure Power"
+     },
+     {
+      "id": "Legendary_Divinity",
+      "note": "Pure Mastery"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Pure Mastery"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Pure Mastery"
+     },
+     {
+      "id": "Legendary_Hostility",
+      "note": "Pure Mastery"
+     },
+     {
+      "id": "Legendary_Chaos",
+      "note": "Pure Mastery"
      }
-    ]
+    ],
+    "tip": "Power: Destruction, Wisdom, Supremacy, Justice, Conquest, Pursuit. Mastery: Divinity, Justice, Pain, Hostility, Chaos"
    },
    {
-    "t": "Pure Mastery Options",
+    "t": "Penetration",
     "items": [
      {
-      "id": "Legendary_Divinity"
+      "id": "Legendary_Destruction",
+      "note": "For power"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Judgement",
+      "note": "For multiple AP team"
      },
      {
-      "id": "Legendary_Pain"
-     },
-     {
-      "id": "Legendary_Hostility"
-     },
-     {
-      "id": "Legendary_Chaos"
+      "id": "Legendary_Rage",
+      "note": "For tank shred"
      }
-    ]
+    ],
+    "tip": "Destruction for power, Judgement for multiple AP team, Rage for tank shred"
    },
    {
     "t": "Defensive Armor",
@@ -2689,89 +3410,91 @@
     ]
    },
    {
-    "t": "Defensive HP",
+    "t": "Defense: Other",
     "items": [
      {
-      "id": "Legendary_Defiance"
+      "id": "Legendary_Defiance",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Rampancy"
+      "id": "Legendary_Rampancy",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Rebirth"
+      "id": "Legendary_Rebirth",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Creation"
+      "id": "Legendary_Creation",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Glory"
-     }
-    ]
-   },
-   {
-    "t": "Defensive Healing",
-    "items": [
-     {
-      "id": "Legendary_Creation"
+      "id": "Legendary_Glory",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Rebirth"
+      "id": "Legendary_Creation",
+      "note": "Defensive Healing"
      },
      {
-      "id": "Legendary_Passion"
+      "id": "Legendary_Rebirth",
+      "note": "Defensive Healing"
      },
      {
-      "id": "Legendary_Ambition"
-     }
-    ]
-   },
-   {
-    "t": "CC Immunity",
-    "items": [
-     {
-      "id": "Legendary_Stability"
+      "id": "Legendary_Passion",
+      "note": "Defensive Healing"
      },
      {
-      "id": "Legendary_Momentum"
+      "id": "Legendary_Ambition",
+      "note": "Defensive Healing"
+     },
+     {
+      "id": "Legendary_Hope",
+      "note": "Defense Split"
      }
     ],
-    "tip": "Momentum if Full Offense"
+    "tip": "HP: Defiance, Rampancy, Rebirth, Creation, Glory. Healing: Creation, Rebirth, Passion, Ambition. Split: Hope"
    },
    {
-    "t": "Defense Split",
+    "t": "Debuffs and CC",
     "items": [
      {
-      "id": "Legendary_Hope"
-     }
-    ]
-   },
-   {
-    "t": "Heal Debuff",
-    "items": [
-     {
-      "id": "Legendary_Corruption"
-     }
-    ],
-    "tip": "If power stacking, go Pain"
-   },
-   {
-    "t": "Debuffs",
-    "items": [
-     {
-      "id": "Legendary_Equilibrium"
+      "id": "Legendary_Stability",
+      "note": "CC Immunity: Momentum if Full Offense"
      },
      {
-      "id": "Legendary_Subjugation"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity: Momentum if Full Offense"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: if power stacking, go Pain"
+     },
+     {
+      "id": "Legendary_Equilibrium",
+      "note": "Debuffs: one per team"
+     },
+     {
+      "id": "Legendary_Subjugation",
+      "note": "Debuffs: one per team"
      }
-    ]
+    ],
+    "tip": "CC: Stability, Momentum. Heal: Corruption. Debuffs: Equilibrium, Subjugation (one per team)"
    }
   ],
-  "desc": "Don't put a point into E until level 4",
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
   "skill": [
    "Q",
    "W",
    "E"
   ],
+  "levels": "QWQEQRQWQWRWWEEREE",
   "spells": [
    "Vanquish",
    "Blitz",
@@ -2780,7 +3503,7 @@
    "Drain",
    "Wither"
   ],
-  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+  "desc": "No point into E until level 4. Blitz second is the preference, for a full spell rotation in a fight. Dispel works too. Loadout: Power Armor 16/16, fastest clear."
  },
  {
   "shaper": "KingOfMasks",
@@ -2806,26 +3529,44 @@
     ]
    },
    {
-    "t": "1st Buyback",
+    "t": "1st Buyback: Damage",
     "items": [
      {
       "id": "Advanced_Aggression"
-     },
-     {
-      "id": "Advanced_Purity"
      }
     ]
    },
    {
-    "t": "Core Items",
+    "t": "1st Buyback: Utility",
     "items": [
      {
-      "id": "Legendary_Chaos"
+      "id": "Advanced_Purity"
+     }
+    ],
+    "tip": "Utility/Haste build"
+   },
+   {
+    "t": "Core Items: Damage",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
      },
      {
       "id": "Legendary_Chaos"
      }
     ]
+   },
+   {
+    "t": "Core Items: Utility",
+    "items": [
+     {
+      "id": "Legendary_Harmony"
+     },
+     {
+      "id": "Legendary_Chaos"
+     }
+    ],
+    "tip": "Utility/Haste option"
    },
    {
     "t": "Late Game Haste",
@@ -2851,21 +3592,42 @@
     ]
    },
    {
-    "t": "Late Game Power/Mastery",
+    "t": "Power and Mastery",
     "items": [
      {
-      "id": "Legendary_Potency"
+      "id": "Legendary_Potency",
+      "note": "Late Game Power/Mastery"
      },
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Pain",
+      "note": "Late Game Power/Mastery"
      },
      {
-      "id": "Legendary_Divinity"
+      "id": "Legendary_Divinity",
+      "note": "Late Game Power/Mastery"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Justice",
+      "note": "Late Game Power/Mastery"
+     },
+     {
+      "id": "Legendary_Decay",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Supremacy",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Wisdom",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Power"
      }
-    ]
+    ],
+    "tip": "Late Game Power/Mastery: Potency, Pain, Divinity, Justice. Power: Decay, Supremacy, Wisdom, Justice"
    },
    {
     "t": "Penetration",
@@ -2880,24 +3642,7 @@
       "id": "Legendary_Judgement"
      }
     ],
-    "tip": "Destruction vs squishies, Rage for tank shred, Judgement with 3+ mages on your…"
-   },
-   {
-    "t": "Power Item Options",
-    "items": [
-     {
-      "id": "Legendary_Decay"
-     },
-     {
-      "id": "Legendary_Supremacy"
-     },
-     {
-      "id": "Legendary_Wisdom"
-     },
-     {
-      "id": "Legendary_Justice"
-     }
-    ]
+    "tip": "Destruction vs squishies, Rage for tank shred, Judgement with 3+ mages on your team"
    },
    {
     "t": "Defense Armor",
@@ -2933,35 +3678,63 @@
     ]
    },
    {
-    "t": "Debuffs",
+    "t": "Debuffs and CC",
     "items": [
      {
-      "id": "Legendary_Subjugation"
+      "id": "Legendary_Subjugation",
+      "note": "Debuffs: one per team"
      },
      {
-      "id": "Legendary_Equilibrium"
+      "id": "Legendary_Equilibrium",
+      "note": "Debuffs: one per team"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     },
+     {
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
      }
-    ]
-   },
-   {
-    "t": "Situational",
-    "items": [
-     {
-      "id": "Legendary_Pain"
-     },
-     {
-      "id": "Legendary_Corruption"
-     },
-     {
-      "id": "Legendary_Pursuit"
-     },
-     {
-      "id": "Legendary_Momentum"
-     }
-    ]
+    ],
+    "tip": "Debuffs: Subjugation, Equilibrium (one per team). Heal: Pain, Corruption. Slow: Pursuit. CC: Momentum"
    }
   ],
-  "desc": "Max Q or E first, it's up to you: E gives more utility and teamfight CC with your eggs, Q gives more single target burst. Max W last and put a point in R whenever you can.",
+  "loadouts": [
+   {
+    "name": "Split Damage Regen",
+    "code": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX"
+   },
+   {
+    "name": "Armor Regen",
+    "code": "t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL"
+   },
+   {
+    "name": "Magic Resist Regen",
+    "code": "t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88"
+   },
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "CDR Warden",
+    "code": "DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi"
+   },
+   {
+    "name": "MS Haste",
+    "code": "2MF4fPEb9WspYI6u0BoUJik7aq"
+   }
+  ],
+  "loadout": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX",
   "skill": [
    "Q",
    "E",
@@ -2975,7 +3748,7 @@
    "Dispel",
    "Blitz"
   ],
-  "loadout": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX"
+  "desc": "Max Q (burst) or E (utility, CC) first, W last. Tailwind works too. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen, Split Damage Warden, CDR Warden, MS Haste."
  },
  {
   "shaper": "Druid",
@@ -3010,21 +3783,54 @@
       "id": "Advanced_Resolve"
      }
     ],
-    "tip": "Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get…"
+    "tip": "Greedy scaling 1st shop. You will not spend any Vim outside of Vigor to get Prosperity."
    },
    {
-    "t": "Cheap Tier 2 Options",
+    "t": "Cheap Tier 2: Efficient",
     "items": [
+     {
+      "id": "Advanced_Growth"
+     },
      {
       "id": "Advanced_Resolve"
      },
      {
       "id": "Advanced_Discipline"
+     }
+    ],
+    "tip": "Cost efficient if behind. You can also opt for the other tier 2 items where it makes sense"
+   },
+   {
+    "t": "Cheap Tier 2: Resistance",
+    "items": [
+     {
+      "id": "Advanced_Integrity",
+      "note": "Armor"
      },
      {
-      "id": "Advanced_Conviction"
+      "id": "Advanced_Conviction",
+      "note": "Magic"
      }
-    ]
+    ],
+    "tip": "Can solve difficult lanes"
+   },
+   {
+    "t": "Cheap Tier 2: Movement",
+    "items": [
+     {
+      "id": "Advanced_Freedom"
+     }
+    ],
+    "tip": "Movement speed for mobility"
+   },
+   {
+    "t": "Cheap Tier 2: Haste",
+    "items": [
+     {
+      "id": "Advanced_Discipline"
+     }
+    ],
+    "tip": "Cheap haste and armor item to later build some kind of debuff item"
    },
    {
     "t": "Damage",
@@ -3072,7 +3878,7 @@
     "tip": "Early Resolve can be a great way to get tanky stats, then build to other items"
    },
    {
-    "t": "Sustain and CC Reduction",
+    "t": "Sustain, CC Reduction",
     "items": [
      {
       "id": "Legendary_Stability"
@@ -3084,15 +3890,35 @@
     "tip": "Rebirth is great for a second life in long fights"
    },
    {
-    "t": "Heal Debuff",
+    "t": "Debuffs",
     "items": [
      {
-      "id": "Legendary_Corruption"
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff"
+     },
+     {
+      "id": "Legendary_Subjugation",
+      "note": "Debuff: unique, don't build multiple on a team"
+     },
+     {
+      "id": "Legendary_Equilibrium",
+      "note": "Debuff: unique, don't build multiple on a team"
      }
     ],
-    "tip": "Debuff (unique, don't build multiple on a team): Subjugation, Equilibrium"
+    "tip": "Heal: Corruption. Debuff: Subjugation, Equilibrium (one per team)"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "Armor Regen Warden",
+    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
   "skill": [
    "E",
    "W",
@@ -3104,7 +3930,7 @@
    "Wither",
    "Drain"
   ],
-  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+  "desc": "Loadout: Split Damage Warden. Other page: Armor Regen Warden (Warden Armor Lane)."
  },
  {
   "shaper": "Doll",
@@ -3137,11 +3963,18 @@
      },
      {
       "id": "Advanced_Purity"
-     },
-     {
-      "id": "Legendary_Devotion"
      }
-    ]
+    ],
+    "tip": "If you can't afford a Pestilence or Devotion"
+   },
+   {
+    "t": "1st Buyback: Scaling",
+    "items": [
+     {
+      "id": "Legendary_Prosperity"
+     }
+    ],
+    "tip": "Scaling defensive"
    },
    {
     "t": "Core Items",
@@ -3163,12 +3996,13 @@
     ]
    },
    {
-    "t": "Damage Amp for",
+    "t": "Damage Amp",
     "items": [
      {
       "id": "Legendary_Chaos"
      }
-    ]
+    ],
+    "tip": "Damage amp for mages/damage"
    },
    {
     "t": "Damage",
@@ -3203,24 +4037,47 @@
     ]
    },
    {
-    "t": "CC Immunity",
+    "t": "CC and Heal Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum"
-     }
-    ]
-   },
-   {
-    "t": "Heal Debuff",
-    "items": [
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
+     },
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff"
      }
     ],
-    "tip": "Debuff (unique, one per team): Subjugation, Equilibrium"
+    "tip": "CC: Momentum. Heal: Pain"
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
+    ],
+    "tip": "Unique, one per team"
    }
   ],
-  "desc": "You can max Q first for damage, or E if you'd rather have guaranteed damage reduction and consistent output",
+  "loadouts": [
+   {
+    "name": "Split Damage Regen",
+    "code": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX"
+   },
+   {
+    "name": "Armor Regen",
+    "code": "t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL"
+   },
+   {
+    "name": "Magic Resist Regen",
+    "code": "t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88"
+   }
+  ],
+  "loadout": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX",
   "skill": [
    "Q",
    "W",
@@ -3231,7 +4088,7 @@
    "Tailwind",
    "Wither"
   ],
-  "loadout": "t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX"
+  "desc": "Max Q first for damage, or E for guaranteed damage reduction and consistent output. Loadout: Split Damage Regen. Other pages: Armor Regen, Magic Resist Regen."
  },
  {
   "shaper": "Otter",
@@ -3265,7 +4122,8 @@
      {
       "id": "Advanced_Pride"
      }
-    ]
+    ],
+    "tip": "If you can't full buy Ambition"
    },
    {
     "t": "Core Items",
@@ -3321,7 +4179,7 @@
     "tip": "Early Resolve can be a great way to get tanky stats, then build to other items"
    },
    {
-    "t": "Sustain and CC Reduction",
+    "t": "Sustain, CC Reduction",
     "items": [
      {
       "id": "Legendary_Stability"
@@ -3331,15 +4189,39 @@
      }
     ],
     "tip": "Rebirth is great for a second life in long fights"
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
+    ],
+    "tip": "Unique, don't build multiple on a team"
    }
   ],
-  "desc": "Take E to level 2 only for jungle sustain, then max W second",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "W",
    "E"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "spells": [
+   "Vanquish",
+   "Blitz",
+   "Blink",
+   "Wither"
+  ],
+  "desc": "Take E to level 2 only for jungle sustain, then max W second. Loadout: Standard Duelist, his W and E are auto attack resets that stack it fast on camps."
  },
  {
   "shaper": "Artificer",
@@ -3373,7 +4255,8 @@
      {
       "id": "Advanced_Form"
      }
-    ]
+    ],
+    "tip": "Suffering from Magic? Opt for an early Conviction or Resolve rather than that second early Form"
    },
    {
     "t": "Core Items",
@@ -3472,11 +4355,32 @@
      {
       "id": "Legendary_Corruption"
      }
+    ]
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
     ],
-    "tip": "Debuff (unique, one per team): Equilibrium, Subjugation"
+    "tip": "Unique, one per team"
    }
   ],
-  "desc": "On the Power Armor 16/16 page, max E first instead",
+  "loadouts": [
+   {
+    "name": "Penetration Hoplite",
+    "code": "3hxPze2CT06SbFEddVXg4rKjdWo4xlEQFYk8lG"
+   },
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "3hxPze2CT06SbFEddVXg4rKjdWo4xlEQFYk8lG",
   "skill": [
    "Q",
    "W",
@@ -3487,7 +4391,7 @@
    "Blink",
    "Blitz"
   ],
-  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+  "desc": "Spells in order. Loadout: Penetration Hoplite (max Q first). On the Power Armor 16/16 page, max E first instead."
  },
  {
   "shaper": "Sculptor",
@@ -3516,12 +4420,33 @@
     "t": "Early Items",
     "items": [
      {
-      "id": "Advanced_Purity"
+      "id": "Advanced_Purity",
+      "note": "Standard"
      },
      {
-      "id": "Advanced_Vigor"
+      "id": "Advanced_Vigor",
+      "note": "Greed"
      }
-    ]
+    ],
+    "tip": "Vigor for greed, Purity for standard"
+   },
+   {
+    "t": "1st Buyback: Greed",
+    "items": [
+     {
+      "id": "Legendary_Prosperity"
+     }
+    ],
+    "tip": "Rush it without other purchases and be ahead. Must be done before 12-13 minutes for value"
+   },
+   {
+    "t": "1st Buyback: Standard",
+    "items": [
+     {
+      "id": "Legendary_Harmony"
+     }
+    ],
+    "tip": "Non-greed"
    },
    {
     "t": "Aura Items",
@@ -3576,19 +4501,30 @@
     ]
    }
   ],
-  "desc": "Usually start E at level 1 for stun setup on harass or an easy kill for invades",
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "Armor Regen Warden",
+    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
   "skill": [
    "W",
    "Q",
    "E"
   ],
+  "levels": "EWQWWRWQWQRQQEEREE",
   "spells": [
    "Drain",
    "Tailwind",
    "Wither",
    "Blink"
   ],
-  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+  "desc": "Usually start E at level 1 for stun setup on harass or an easy kill for invades. Loadout: Split Damage Warden. Other page: Armor Regen Warden."
  },
  {
   "shaper": "SnowQueen",
@@ -3659,15 +4595,19 @@
     "t": "Penetration",
     "items": [
      {
-      "id": "Legendary_Destruction"
+      "id": "Legendary_Destruction",
+      "note": "Burst and low resists"
      },
      {
-      "id": "Legendary_Rage"
+      "id": "Legendary_Rage",
+      "note": "Tank shredding"
      },
      {
-      "id": "Legendary_Judgement"
+      "id": "Legendary_Judgement",
+      "note": "3+ mages on your team"
      }
-    ]
+    ],
+    "tip": "Destruction for burst and low resists, Rage for tanks, Judgement with 3+ mages on your team"
    },
    {
     "t": "Utility Items",
@@ -3690,55 +4630,68 @@
     ]
    },
    {
-    "t": "Power Items",
+    "t": "Power and Mastery",
     "items": [
      {
-      "id": "Legendary_Supremacy"
+      "id": "Legendary_Supremacy",
+      "note": "Power"
      },
      {
-      "id": "Legendary_Wisdom"
+      "id": "Legendary_Wisdom",
+      "note": "Power"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Justice",
+      "note": "Power"
      },
      {
-      "id": "Legendary_Pursuit"
+      "id": "Legendary_Pursuit",
+      "note": "Power"
+     },
+     {
+      "id": "Legendary_Hostility",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Divinity",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Justice",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Chaos",
+      "note": "Mastery"
+     },
+     {
+      "id": "Legendary_Potency",
+      "note": "Mastery"
      }
-    ]
+    ],
+    "tip": "Power: Supremacy, Wisdom, Justice, Pursuit. Mastery: Hostility, Pain, Divinity, Justice, Chaos, Potency"
    },
    {
-    "t": "Mastery Items",
+    "t": "Defense: Other",
     "items": [
      {
-      "id": "Legendary_Hostility"
+      "id": "Legendary_Defiance",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Pain"
+      "id": "Legendary_Oppression",
+      "note": "Defensive HP"
      },
      {
-      "id": "Legendary_Divinity"
-     },
-     {
-      "id": "Legendary_Justice"
-     },
-     {
-      "id": "Legendary_Chaos"
-     },
-     {
-      "id": "Legendary_Potency"
+      "id": "Legendary_Hope",
+      "note": "Defensive Hybrid"
      }
-    ]
-   },
-   {
-    "t": "Defensive HP",
-    "items": [
-     {
-      "id": "Legendary_Defiance"
-     },
-     {
-      "id": "Legendary_Oppression"
-     }
-    ]
+    ],
+    "tip": "HP: Defiance, Oppression. Hybrid: Hope"
    },
    {
     "t": "Defensive Armor",
@@ -3766,41 +4719,81 @@
     ]
    },
    {
-    "t": "Situational",
+    "t": "CC, Heal, Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Hope"
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity"
      },
      {
-      "id": "Legendary_Momentum"
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: Haste build"
      },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal Debuff: Power/Mastery build"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     },
+     {
+      "id": "Legendary_Inevitability",
+      "note": "Slow Debuff"
+     }
+    ],
+    "tip": "CC: Momentum. Heal: Corruption, Pain. Slow: Pursuit, Inevitability"
+   },
+   {
+    "t": "Debuffs",
+    "items": [
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
-     },
-     {
-      "id": "Legendary_Corruption"
-     },
-     {
-      "id": "Legendary_Pain"
-     },
-     {
-      "id": "Legendary_Pursuit"
-     },
-     {
-      "id": "Legendary_Inevitability"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
-  "desc": "Put a point in Q at level 1, but max E first and W last.",
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "CDR Warden",
+    "code": "DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi"
+   },
+   {
+    "name": "MS Haste",
+    "code": "2MF4fPEb9WspYI6u0BoUJik7aq"
+   },
+   {
+    "name": "Pen Regen Split",
+    "code": "4LAI97tIWmGNlqBFzHhSS509VKwkWbBCm6H6zGyNYp"
+   },
+   {
+    "name": "Flat Armor Pen 12/12",
+    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+   },
+   {
+    "name": "Pen Armor Regen",
+    "code": "4Fi8uM1s9exJobbXPXR2WPxWUF9ub8RDMbwo6f02n0"
+   },
+   {
+    "name": "Pen Warden",
+    "code": "DFv5HsH18aBS0EQ5h84ary6grabfVaD8RlW"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
   "skill": [
    "E",
    "Q",
    "W"
   ],
+  "levels": "QEWEEREQEQRQQWWRWW",
   "spells": [
    "Bastion",
    "Blink",
@@ -3809,7 +4802,7 @@
    "Tailwind",
    "Dispel"
   ],
-  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+  "desc": "Q at level 1, max E first, W last. Stasis and Wither work too. Loadout: Split Damage Warden. Other pages: CDR Warden, MS Haste, Pen Regen Split, Flat Armor Pen, Pen Armor Regen, Pen Warden."
  },
  {
   "shaper": "Penitent",
@@ -3835,15 +4828,28 @@
     ]
    },
    {
-    "t": "1st Buyback",
+    "t": "1st Buyback: Hoplite",
     "items": [
      {
-      "id": "Advanced_Desire"
+      "id": "Advanced_Form"
      },
      {
       "id": "Advanced_Desire"
      }
-    ]
+    ],
+    "tip": "Hoplite loadout"
+   },
+   {
+    "t": "1st Buyback: Duelist",
+    "items": [
+     {
+      "id": "Advanced_Pride"
+     },
+     {
+      "id": "Advanced_Desire"
+     }
+    ],
+    "tip": "Duelist loadout"
    },
    {
     "t": "Core Items",
@@ -3891,7 +4897,7 @@
     ]
    },
    {
-    "t": "Sustain and CC Reduction",
+    "t": "Sustain, CC Reduction",
     "items": [
      {
       "id": "Legendary_Stability"
@@ -3910,14 +4916,47 @@
      }
     ],
     "tip": "Salous and Kahgen are some of the few junglers able to apply heal debuffs well"
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
+    ],
+    "tip": "Unique, don't build multiple on a team"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Armor Hoplite",
+    "code": "3hxPzgil9eFHmCQ38bYAfJEdF9JruAN72asqsc"
+   },
+   {
+    "name": "Lifedrain Power",
+    "code": "BP6T42Z0ingIexgGLtdELqYJw5l8EdS"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "W",
    "Q",
    "E"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "spells": [
+   "Vanquish",
+   "Blitz",
+   "Blink",
+   "Wither"
+  ],
+  "desc": "Loadout: Standard Duelist. Other pages: Armor Hoplite, Lifedrain Power."
  },
  {
   "shaper": "SkyCaptain",
@@ -3943,15 +4982,54 @@
     ]
    },
    {
-    "t": "Core Items",
+    "t": "1st Buyback: On-Hit",
     "items": [
      {
+      "id": "Advanced_Pride"
+     }
+    ],
+    "tip": "AD heavy or early on-hit"
+   },
+   {
+    "t": "1st Buyback: vs AP",
+    "items": [
+     {
+      "id": "Advanced_Balance"
+     }
+    ],
+    "tip": "AP heavy"
+   },
+   {
+    "t": "1st Buyback: Support",
+    "items": [
+     {
+      "id": "Advanced_Purity"
+     }
+    ],
+    "tip": "Supporting"
+   },
+   {
+    "t": "Core: Early On-Hit",
+    "items": [
+     {
+      "id": "Legendary_Vengeance"
+     },
+     {
       "id": "Legendary_Betrayal"
+     }
+    ]
+   },
+   {
+    "t": "Core: With Pestilence",
+    "items": [
+     {
+      "id": "Legendary_Pestilence"
      },
      {
       "id": "Legendary_Vengeance"
      }
-    ]
+    ],
+    "tip": "Early on-hit with Pestilence"
    },
    {
     "t": "Sustain On Hit",
@@ -3962,12 +5040,13 @@
     ]
    },
    {
-    "t": "Mandatory On-Hit Late",
+    "t": "Late Game On-Hit",
     "items": [
      {
       "id": "Legendary_Fate"
      }
-    ]
+    ],
+    "tip": "Mandatory on-hit late game"
    },
    {
     "t": "Shred",
@@ -3991,10 +5070,28 @@
      {
       "id": "Legendary_Corruption"
      }
+    ]
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
     ],
-    "tip": "Debuff (unique, one per team; Fate application works here): Subjugation…"
+    "tip": "Unique, one per team. Fate application works here"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "E",
    "W",
@@ -4008,7 +5105,7 @@
    "Wither",
    "Dispel"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Loadout: Standard Duelist."
  },
  {
   "shaper": "Gunman",
@@ -4042,18 +5139,20 @@
      {
       "id": "Legendary_Rage"
      }
-    ]
+    ],
+    "tip": "Purchase in order, left to right"
    },
    {
-    "t": "Late Game Additional",
+    "t": "Late Game Core",
     "items": [
      {
       "id": "Legendary_Justice"
      }
-    ]
+    ],
+    "tip": "Late game additional core"
    },
    {
-    "t": "6th item over Justice",
+    "t": "6th Item over Justice",
     "items": [
      {
       "id": "Legendary_Insight"
@@ -4061,10 +5160,35 @@
      {
       "id": "Legendary_Momentum"
      }
+    ]
+   },
+   {
+    "t": "Ravager Page, if Ahead",
+    "items": [
+     {
+      "id": "Advanced_Desire"
+     },
+     {
+      "id": "Advanced_Force"
+     },
+     {
+      "id": "Legendary_Pain"
+     }
     ],
-    "tip": "Ravager page, if you're ahead: stay at Desire and Force, and rush Pain and…"
+    "tip": "Stay at Desire and Force, and rush Pain and other items"
    }
   ],
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Ravager Power",
+    "code": "szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "Q",
    "E",
@@ -4075,7 +5199,7 @@
    "Blink",
    "Blitz"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "Spells in no particular order. Loadout: Standard Duelist. Other page: Ravager Power."
  },
  {
   "shaper": "Creature",
@@ -4103,7 +5227,8 @@
      {
       "id": "Advanced_Abolition"
      }
-    ]
+    ],
+    "tip": "If you can full buy Ambition, prioritize it"
    },
    {
     "t": "Core Items",
@@ -4117,10 +5242,11 @@
      {
       "id": "Legendary_Fate"
      }
-    ]
+    ],
+    "tip": "For an earlier mid-game spike, double Abolition: the on-hit passive is stackable"
    },
    {
-    "t": "Additional On-Hit",
+    "t": "On-Hit Options",
     "items": [
      {
       "id": "Legendary_Finesse"
@@ -4166,22 +5292,44 @@
      {
       "id": "Legendary_Corruption"
      }
+    ]
+   },
+   {
+    "t": "Debuff",
+    "items": [
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     }
     ],
-    "tip": "Debuff (unique, one per team): Subjugation, Equilibrium"
+    "tip": "Unique, one per team"
    }
   ],
-  "desc": "Take 1 point in Q early in lane for tough last hits, then put 3 points into E and max W for the early laning phase. Save the rest of your Q points until W & E are maxed.",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Ravager Power",
+    "code": "szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "E",
    "W",
    "Q"
   ],
+  "levels": "EQWEERWWWWREEQQRQQ",
   "spells": [
    "Dispel",
    "Blink",
    "Blitz"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "1 point in Q early for tough last hits, then 3 points into E and max W. Save the rest of Q until W and E are maxed. Loadout: Standard Duelist. Other page: Ravager Power."
  },
  {
   "shaper": "DeepOne",
@@ -4249,13 +5397,33 @@
     "t": "Optional Mastery",
     "items": [
      {
-      "id": "Legendary_Hostility"
+      "id": "Legendary_Divinity",
+      "note": "Biggest spike: top mastery plus extra overload"
+     },
+     {
+      "id": "Legendary_Hostility",
+      "note": "When you want even more crit damage"
      }
     ],
-    "tip": "Mastery is huge on Viridian: Q-buffed W crits can hit for over 1,000 damage.…"
+    "tip": "Mastery is huge on Viridian: Q-buffed W crits can hit for over 1,000 damage"
+   },
+   {
+    "t": "Optional CC Immunity",
+    "items": [
+     {
+      "id": "Legendary_Momentum"
+     }
+    ],
+    "tip": "Against heavy CC teams, stops you from getting locked down mid-combo before you can W or R back out"
    }
   ],
-  "desc": "Max W first, then E, then Q. Rank R whenever you can.",
+  "loadouts": [
+   {
+    "name": "Mastery Armor",
+    "code": "2MtSxdI6MIa9CpIDmz02NYpYuf"
+   }
+  ],
+  "loadout": "2MtSxdI6MIa9CpIDmz02NYpYuf",
   "skill": [
    "W",
    "E",
@@ -4269,7 +5437,7 @@
    "Stasis",
    "Drain"
   ],
-  "loadout": "2MtSxdI6MIa9CpIDmz02NYpYuf"
+  "desc": "Max W first, then E, then Q. Rank R whenever you can. Always take Vanquish first, the rest is situational (Wither works too). Loadout: Mastery Armor, for his clear."
  },
  {
   "shaper": "BloodMage",
@@ -4300,7 +5468,8 @@
      {
       "id": "Legendary_Prosperity"
      }
-    ]
+    ],
+    "tip": "Scaling defensive item to make Viyana less squishy"
    },
    {
     "t": "Core Items",
@@ -4308,7 +5477,8 @@
      {
       "id": "Legendary_Harmony"
      }
-    ]
+    ],
+    "tip": "Standard 1st core purchase, helps with CDR"
    },
    {
     "t": "Carry Enabler Support",
@@ -4319,7 +5489,8 @@
      {
       "id": "Legendary_Devotion"
      }
-    ]
+    ],
+    "tip": "Only one built per team"
    },
    {
     "t": "Defensive HP and Healing",
@@ -4333,8 +5504,16 @@
      {
       "id": "Legendary_Vibrance"
      }
+    ]
+   },
+   {
+    "t": "Niche Defensive",
+    "items": [
+     {
+      "id": "Legendary_Defiance"
+     }
     ],
-    "tip": "Niche Defensive (resets your support cooldowns, helps if bursted): Defiance"
+    "tip": "Resets your support cooldowns, helps if bursted"
    },
    {
     "t": "Mixed Defensive",
@@ -4361,7 +5540,7 @@
     ]
    },
    {
-    "t": "Crowd Control Reduction",
+    "t": "CC Reduction",
     "items": [
      {
       "id": "Legendary_Stability"
@@ -4372,7 +5551,7 @@
     ]
    },
    {
-    "t": "Movement Speed and Chase",
+    "t": "Move Speed and Chase",
     "items": [
      {
       "id": "Legendary_Fluidity"
@@ -4388,6 +5567,17 @@
     ]
    }
   ],
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "CDR Warden",
+    "code": "DG0brdafuCYI4vCZzYiEUtc6wA38hjLhWCi"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
   "skill": [
    "E",
    "Q",
@@ -4400,7 +5590,7 @@
    "Wither",
    "Dispel"
   ],
-  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+  "desc": "Spells in no particular order. Loadout: Split Damage Warden. Other page: CDR Warden."
  },
  {
   "shaper": "WarlockKnight",
@@ -4554,63 +5744,91 @@
     ]
    },
    {
-    "t": "Defense Health",
+    "t": "Defense: Other",
     "items": [
      {
-      "id": "Legendary_Rebirth"
+      "id": "Legendary_Rebirth",
+      "note": "Defense Health"
      },
      {
-      "id": "Legendary_Rampancy"
+      "id": "Legendary_Rampancy",
+      "note": "Defense Health"
      },
      {
-      "id": "Legendary_Defiance"
+      "id": "Legendary_Defiance",
+      "note": "Defense Health"
      },
      {
-      "id": "Legendary_Creation"
+      "id": "Legendary_Creation",
+      "note": "Defense Health"
+     },
+     {
+      "id": "Legendary_Hope",
+      "note": "Defense Split"
      }
-    ]
+    ],
+    "tip": "Health: Rebirth, Rampancy, Defiance, Creation. Split: Hope"
    },
    {
-    "t": "Slow Debuff",
+    "t": "CC, Heal, Slow Debuff",
     "items": [
      {
-      "id": "Legendary_Inevitability"
+      "id": "Legendary_Inevitability",
+      "note": "Slow Debuff"
      },
      {
-      "id": "Legendary_Pursuit"
+      "id": "Legendary_Pursuit",
+      "note": "Slow Debuff"
+     },
+     {
+      "id": "Legendary_Stability",
+      "note": "CC Immunity: Stability priority if they have a lot of CC"
+     },
+     {
+      "id": "Legendary_Momentum",
+      "note": "CC Immunity: Stability priority if they have a lot of CC"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal Debuff: only go Pain if power stacking"
      }
-    ]
+    ],
+    "tip": "Slow: Inevitability, Pursuit. CC: Stability, Momentum. Heal: Corruption"
    },
    {
-    "t": "Situational",
+    "t": "Debuffs",
     "items": [
-     {
-      "id": "Legendary_Stability"
-     },
-     {
-      "id": "Legendary_Momentum"
-     },
-     {
-      "id": "Legendary_Hope"
-     },
-     {
-      "id": "Legendary_Corruption"
-     },
      {
       "id": "Legendary_Equilibrium"
      },
      {
       "id": "Legendary_Subjugation"
      }
-    ]
+    ],
+    "tip": "One per team"
    }
   ],
-  "desc": "3 points in E, then max W first",
+  "loadouts": [
+   {
+    "name": "Standard Duelist",
+    "code": "8Y3Zq4zn27J1uDfQsdvOMNy"
+   },
+   {
+    "name": "Hoplite Duelist",
+    "code": "QZo0biIZmqrgfaAj"
+   },
+   {
+    "name": "Experimental % Haste",
+    "code": "3AJkKVoLIBmt1rSNLiGRSQBZVdkU7Rp6r7"
+   }
+  ],
+  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy",
   "skill": [
    "E",
    "W",
    "Q"
   ],
+  "levels": "EWQEERWWWWREEQQRQQ",
   "spells": [
    "Vanquish",
    "Blitz",
@@ -4619,7 +5837,7 @@
    "Dispel",
    "Bastion"
   ],
-  "loadout": "8Y3Zq4zn27J1uDfQsdvOMNy"
+  "desc": "3 points in E, then max W first. Vanquish and Blitz always. Loadout: Standard Duelist. Other pages: Hoplite Duelist, Experimental % Haste (must max E first)."
  },
  {
   "shaper": "LoreMaster",
@@ -4664,6 +5882,20 @@
     ]
    },
    {
+    "t": "Penetration Items",
+    "items": [
+     {
+      "id": "Legendary_Destruction",
+      "note": "Flat pen and power. Best into squishy Shapers with low resists"
+     },
+     {
+      "id": "Legendary_Rage",
+      "note": "Tank shred, when the enemy stacks armor or magic resist"
+     }
+    ],
+    "tip": "They pair well: % pen is applied before flat pen"
+   },
+   {
     "t": "Utility Items",
     "items": [
      {
@@ -4673,25 +5905,34 @@
       "id": "Legendary_Pestilence"
      }
     ],
-    "tip": "Utility picks for when your team needs more support from you than raw damage."
+    "tip": "For when your team needs more support from you than raw damage"
    },
    {
     "t": "Power",
     "items": [
      {
+      "id": "Legendary_Supremacy"
+     },
+     {
       "id": "Legendary_Wisdom"
      },
      {
-      "id": "Legendary_Justice"
+      "id": "Legendary_Justice",
+      "note": "Strong late: you cast a lot of spells in every trade"
      }
     ],
-    "tip": "Go Power when you're ahead and want your chain + E combo to burst squishy…"
+    "tip": "Go Power when you're ahead and want your chain + E combo to burst squishy Shapers"
    },
    {
     "t": "Mastery",
     "items": [
      {
-      "id": "Legendary_Divinity"
+      "id": "Legendary_Pain",
+      "note": "Doubles as your heal debuff: Viyana, Fenmore, Renzo"
+     },
+     {
+      "id": "Legendary_Divinity",
+      "note": "The biggest mastery spike"
      },
      {
       "id": "Legendary_Chaos"
@@ -4703,33 +5944,76 @@
       "id": "Legendary_Hostility"
      }
     ],
-    "tip": "Mastery adds crits to your autos, which fits his auto-and-passive chip damage.…"
+    "tip": "Adds crits to your autos, which fits his auto-and-passive chip damage"
+   },
+   {
+    "t": "Defensive Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     }
+    ],
+    "tip": "Against burst mages. Buy it when an enemy mage can delete you in one combo"
    },
    {
     "t": "Defensive Armor",
     "items": [
      {
+      "id": "Legendary_Order"
+     },
+     {
       "id": "Legendary_Preservation"
      }
     ],
-    "tip": "Against divers and auto-attack carries. Zalgus has low mobility, so armor buys…"
+    "tip": "Against divers and auto-attack carries. Armor buys you time when a Gladiator or Hunter jumps on you"
+   },
+   {
+    "t": "CC Immunity",
+    "items": [
+     {
+      "id": "Legendary_Momentum"
+     }
+    ],
+    "tip": "You have few escapes: stops you from being chained down and picked by heavy CC teams"
    },
    {
     "t": "Debuff",
     "items": [
      {
+      "id": "Legendary_Equilibrium"
+     },
+     {
       "id": "Legendary_Subjugation"
      }
     ],
-    "tip": "These don't stack, so only one player per team should buy each one. Check with…"
+    "tip": "One per team, these don't stack. Check with your team before you build it"
    }
   ],
-  "desc": "Take W first, then max Q, then E.",
-  "skill": [
-   "W",
-   "Q",
-   "E"
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   },
+   {
+    "name": "Flat Armor Pen 12/12",
+    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+   },
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   },
+   {
+    "name": "Armor Regen Warden",
+    "code": "ekyCQ4r7FNTg4DFkwSx587etzNzB"
+   }
   ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
+  "skill": [
+   "Q",
+   "E",
+   "W"
+  ],
+  "levels": "WQEQQRQEQEREEWWRWW",
   "spells": [
    "Blink",
    "Dispel",
@@ -4738,6 +6022,6 @@
    "Tailwind",
    "Wither"
   ],
-  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+  "desc": "Take W first, then max Q, then E. Loadout: Power Armor 16/16. Other pages: Flat Armor Pen 12/12, Split Damage Warden, Armor Regen Warden."
  }
 ]
