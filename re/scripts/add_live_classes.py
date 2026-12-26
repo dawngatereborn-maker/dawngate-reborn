@@ -16,6 +16,9 @@ sorts after every other one:
               UI/Scaleform/HUD/ScorePanel.gfx, and the HUD's settings file UI/Scaleform/HUD/dghud.json
     social    no class: the friends, chat room and mail windows of UI/Scaleform/Global/Chat.gfx get a nearly solid
               background, so that their text stays readable over a full Home page
+    select    ShaperSelectLoadout (client_ui/hudping), which UI/Scaleform/Battlegrounds/ShaperSelect.gfx already has: its new
+              code takes the place of the old in the same tag. Its pictures (client_ui/hudping/select) go to
+              UI/Scaleform/Battlegrounds/dg/
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
 
 Nothing of the copy is changed: one file is added, and deleting it takes everything back. A class id, a depth or a class
@@ -43,7 +46,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "camps": ()}
+        "select": (), "camps": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -59,6 +62,11 @@ GUIDE_ART_PATH = "UI/Scaleform/Collection/guides/"
 # Collection pictures of Shapers the player's own Documents\\Dawngate\\portraits.snap lacks (Rezen), in the game's format:
 # an uncompressed 216 x 320 TGA with RGB rows from the top down
 PORTRAIT_ART = os.path.join(plm.REPO, "client_ui", "collection", "portraits")
+SELECT_CLASS = "ShaperSelectLoadout"
+SELECT_MOVIE = "UI/Scaleform/Battlegrounds/ShaperSelect.gfx"
+SELECT_ABC = os.path.join(plm.REPO, "client_ui", "hudping", SELECT_CLASS + ".abc")
+SELECT_ART = os.path.join(plm.REPO, "client_ui", "hudping", "select")
+SELECT_ART_PATH = "UI/Scaleform/Battlegrounds/dg/"
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -120,6 +128,30 @@ def solid_windows(raw):
     return raw[:8] + plm.zlib_stored(body)
 
 
+def movie_body(raw, what):
+    """A compressed movie's body, and where its first tag starts."""
+    if len(raw) < 8 or raw[:3] not in (b"CFX", b"CWS"):
+        raise plm.MovieError(f"{what} is not a compressed Scaleform movie (CFX)")
+    try:
+        body = zlib.decompress(raw[8:])
+    except zlib.error as e:
+        raise plm.MovieError(f"{what}: zlib: {e}")
+    return body, (5 + 4 * (body[0] >> 3) + 7) // 8 + 4
+
+
+def swap_code(raw, name, abc):
+    """The movie's bytes with abc in the DoABC tag called name; every other tag stays as it is."""
+    body, first = movie_body(raw, name + "'s movie")
+    at = [(tag, start, end) for code, tag, start, end in plm.tags_of(body, first, len(body))
+          if code == 82 and body[start + 4:body.index(b"\0", start + 4)].decode("utf-8").lower() == name.lower()]
+    if len(at) != 1:
+        raise plm.MovieError(f"the movie has {len(at)} code tags called {name}, not one: leave select out")
+    tag, start, _ = at[0]
+    data = body[start:body.index(b"\0", start + 4) + 1] + abc
+    new = body[:tag] + struct.pack("<HI", 82 << 6 | 0x3F, len(data)) + data + body[at[0][2]:]
+    return raw[:4] + struct.pack("<I", len(new) + 8) + plm.zlib_stored(new)
+
+
 def build(data_dir, sets, skip=NAME):
     """The archive's bytes, and a line per movie."""
     classes = {}
@@ -127,7 +159,7 @@ def build(data_dir, sets, skip=NAME):
         for spec, names in SETS[k]:
             classes.setdefault(spec, []).extend(names)
     textures = {src for src, _ in HUD_TEXTURES} if "hud" in sets else set()
-    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE} | textures, skip)
+    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, SELECT_MOVIE} | textures, skip)
     if "profile" in sets and plm.WEB_ROOT_PATH not in movies:
         raise plm.MovieError(f"no archive has {plm.WEB_ROOT_PATH}: ProfilePage would not know the server")
     files, notes = [], []
@@ -161,6 +193,16 @@ def build(data_dir, sets, skip=NAME):
         archive, raw = movies[CHAT_MOVIE]
         files.append((CHAT_MOVIE, solid_windows(raw)))
         notes.append(f"{CHAT_MOVIE}: from {archive}, solid window background")
+    if "select" in sets:
+        if SELECT_MOVIE not in movies:
+            raise plm.MovieError(f"no archive has {SELECT_MOVIE}")
+        archive, raw = movies[SELECT_MOVIE]
+        with open(SELECT_ABC, "rb") as f:
+            files.append((SELECT_MOVIE, swap_code(raw, SELECT_CLASS, f.read())))
+        for name in sorted(n for n in os.listdir(SELECT_ART) if n.endswith(".dds")):
+            with open(os.path.join(SELECT_ART, name), "rb") as f:
+                files.append((SELECT_ART_PATH + name, f.read()))
+        notes.append(f"{SELECT_MOVIE}: from {archive}, new code for {SELECT_CLASS}")
     if "camps" in sets:
         found = shown(data_dir, camp_dots.wanted(), skip)
         late = sorted({n for n, _ in found.values() if n.lower() > skip.lower()})
@@ -184,7 +226,7 @@ def main(argv):
     try:
         if a.list:
             for path, (archive, raw) in sorted(shown(a.data, {plm.SPECS[k].movie_path for v in SETS.values() for k, _ in v} |
-                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE}, os.path.basename(out)).items()):
+                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, SELECT_MOVIE}, os.path.basename(out)).items()):
                 line = f"{path}: {archive}"
                 if path.endswith(".gfx"):
                     ids, _, _, _ = plm.scan(zlib.decompress(raw[8:]))

@@ -50,6 +50,7 @@ package {
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
     import flash.external.ExternalInterface;
+    import flash.net.SharedObject;
     import flash.utils.getDefinitionByName;
     import flash.utils.getQualifiedClassName;
     import flash.utils.getTimer;
@@ -253,6 +254,7 @@ package {
             spellBookRef = null;
             wardPic = null;
             wardKey = "";
+            vqState = vqTries = 0;
             levels = "";      // the next match may be another Shaper: ask for its guide again
             guideSpells = [];
             hasPin = false;
@@ -262,6 +264,63 @@ package {
             nextIdx = -1;
             keysOn = false;
             addEventListener(Event.ENTER_FRAME, onFrame);
+        }
+
+        // Vanquish as a Hunter's first spell: Shaper select asked the player once and keeps the answer and the last role
+        // (ShaperSelectLoadout, SharedObject dg_ss_ask). The game's own calls do it: the plus of the first slot, then the
+        // pick by the id its list gives. Four looks a second, only until it is done or 40 s have passed; any spell the
+        // player picks first ends it. 0 not looked yet, 1 wanted, 2 picked (waiting for the slot), 3 done
+        private var vqState:int = 0;
+        private var vqSince:int = 0;
+        private var vqTries:int = 0;
+        private static const VQ_ROLE_MS:Number = 1200000; // the role noted at the end of Shaper select: this match's
+
+        private function startVanquish():void {
+            try {
+                var now:int = getTimer();
+                if (vqState == 0) {
+                    vqSince = now;
+                    var so:SharedObject = SharedObject.getLocal("dg_ss_ask", "/");
+                    var age:Number = new Date().time - Number(so.data.at);
+                    vqState = so.data.vanquish == 1 && so.data.hunter == 1 && age >= 0 && age < VQ_ROLE_MS ? 1 : 3;
+                    HudKit.log("[dgselect] vanquish " + (vqState == 1 ? "wanted" : "not wanted"));
+                    return;
+                }
+                var b:Object = host["mcSpell0"];
+                var have:String = spellOf(b != null ? b["mcIcon"] : null);
+                if (have != "" || now - vqSince > 40000) {
+                    HudKit.log("[dgselect] vanquish end: slot has " + have + " after " + (now - vqSince) + " ms, tries " + vqTries);
+                    vqState = 3;
+                    return;
+                }
+                var un:Object = host["mcSpellUnlock"];
+                if (un == null || !un["visible"] || !un["mcSpell0"]["visible"] || now - vqSince < 1500 * (vqTries + 1) || vqTries > 3) {
+                    return; // no spell point yet, or the last call is still on its way
+                }
+                vqTries++;
+                var id:Number = vanquishId();
+                HudKit.log("[dgselect] vanquish try " + vqTries + " id " + id);
+                if (id > 0) {
+                    ExternalInterface.call("MaxisSpellSelect.OnSpellSelected", id);
+                } else {
+                    ExternalInterface.call("AbilityPanel.OnSpellUp", Number(6)); // 6 = kAbilityItemSlot_1; the game fills its list when it opens
+                }
+            } catch (err:Error) {
+                vqState = 3;
+                HudKit.fail("bar.vanquish", err);
+            }
+        }
+
+        private function vanquishId():Number {
+            var ss:Object = HudKit.spellSelect;
+            var list:Object = ss != null ? ss["SpellData"] : null;
+            for (var i:int = 0; list != null && i < int(list.length); i++) {
+                var d:Object = list[i];
+                if (d != null && String(d["icon"]).toLowerCase().indexOf("spell_vanquish") >= 0) {
+                    return Number(d["id"]);
+                }
+            }
+            return 0;
         }
 
         // The game's "Choose a spell" window (HUD_003 SpellSelect) puts its bottom 226 units (at 1080p) over the
@@ -571,6 +630,9 @@ package {
             }
             if (lastPl != null) {
                 placeSpellSelect();
+                if (vqState < 3 && frames % 15 == 11) {
+                    startVanquish();
+                }
                 fitBoard();
                 regenFollow();
                 if (hooked) {

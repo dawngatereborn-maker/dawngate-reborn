@@ -208,6 +208,25 @@ package {
         private var willFitOnly:Boolean = false;
         private var pendingSwitchAfterSave:int = -1;
 
+        // ---- The two questions (SelectPrompt): the pinned guide's loadout, and Vanquish for a Hunter ----
+        private static const ASK_SO_NAME:String = "dg_ss_ask";
+        // a Shaper's shown name -> its class, as guides name it (the same list as ShopGuides.SHAPERS)
+        private static const SHAPERS:Object = {amarynth: "TidalQueen", ashabel: "Dancer", basko: "Enforcer",
+            cerulean: "Warden", desecrator: "Desecrator", dibs: "Dreamer", faris: "Golem", fenmore: "Alpha",
+            flin: "HuTank", freia: "Survivor", kahgen: "Raider", kensu: "Savage", kindra: "ShadowAssassin",
+            kingofmasks: "KingOfMasks", marah: "Druid", mina: "Doll", moya: "Otter", petrus: "Artificer",
+            renzo: "Sculptor", rezen: "Weaver", sakari: "SnowQueen", salous: "Penitent", tess: "SkyCaptain",
+            varion: "Gunman", vex: "Creature", viridian: "DeepOne", viyana: "BloodMage", voluc: "WarlockKnight",
+            zalgus: "LoreMaster", kel: "Shepherd", lillin: "Planeswalker", mikella: "MerchantPrincess",
+            nissa: "HighHuntress", raina: "Guardian", ronan: "Outlaw", zeri: "Artist"};
+        private var prompt:SelectPrompt = null;
+        private var guideState:int = 0;        // 0 not asked yet, 1 waiting for the server, 2 answer is there, 3 done
+        private var guideSince:int = 0;
+        private var guideGot:Object = null;
+        private var guideTries:int = 0;
+        private var vanquishKnown:Boolean = false;
+        private var askTicks:int = 0;
+
         // Active drag state driven by PerksLoadoutGrid
         private var dragKind:String = ""; // "" | "shape" | "gem"
         private var dragShapeId:uint = 0;
@@ -237,6 +256,7 @@ package {
             removeEventListener(Event.ENTER_FRAME, onFrame);
             removeEventListener(Event.REMOVED_FROM_STAGE, onRemovedFromStage);
             destroyPerksModal();
+            closePrompt();
             closeActiveSocket();
             reqQueue = [];
         }
@@ -291,7 +311,291 @@ package {
                     positionModalHost();
                     maintainKeySinkFocus();
                 }
+                if (++askTicks % 6 == 0) {
+                    if (prompt != null) prompt.fit();
+                    else if (!modalOpen) nextQuestion();
+                }
             }
+        }
+
+        // =====================================================================
+        // THE TWO QUESTIONS
+        // =====================================================================
+        // Six frames apart while nothing is open. The guide's comes first; nothing is asked when the server is silent.
+        private function nextQuestion():void {
+            if (guideState == 0 && stateLoaded && catalogLoaded) {
+                var cls:String = myShaperClass();
+                if (cls == "") {
+                    if (guideSince == 0) guideSince = getTimer();
+                    if (getTimer() - guideSince > 5000) endGuide("no Shaper name");
+                    return;
+                }
+                guideState = 1;
+                enqueueChannelCall("guides.pinned", { shaper: cls }, "guides.pinned",
+                    function(d:Object):void {
+                        guideGot = (d != null) ? d.guide : null;
+                        guideState = 2;
+                    },
+                    function(err:String):void {
+                        if (++guideTries < 3 && wasPhase2) guideState = 0; // a lost connection: ask again
+                        else endGuide(err);
+                    });
+                return;
+            }
+            if (guideState == 2) {
+                askGuide();
+                return;
+            }
+            if (guideState == 3 && !vanquishKnown && hunterPicked()) {
+                askVanquish();
+            }
+        }
+
+        // one line per step in the client's log (HudKit.log does the same)
+        private function say(line:String):void {
+            trace("[dgselect] " + line);
+            try { ExternalInterface.call("Assert", ("[dgselect] " + line).substr(0, 200)); } catch (err:Error) {}
+        }
+
+        private function endGuide(why:String):void {
+            guideState = 3;
+            guideGot = null;
+            say("guide loadout: " + why);
+        }
+
+        private function askGuide():void {
+            var g:Object = guideGot;
+            var code:String = "", nm:String = "";
+            if (g != null) {
+                var all:Array = g.loadouts as Array;
+                if (all != null && all.length > 0 && all[0] != null) {
+                    code = String(all[0].code);
+                    nm = (all[0].name != null) ? String(all[0].name) : "";
+                } else if (g.loadout is String) {
+                    code = String(g.loadout);
+                }
+                if (nm == "") nm = String(g.title);
+            }
+            nm = plainName(nm);
+            var decoded:Array = (code != "") ? decodeLoadout(code) : null;
+            if (decoded == null || nm == "") {
+                endGuide(g == null ? "nothing pinned" : "no usable code");
+                return;
+            }
+            var res:Object = filterDecodedForOwned(decoded);
+            var shapes:Array = res.shapes as Array;
+            if (res.skippedShapes > 0 || res.skippedGems > 0 || shapes.length == 0) {
+                endGuide("pieces missing on this account");
+                return;
+            }
+            var want:String = encodeLoadout(wireShapesToCodec(shapes));
+            var cur:Object = findPageById(getSelectedNativePageId());
+            if (cur != null && encodeLoadout(wireShapesToCodec(cur.shapes as Array)) == want) {
+                endGuide("already selected");
+                return;
+            }
+            var target:Object = pageForGuide(nm, want);
+            if (target == null) {
+                endGuide("no empty page");
+                return;
+            }
+            guideState = 3;
+            guideGot = null;
+            openPrompt("Use your guide's loadout?", [
+                { t: nm, y: 137, s: 31, c: 0xF3EADC },
+                { t: statLine(shapes), y: 184, s: 28, c: 0xCFC8BD },
+                { t: "You can't change it after you finalize.", y: 238, s: 24.5, c: 0xF0624A }
+            ], "", "Use it", "Keep mine", 309, function(yes:Boolean):void {
+                if (yes) useGuidePage(target, nm, shapes, want);
+            });
+        }
+
+        // The page that already holds this loadout, else the guide's own page (same name), else the first empty one.
+        // Null when all pages are in use: a page of the player's is never overwritten.
+        private function pageForGuide(nm:String, want:String):Object {
+            var named:Object = null, empty:Object = null;
+            for (var i:int = 0; i < pagesList.length; i++) {
+                var p:Object = pagesList[i];
+                var sh:Array = p.shapes as Array;
+                if (sh == null || sh.length == 0) {
+                    if (empty == null || String(p.name) == nm) empty = p;
+                } else if (String(p.name) == nm && encodeLoadout(wireShapesToCodec(sh)) == want) {
+                    named = p;
+                }
+            }
+            return named != null ? named : empty;
+        }
+
+        private function useGuidePage(target:Object, nm:String, shapes:Array, want:String):void {
+            var have:Array = target.shapes as Array;
+            if (have != null && have.length > 0) { // it is already saved: choosing it is enough
+                updateNativePerkRolePage(target, true);
+                return;
+            }
+            showInlineToast("Loading " + nm + "...", 0x162428, COL_BORDER_MID, COL_TEXT_MAIN, 3000);
+            savePageToServer(uint(target.id), nm, shapes,
+                function(saved:Object):void {
+                    say("page " + target.id + " holds " + nm);
+                    showInlineToast("Loadout: " + nm, 0x102819, 0x4EA868, 0xC6F7D4, 2600);
+                },
+                function(err:String):void {
+                    showInlineToast("Not loaded: " + err, 0x2B1212, 0xB84646, 0xFFCCCC, 3600);
+                });
+        }
+
+        private function askVanquish():void {
+            vanquishKnown = true;
+            var so:SharedObject = askStore();
+            if (so != null && so.data.vanquish != null) return;
+            openPrompt("Start with Vanquish?", [
+                { t: "Hunters need it to clear jungle camps.", x: 147, y: 144, s: 24.5, c: 0xE6DFD4 },
+                { t: "We'll pick it as your first spell.", x: 147, y: 179, s: 24.5, c: 0xE6DFD4 },
+                { t: "You can change this in Options.", y: 234, s: 24.5, c: 0xE6DFD4 }
+            ], SelectPrompt.ART + "vanquish.dds", "Yes", "No, I'll choose", 305, function(yes:Boolean):void {
+                var o:SharedObject = askStore();
+                if (o == null) return;
+                try {
+                    o.data.vanquish = yes ? 1 : 0;
+                    o.flush();
+                } catch (err:Error) {}
+            });
+        }
+
+        // for the ability bar (HudBar.startVanquish): was the role Hunter when this step ended
+        private function noteRole():void {
+            var o:SharedObject = askStore();
+            if (o == null || o.data.vanquish != 1) return;
+            try {
+                o.data.hunter = hunterPicked() ? 1 : 0;
+                o.data.at = new Date().time;
+                o.flush();
+            } catch (err:Error) {}
+        }
+
+        private function askStore():SharedObject {
+            try {
+                return SharedObject.getLocal(ASK_SO_NAME, "/");
+            } catch (err:Error) {}
+            return null;
+        }
+
+        private function openPrompt(title:String, lines:Array, icon:String, yes:String, no:String, btnY:Number,
+                                    answer:Function):void {
+            var into:DisplayObjectContainer = (ssRoot != null && ssRoot.parent != null) ? ssRoot.parent : stage;
+            if (into == null) return;
+            closeNativeDropdown();
+            prompt = new SelectPrompt(title, lines, icon, yes, no, btnY, function(a:Boolean):void {
+                closePrompt();
+                say("answer: " + (a ? yes : no));
+                answer(a);
+            }, playInteractEvent);
+            try {
+                into.addChildAt(prompt, into == stage ? into.numChildren : into.getChildIndex(ssRoot) + 1);
+            } catch (err:Error) {
+                into.addChild(prompt);
+            }
+            prompt.fit();
+            setNativeModal(prompt);
+            say("asked: " + title);
+        }
+
+        private function closePrompt():void {
+            if (prompt == null) return;
+            prompt.close();
+            prompt = null;
+            setNativeModal(perkRole);
+        }
+
+        private function setNativeModal(o:Object):void {
+            try {
+                var fm:Object = getDefinitionByName("scaleform.gfx.FocusManager");
+                if (fm != null && "setModalClip" in fm) fm["setModalClip"](o);
+            } catch (err:Error) {}
+        }
+
+        private function closeNativeDropdown():void {
+            try {
+                var dd:Object = getProp(perkRole, "mcPerkDropdown");
+                if (dd != null && dd["isOpen"]()) dd["close"]();
+            } catch (err:Error) {}
+        }
+
+        // "+8 Power   +8 Armor", from the same sums the loadout box shows
+        private function statLine(shapes:Array):String {
+            var out:Array = [];
+            var stats:Array = computeSummaryArrays(shapes).stats as Array;
+            for (var i:int = 0; stats != null && i < stats.length; i++) out.push(noTags(String(stats[i])));
+            return out.join("    ");
+        }
+
+        private function noTags(s:String):String {
+            var out:String = "", inTag:Boolean = false;
+            for (var i:int = 0; i < s.length; i++) {
+                var c:String = s.charAt(i);
+                if (c == "<") inTag = true;
+                else if (c == ">") inTag = false;
+                else if (!inTag) out += c;
+            }
+            return out;
+        }
+
+        // what the server keeps of a page's name: printable ASCII, 32 characters at most
+        private function plainName(s:String):String {
+            var out:String = "";
+            for (var i:int = 0; i < s.length && out.length < 32; i++) {
+                var c:Number = s.charCodeAt(i);
+                if (c >= 32 && c <= 126) out += s.charAt(i);
+            }
+            return trimEdges(out);
+        }
+
+        // The class name of our own Shaper ("WarlockKnight"), from the folder of the portrait in our own row.
+        private function myShaperClass():String {
+            var me:String = getLocalPersonaName().toLowerCase();
+            if (me == "") return "";
+            for (var i:int = 0; i < 10; i++) {
+                var row:Object = getProp(ssRoot, (i < 5 ? "mcBlueRow" : "mcRedRow") + (i % 5));
+                var tf:TextField = getProp(row, "mcName") as TextField;
+                if (tf == null || trimEdges(tf.text).toLowerCase() != me) continue;
+                var tip:Object = getProp(getProp(row, "mcShaper"), "data"); // the icon's hover text: the Shaper's name
+                var k:String;
+                if (tip is String) {
+                    var plain:String = "";
+                    for (var j:int = 0; j < String(tip).length; j++) {
+                        k = String(tip).charAt(j).toLowerCase();
+                        if (k >= "a" && k <= "z") plain += k;
+                    }
+                    if (SHAPERS.hasOwnProperty(plain)) return String(SHAPERS[plain]);
+                }
+                var url:String = iconUrl(getProp(row, "mcShaper")).split("\\").join("/");
+                var at:int = url.toLowerCase().indexOf("heroes/");
+                if (at < 0) return "";
+                var c:String = url.substr(at + 7);
+                c = c.substr(0, c.indexOf("/")).toLowerCase();
+                for (k in SHAPERS) {
+                    if (String(SHAPERS[k]).toLowerCase() == c) return String(SHAPERS[k]);
+                }
+                return "";
+            }
+            return "";
+        }
+
+        private function iconUrl(o:Object):String {
+            var v:Object = getProp(o, "url");
+            if (v == null || String(v) == "") v = getProp(o, "Resource");
+            if ((v == null || String(v) == "") && getProp(o, "mcIcon") != null) return iconUrl(getProp(o, "mcIcon"));
+            return v != null ? String(v) : "";
+        }
+
+        private function hunterPicked():Boolean {
+            for (var i:int = 0; i < 4; i++) {
+                var tab:DisplayObject = getProp(perkRole, "mcRoleTab" + i) as DisplayObject;
+                if (tab == null || !tab.visible) continue;
+                var t:TextField = getProp(perkRole, "mcRoleTitle" + i) as TextField;
+                return (t != null && t.text.toLowerCase().indexOf("hunter") >= 0) ||
+                       iconUrl(getProp(perkRole, "mcRole" + i)).toLowerCase().indexOf("jungler") >= 0;
+            }
+            return false;
         }
 
         private function isPhase2Active():Boolean {
@@ -309,11 +613,18 @@ package {
             trimNativePerkDescription();
             ensureInlineAttached();
             lastSelectedPageId = getSelectedNativePageId();
+            guideState = 0;
+            guideSince = 0;
+            guideTries = 0;
+            guideGot = null;
+            vanquishKnown = false;
             fetchServerState(false);
         }
 
         private function onLeavePhase2():void {
+            noteRole();
             destroyPerksModal();
+            closePrompt();
             if (inlineFocused && stage != null && stage.focus == inlineInputTf) {
                 stage.focus = null;
             }
