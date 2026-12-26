@@ -141,6 +141,14 @@ package {
         private static const SKILLS:String = "QWER";
         private static const MAX_RANK:Array = [5, 5, 5, 3];
         private static const MARK_ON_RGB:uint = 0xF2C230;
+        // a skill ranked up: the new mark flashes for RANK_FX_MS with the game's own level-up burst on it, and a sound of
+        // the game plays (settings "rankSound": another event's name, or 0 for none)
+        private static const RANK_FX_MS:int = 550, RANK_FLASH_MS:int = 120;
+        private static const RANK_BURST_FROM:int = 8;            // the burst's beam is nearly down here: no wait before it
+        private static const RANK_BURST_AT:Array = [20.3, 22];   // the middle of its sparkle, in its own pixels
+        private static const RANK_SOUND:String = "Play_DG_skill_rank_up"; // the game's "level up" (ping_voices.py)
+        private static const RANK_SETTLE_MS:int = 1500;          // the ranks a match starts (or is rejoined) with are no rank-up
+        private static const RANK_BACK_MS:int = 3000;            // a rank lower for this long is really gone, not a late update
 
         private var cfg:Object = null;
         private var frames:int = 0;
@@ -192,6 +200,13 @@ package {
         private var pluses:Array = []; // per ability: the group of mcLevelUp.mcRankN
         private var marks:Sprite = null;   // our rank marks (mock: a column of gold marks, dark when not ranked)
         private var marksKey:String = "";
+        private var pipMask:int = -1;      // the lit pips at the last frame, one bit each
+        private var rankTop:Array = null;  // per ability: the rank it has reached
+        private var rankLowAt:Array = [0, 0, 0, 0]; // since when its rank is under that, 0: it isn't
+        private var ranksFrom:int = 0;     // getTimer() when the ranks were first read
+        private var fx:Sprite = null;      // the flash on a new mark
+        private var fxBurst:MovieClip = null;
+        private var fxAt:int = -1;         // when it started, -1: none running
         // guide
         private var guideOn:Boolean = true;
         private var levels:String = "";      // 18 of Q W E R, "" with no guide pinned
@@ -234,6 +249,7 @@ package {
                 keysStage = null;
             }
             dropCard();
+            endRankFx();
             dropMarks(0);
             dropMarks(1);
             HudKit.gone(this);
@@ -249,6 +265,8 @@ package {
             HudKit.showPanels();
             bgKey = "";
             marksKey = "";
+            pipMask = -1;
+            rankTop = null;
             cdKey = {};
             spellBookRef = null;
             wardPic = null;
@@ -599,6 +617,11 @@ package {
                 regenFollow();
                 if (hooked) {
                     bigCooldowns(lastS);
+                    try {
+                        rankBeat();
+                    } catch (eR:Error) {
+                        HudKit.fail("bar.ranks", eR);
+                    }
                 }
             }
             if (!hooked) {
@@ -663,7 +686,12 @@ package {
                 }
                 pips.push({group: pg, key: lvl != null ? lvl["mcKey"] as TextField : null});
                 var lu:Object = host["mcLevelUp"];
-                pluses.push(lu != null && lu["mcRank" + i] != null ? HudKit.group(lu, ["mcRank" + i]) : null);
+                // with its burst, which the game plays as the "+" appears: it stayed behind at the old panel's place
+                var pb:DisplayObject = lu != null ? lu["mcBurst" + i] as DisplayObject : null;
+                pluses.push(lu != null && lu["mcRank" + i] != null ? HudKit.group(lu, ["mcRank" + i, "mcBurst" + i]) : null);
+                if (pb != null) {
+                    lu["mcBurst" + i] = pb;
+                }
                 // build 27 (Decade: "The plus buttons have tooltips when they shouldn't, that's what the ability icon
                 // tooltips are for"): ours runs first on the same button and stops the game's rollover from opening
                 // its box. The click (rank up) has its own listener and is untouched
@@ -1132,8 +1160,8 @@ package {
             keepWard(s, pl);
             if (frames % 15 == 0) {
                 bigCooldowns(s);
-                drawMarks(s, pl);
             }
+            drawMarks(s, pl); // a new place or size (a new rank: rankBeat, at once)
             try {
                 watchRanks();
                 pollHover();
@@ -1186,7 +1214,8 @@ package {
         }
 
         // The rank marks (mock v5.16): a column on each ability's left edge, as many as its ranks (5, R 3), filled from
-        // the bottom, gold when ranked, dark with an edge when not. Drawn in screen pixels from ranks().
+        // the bottom, gold when ranked, dark with an edge when not. Drawn in screen pixels from ranks(), again only when
+        // something changed.
         private function drawMarks(s:Number, pl:Rectangle):void {
             if (marks == null) {
                 marks = new Sprite();
@@ -1204,23 +1233,171 @@ package {
             var g:flash.display.Graphics = marks.graphics;
             g.clear();
             for (var i:int = 0; i < 4; i++) {
-                var sp:Array = SPOTS["mcAbility" + i];
-                var col:Rectangle = HudKit.at(pl, s, sp[0] + PIP_COL[0], sp[1] + PIP_COL[1], PIP_COL[2], PIP_COL[3]);
-                var n:int = MAX_RANK[i], gap:Number = Math.max(1, Math.round(2 * s));
-                var mh:Number = (col.height - (n - 1) * gap) / n;
-                for (var k:int = 0; k < n; k++) {
-                    var y:Number = col.bottom - (k + 1) * mh - k * gap;
+                for (var k:int = 0; k < MAX_RANK[i]; k++) {
+                    var m:Rectangle = markAt(s, pl, i, k);
                     var on:Boolean = k < have[i];
                     g.beginFill(on ? MARK_ON_RGB : HudKit.SLOT_EDGE_RGB);
-                    g.drawRect(Math.round(col.x), Math.round(y), Math.max(2, Math.round(col.width)), Math.max(2, Math.round(mh)));
+                    g.drawRect(m.x, m.y, m.width, m.height);
                     g.endFill();
                     if (!on) {
                         g.beginFill(HudKit.SLOT_FILL_RGB);
-                        g.drawRect(Math.round(col.x) + 1, Math.round(y) + 1, Math.max(1, Math.round(col.width) - 2), Math.max(1, Math.round(mh) - 2));
+                        g.drawRect(m.x + 1, m.y + 1, Math.max(1, m.width - 2), Math.max(1, m.height - 2));
                         g.endFill();
                     }
                 }
             }
+        }
+
+        // where ability i's mark for rank k + 1 is on the screen
+        private static function markAt(s:Number, pl:Rectangle, i:int, k:int):Rectangle {
+            var sp:Array = SPOTS["mcAbility" + i];
+            var col:Rectangle = HudKit.at(pl, s, sp[0] + PIP_COL[0], sp[1] + PIP_COL[1], PIP_COL[2], PIP_COL[3]);
+            var n:int = MAX_RANK[i], gap:Number = Math.max(1, Math.round(2 * s));
+            var mh:Number = (col.height - (n - 1) * gap) / n;
+            return new Rectangle(Math.round(col.x), Math.round(col.bottom - (k + 1) * mh - k * gap),
+                Math.max(2, Math.round(col.width)), Math.max(2, Math.round(mh)));
+        }
+
+        // Every frame: a pip the game lit or put out shows at once (the marks used to wait for a layout that was also a
+        // 15th frame, up to a second at the movie's 30 frames), and one new rank gets its flash and sound.
+        private function rankBeat():void {
+            var now:int = getTimer();
+            if (fxAt >= 0) {
+                stepRankFx(now);
+            }
+            var mask:int = 0, bit:int = 1, i:int;
+            for (i = 0; i < 4; i++) {
+                var lvl:Object = host["mcAbilityLvl" + i];
+                for (var k:int = 1; k <= 5; k++) {
+                    var pip:DisplayObject = lvl != null ? lvl["mcLevel" + k] as DisplayObject : null;
+                    if (pip != null && pip.visible) {
+                        mask |= bit;
+                    }
+                    bit <<= 1;
+                }
+            }
+            if (rankTop == null) {
+                ranksFrom = now;
+            }
+            var settling:Boolean = now - ranksFrom < RANK_SETTLE_MS || HudKit.spectating(parent);
+            var waiting:Boolean = rankLowAt[0] + rankLowAt[1] + rankLowAt[2] + rankLowAt[3] > 0;
+            if (mask == pipMask && rankTop != null && !settling && !waiting) {
+                return;
+            }
+            var changed:Boolean = mask != pipMask;
+            pipMask = mask;
+            var have:Array = ranks();
+            if (changed) {
+                drawMarks(lastS, lastPl);
+            }
+            if (rankTop == null || settling) {
+                rankTop = have;
+                rankLowAt = [0, 0, 0, 0];
+                return;
+            }
+            var up:int = -1, ups:int = 0;
+            for (i = 0; i < 4; i++) {
+                if (have[i] > rankTop[i]) {
+                    ups += have[i] - rankTop[i];
+                    up = i;
+                    rankTop[i] = have[i];
+                }
+                if (have[i] == rankTop[i]) {
+                    rankLowAt[i] = 0;
+                } else if (rankLowAt[i] == 0) {
+                    rankLowAt[i] = now;
+                } else if (now - rankLowAt[i] > RANK_BACK_MS) {
+                    rankTop[i] = have[i];
+                    rankLowAt[i] = 0;
+                }
+            }
+            if (ups == 1) { // several at once: the ranks of a rejoined match
+                rankUp(up, have[up] - 1, now);
+            }
+        }
+
+        private function rankUp(i:int, k:int, now:int):void {
+            var snd:String = HudKit.str(cfg, "rankSound", RANK_SOUND);
+            if (snd != "0" && snd != "") {
+                try {
+                    ExternalInterface.call("Global.PlaySound", "hud", snd);
+                } catch (err:Error) {
+                    HudKit.fail("bar.rankSound", err);
+                }
+            }
+            if (marks == null) {
+                return;
+            }
+            if (fx == null) {
+                fx = new Sprite();
+                HudKit.noHit(fx);
+                fx.addChild(new Shape());
+                fxBurst = newBurst();
+                if (fxBurst != null) {
+                    HudKit.noHit(fxBurst);
+                    fx.addChild(fxBurst);
+                }
+                marks.addChild(fx);
+            }
+            var m:Rectangle = markAt(lastS, lastPl, i, k);
+            fx.x = m.x + m.width * 0.5;
+            fx.y = m.y + m.height * 0.5;
+            var sh:Shape = fx.getChildAt(0) as Shape;
+            var g:flash.display.Graphics = sh.graphics;
+            g.clear();
+            var rings:Array = [[5, 0xFFD24A, 0.1], [3.8, 0xFFD24A, 0.13], [2.7, 0xFFD24A, 0.18], [1.6, 0xFFD24A, 0.26],
+                [0.5, 0xFFF9E0, 1]]; // a soft glow in steps, then the mark itself
+            for each (var ring:Array in rings) {
+                var o:Number = ring[0] * lastS;
+                g.beginFill(ring[1], ring[2]);
+                g.drawRect(-m.width * 0.5 - o, -m.height * 0.5 - o, m.width + 2 * o, m.height + 2 * o);
+                g.endFill();
+            }
+            if (fxBurst != null) {
+                var bs:Number = lastS * 0.8;
+                fxBurst.scaleX = fxBurst.scaleY = bs;
+                fxBurst.x = -RANK_BURST_AT[0] * bs;
+                fxBurst.y = -RANK_BURST_AT[1] * bs;
+                fxBurst.gotoAndPlay(RANK_BURST_FROM);
+            }
+            fxAt = now;
+            fx.visible = true;
+            stepRankFx(now);
+        }
+
+        // the flash starts large and white, shrinks onto the mark, then fades to its gold
+        private function stepRankFx(now:int):void {
+            var t:int = now - fxAt;
+            if (t >= RANK_FX_MS) {
+                endRankFx();
+                return;
+            }
+            var sh:DisplayObject = fx.getChildAt(0);
+            var a:Number = Math.min(1, t / RANK_FLASH_MS), z:Number = 1 + 0.8 * (1 - a) * (1 - a);
+            sh.scaleX = sh.scaleY = z;
+            sh.alpha = t < RANK_FLASH_MS ? 1 : 1 - (t - RANK_FLASH_MS) / (RANK_FX_MS - RANK_FLASH_MS);
+        }
+
+        private function endRankFx():void {
+            fxAt = -1;
+            if (fx != null) {
+                fx.visible = false;
+            }
+            if (fxBurst != null) {
+                fxBurst.stop();
+            }
+        }
+
+        // another of the burst the movie holds for its "+" signs; null: the flash alone
+        private function newBurst():MovieClip {
+            try {
+                var b:Object = host["mcLevelUp"]["mcBurst0"];
+                var c:Class = getDefinitionByName(getQualifiedClassName(b)) as Class;
+                return new c() as MovieClip;
+            } catch (err:Error) {
+                HudKit.fail("bar.burst", err);
+            }
+            return null;
         }
 
         public static const OUTLINE:Array = [new GlowFilter(0x000000, 1, 2, 2, 3, 1)];
