@@ -50,7 +50,6 @@ package {
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
     import flash.external.ExternalInterface;
-    import flash.net.SharedObject;
     import flash.utils.getDefinitionByName;
     import flash.utils.getQualifiedClassName;
     import flash.utils.getTimer;
@@ -254,7 +253,7 @@ package {
             spellBookRef = null;
             wardPic = null;
             wardKey = "";
-            vqState = vqTries = 0;
+            vqState = vqTries = vqAt = 0;
             levels = "";      // the next match may be another Shaper: ask for its guide again
             guideSpells = [];
             hasPin = false;
@@ -266,38 +265,48 @@ package {
             addEventListener(Event.ENTER_FRAME, onFrame);
         }
 
-        // Vanquish as a Hunter's first spell: Shaper select asked the player once and keeps the answer and the last role
-        // (ShaperSelectLoadout, SharedObject dg_ss_ask). The game's own calls do it: the plus of the first slot, then the
-        // pick by the id its list gives. Four looks a second, only until it is done or 40 s have passed; any spell the
-        // player picks first ends it. 0 not looked yet, 1 wanted, 2 picked (waiting for the slot), 3 done
-        private var vqState:int = 0;
+        // Vanquish as a Hunter's first spell, for a player who said yes to it in Shaper select or in Options. The server
+        // knows the answer and the role (hud.firstspell); an older server stays silent and nothing happens. The game's own
+        // calls do it: the plus of the first slot, then the pick by the id its list gives. Four looks a second, only until
+        // it is done or 40 s have passed; any spell the player picks first ends it.
+        private var vqState:int = 0; // 0 not asked yet, 1 waiting for the server, 2 wanted, 3 done
         private var vqSince:int = 0;
+        private var vqAsked:int = 0; // when the server was last asked
+        private var vqAt:int = 0;    // when it was wanted, or the last try
         private var vqTries:int = 0;
-        private static const VQ_ROLE_MS:Number = 1200000; // the role noted at the end of Shaper select: this match's
 
         private function startVanquish():void {
             try {
                 var now:int = getTimer();
                 if (vqState == 0) {
-                    vqSince = now;
-                    var so:SharedObject = SharedObject.getLocal("dg_ss_ask", "/");
-                    var age:Number = new Date().time - Number(so.data.at);
-                    vqState = so.data.vanquish == 1 && so.data.hunter == 1 && age >= 0 && age < VQ_ROLE_MS ? 1 : 3;
-                    HudKit.log("[dgselect] vanquish " + (vqState == 1 ? "wanted" : "not wanted"));
+                    vqState = 1;
+                    vqSince = vqAsked = now;
+                    HudKit.listen("firstspell", askFirstSpell, {"hud.firstspell": onFirstSpell});
                     return;
                 }
                 var b:Object = host["mcSpell0"];
                 var have:String = spellOf(b != null ? b["mcIcon"] : null);
+                var un:Object = host["mcSpellUnlock"];
                 if (have != "" || now - vqSince > 40000) {
-                    HudKit.log("[dgselect] vanquish end: slot has " + have + " after " + (now - vqSince) + " ms, tries " + vqTries);
+                    if (vqState == 2) {
+                        HudKit.log("[dgselect] vanquish end: slot has '" + have + "' after " + (now - vqSince) + " ms, tries " +
+                                   vqTries + ", plus " + (un != null && un["visible"]));
+                    }
                     vqState = 3;
                     return;
                 }
-                var un:Object = host["mcSpellUnlock"];
-                if (un == null || !un["visible"] || !un["mcSpell0"]["visible"] || now - vqSince < 1500 * (vqTries + 1) || vqTries > 3) {
+                if (vqState == 1) {
+                    if (now - vqAsked > 3000) { // the role isn't known yet, or the connection came late
+                        vqAsked = now;
+                        askFirstSpell();
+                    }
+                    return;
+                }
+                if (un == null || !un["visible"] || !un["mcSpell0"]["visible"] || now - vqAt < 1200 || vqTries > 4) {
                     return; // no spell point yet, or the last call is still on its way
                 }
                 vqTries++;
+                vqAt = now;
                 var id:Number = vanquishId();
                 HudKit.log("[dgselect] vanquish try " + vqTries + " id " + id);
                 if (id > 0) {
@@ -307,8 +316,22 @@ package {
                 }
             } catch (err:Error) {
                 vqState = 3;
-                HudKit.fail("bar.vanquish", err);
+                HudKit.log("[dgselect] vanquish error: " + err.message);
             }
+        }
+
+        private function askFirstSpell():void {
+            if (vqState == 1) {
+                HudKit.call("hud.firstspell", {});
+            }
+        }
+
+        private function onFirstSpell(d:Object):void {
+            if (vqState != 1 || d == null || d.wait) {
+                return;
+            }
+            vqState = d.spell == "vanquish" ? 2 : 3;
+            HudKit.log("[dgselect] vanquish " + (vqState == 2 ? "wanted" : "not wanted"));
         }
 
         private function vanquishId():Number {

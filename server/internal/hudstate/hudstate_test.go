@@ -162,3 +162,48 @@ func TestPrefsPortraits(t *testing.T) {
 		t.Fatal("a stored junk value wasn't read as top")
 	}
 }
+
+func TestFirstSpell(t *testing.T) {
+	h, ui := newHub(t)
+	p := fakePrefs{}
+	h.UsePrefs(p)
+	role := ""
+	h.UseRole(func(int64) string { return role })
+	ask := func() FirstSpell {
+		t.Helper()
+		if err := ui.h["hud.firstspell"](7, json.RawMessage(`{}`)); err != nil {
+			t.Fatal(err)
+		}
+		return ui.sent[len(ui.sent)-1].data.(FirstSpell)
+	}
+	pref := func() string {
+		ui.h["hud.prefs"](7, json.RawMessage(`{}`))
+		return ui.sent[len(ui.sent)-1].data.(map[string]string)["vanquish"]
+	}
+	if role = "Hunter"; pref() != "" || ask() != (FirstSpell{}) {
+		t.Fatal("picked without an answer")
+	}
+	if err := ui.h["hud.prefs.set"](7, json.RawMessage(`{"vanquish":"yes"}`)); err != nil || pref() != "yes" {
+		t.Fatalf("yes not kept: %v %v", err, p)
+	}
+	if ask() != (FirstSpell{Spell: "vanquish"}) {
+		t.Fatal("a Hunter who said yes gets nothing")
+	}
+	if role = ""; ask() != (FirstSpell{Wait: true}) {
+		t.Fatal("an unknown role must wait")
+	}
+	if role = "Gladiator"; ask() != (FirstSpell{}) {
+		t.Fatal("picked for a Gladiator")
+	}
+	if err := ui.h["hud.prefs.set"](7, json.RawMessage(`{"vanquish":"no"}`)); err != nil || pref() != "no" {
+		t.Fatal("no not kept")
+	}
+	if role = "Hunter"; ask() != (FirstSpell{}) {
+		t.Fatal("picked after a no")
+	}
+	for _, bad := range []string{`{"vanquish":"maybe"}`, `{"vanquish":""}`, `{"vanquish":"yes","map":100}`, `[]`} {
+		if ui.h["hud.prefs.set"](7, json.RawMessage(bad)) == nil {
+			t.Fatalf("%s accepted", bad)
+		}
+	}
+}

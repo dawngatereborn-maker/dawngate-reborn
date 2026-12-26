@@ -12,6 +12,13 @@ var OptionsTags = mustHex(optionsTagsHex)
 //go:embed options_tags.hex
 var optionsTagsHex string
 
+// VanquishOptionTags are the gameplay tab's "Start with Vanquish as Hunter" check box's four tags
+// (client_ui/options/VanquishOption.as, character and depth 2001).
+var VanquishOptionTags = mustHex(vanquishOptionTagsHex)
+
+//go:embed vanquishoption_tags.hex
+var vanquishOptionTagsHex string
+
 // OptionsGraphicsTags are the Options menu's Graphics tab's four tags (HudScaleOption + native card symbols
 // 84 -> HudCardBody, 87 -> HudCardHeader): adds the HUD Scale card below Mode.
 var OptionsGraphicsTags = mustHex(optionsGraphicsTagsHex)
@@ -60,4 +67,6 @@ var OptionsKeyBinding = Spec{What: "the Options menu's key binding search bar", 
 var Options = Spec{What: "the Options menu's drag scroll check box", Source: "game/Data/Options.snap",
 	Rel: "game/Data/zz_Options.snap", MoviePath: "UI/Scaleform/Options/Options_GameSettings.gfx",
 	Class: "DragGrabOption", CharID: 2000, Depth: 2000, Tags: OptionsTags,
+	// "Start with Vanquish as Hunter" (client_ui/options/VanquishOption.as)
+	More:        []Part{{Class: "VanquishOption", CharID: 2001, Depth: 2001, Tags: VanquishOptionTags}},
 	ExtraMovies: []Spec{OptionsGraphics, OptionsSound, OptionsKeyBinding}}

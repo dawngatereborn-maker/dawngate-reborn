@@ -18,7 +18,7 @@ sorts after every other one:
               background, so that their text stays readable over a full Home page
     select    ShaperSelectLoadout (client_ui/hudping), which UI/Scaleform/Battlegrounds/ShaperSelect.gfx already has: its new
               code takes the place of the old in the same tag. Its pictures (client_ui/hudping/select) go to
-              UI/Scaleform/Battlegrounds/dg/
+              UI/Scaleform/Battlegrounds/dg/. And VanquishOption into UI/Scaleform/Options/Options_GameSettings.gfx
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
 
 Nothing of the copy is changed: one file is added, and deleting it takes everything back. A class id, a depth or a class
@@ -46,7 +46,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "select": (), "camps": ()}
+        "select": (("options", ("VanquishOption",)),), "camps": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of

@@ -73,6 +73,7 @@ type Hub struct {
 	mu    sync.Mutex
 	last  map[int64]map[string]any // user -> event -> body
 	prefs Prefs
+	role  func(user int64) string
 }
 
 // Prefs keeps a player's HUD settings on the server (the account's settings): the HUD's own Settings rows live in
@@ -93,7 +94,12 @@ const (
 	PrefMap          = "map"
 	SettingMap       = "DGHudMapSize" // the account setting
 	mapMin, mapMax   = 70, 150
-	eventPrefs       = "hud.prefs"
+	// PrefVanquish is whether Vanquish is picked as the first spell when the player starts a match as a Hunter: "" (never
+	// answered: Shaper select asks once), "yes" or "no". hud.prefs.set {vanquish} stores it (Shaper select, Options).
+	PrefVanquish    = "vanquish"
+	SettingVanquish = "DGHunterVanquish" // the account setting
+	eventPrefs      = "hud.prefs"
+	eventFirstSpell = "hud.firstspell"
 )
 
 // UsePrefs gives the hub its settings store; without one hud.prefs answers the defaults and hud.prefs.set fails.
@@ -101,6 +107,40 @@ func (h *Hub) UsePrefs(p Prefs) {
 	h.mu.Lock()
 	h.prefs = p
 	h.mu.Unlock()
+}
+
+// UseRole gives the hub the role a player plays in their match ("Hunter", "" when it isn't known yet), which
+// hud.firstspell needs.
+func (h *Hub) UseRole(role func(user int64) string) {
+	h.mu.Lock()
+	h.role = role
+	h.mu.Unlock()
+}
+
+// FirstSpell is hud.firstspell's answer: the spell the ability bar picks at the match's start ("vanquish" or ""), or
+// Wait when the player wants it as a Hunter but the match host hasn't reported their role yet.
+type FirstSpell struct {
+	Spell string `json:"spell"`
+	Wait  bool   `json:"wait,omitempty"`
+}
+
+func (h *Hub) firstSpellOf(user int64) FirstSpell {
+	if h.prefsOf(user)[PrefVanquish] != "yes" {
+		return FirstSpell{}
+	}
+	h.mu.Lock()
+	role := h.role
+	h.mu.Unlock()
+	if role == nil {
+		return FirstSpell{}
+	}
+	switch role(user) {
+	case "Hunter":
+		return FirstSpell{Spell: PrefVanquish}
+	case "":
+		return FirstSpell{Wait: true}
+	}
+	return FirstSpell{}
 }
 
 func (h *Hub) prefsOf(user int64) map[string]string {
@@ -117,7 +157,13 @@ func (h *Hub) prefsOf(user int64) map[string]string {
 			size = strconv.Itoa(n)
 		}
 	}
-	return map[string]string{PrefPortraits: v, PrefMap: size}
+	first := ""
+	if p != nil {
+		if s := p.HudPref(user, SettingVanquish); s == "yes" || s == "no" {
+			first = s
+		}
+	}
+	return map[string]string{PrefPortraits: v, PrefMap: size, PrefVanquish: first}
 }
 
 func New() *Hub {
@@ -156,17 +202,31 @@ func (h *Hub) Attach(ui UI) {
 		var a struct {
 			Portraits *string `json:"portraits"`
 			Map       *int    `json:"map"`
+			Vanquish  *string `json:"vanquish"`
 		}
-		if json.Unmarshal(args, &a) != nil || (a.Portraits == nil) == (a.Map == nil) ||
+		if json.Unmarshal(args, &a) != nil {
+			return errBad
+		}
+		given := 0
+		for _, is := range []bool{a.Portraits != nil, a.Map != nil, a.Vanquish != nil} {
+			if is {
+				given++
+			}
+		}
+		if given != 1 ||
+			(a.Vanquish != nil && *a.Vanquish != "yes" && *a.Vanquish != "no") ||
 			(a.Portraits != nil && *a.Portraits != PortraitsTop && *a.Portraits != PortraitsSides) ||
 			(a.Map != nil && (*a.Map < mapMin || *a.Map > mapMax)) {
 			return errBad
 		}
 		key, value := SettingPortraits, ""
-		if a.Portraits != nil {
+		switch {
+		case a.Portraits != nil:
 			value = *a.Portraits
-		} else {
+		case a.Map != nil:
 			key, value = SettingMap, strconv.Itoa(*a.Map)
+		default:
+			key, value = SettingVanquish, *a.Vanquish
 		}
 		h.mu.Lock()
 		p := h.prefs
@@ -178,6 +238,10 @@ func (h *Hub) Attach(ui UI) {
 			return err
 		}
 		ui.Send(user, eventPrefs, h.prefsOf(user))
+		return nil
+	})
+	ui.Handle("hud.firstspell", func(user int64, args json.RawMessage) error {
+		ui.Send(user, eventFirstSpell, h.firstSpellOf(user))
 		return nil
 	})
 	ui.Handle("hud.allies.report", func(user int64, args json.RawMessage) error {

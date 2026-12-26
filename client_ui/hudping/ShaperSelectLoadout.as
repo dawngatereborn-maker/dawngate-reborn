@@ -209,7 +209,6 @@ package {
         private var pendingSwitchAfterSave:int = -1;
 
         // ---- The two questions (SelectPrompt): the pinned guide's loadout, and Vanquish for a Hunter ----
-        private static const ASK_SO_NAME:String = "dg_ss_ask";
         // a Shaper's shown name -> its class, as guides name it (the same list as ShopGuides.SHAPERS)
         private static const SHAPERS:Object = {amarynth: "TidalQueen", ashabel: "Dancer", basko: "Enforcer",
             cerulean: "Warden", desecrator: "Desecrator", dibs: "Dreamer", faris: "Golem", fenmore: "Alpha",
@@ -224,7 +223,10 @@ package {
         private var guideSince:int = 0;
         private var guideGot:Object = null;
         private var guideTries:int = 0;
-        private var vanquishKnown:Boolean = false;
+        private var vanquishKnown:Boolean = false; // asked in this select
+        private var vanquishPref:String = null;    // the server's: "" never answered, "yes", "no"; null: not known, don't ask
+        private var pagesFresh:Boolean = false;    // the pages are this select's, not an earlier one's
+        private static var savedHere:Object = {};  // page id -> true: saved since the client started
         private var askTicks:int = 0;
 
         // Active drag state driven by PerksLoadoutGrid
@@ -312,6 +314,7 @@ package {
                     maintainKeySinkFocus();
                 }
                 if (++askTicks % 6 == 0) {
+                    if (askTicks % 30 == 0) repairNativePages(false);
                     if (prompt != null) prompt.fit();
                     else if (!modalOpen) nextQuestion();
                 }
@@ -323,7 +326,7 @@ package {
         // =====================================================================
         // Six frames apart while nothing is open. The guide's comes first; nothing is asked when the server is silent.
         private function nextQuestion():void {
-            if (guideState == 0 && stateLoaded && catalogLoaded) {
+            if (guideState == 0 && pagesFresh && catalogLoaded) {
                 var cls:String = myShaperClass();
                 if (cls == "") {
                     if (guideSince == 0) guideSince = getTimer();
@@ -346,7 +349,7 @@ package {
                 askGuide();
                 return;
             }
-            if (guideState == 3 && !vanquishKnown && hunterPicked()) {
+            if (guideState == 3 && !vanquishKnown && vanquishPref == "" && hunterPicked()) {
                 askVanquish();
             }
         }
@@ -445,38 +448,15 @@ package {
 
         private function askVanquish():void {
             vanquishKnown = true;
-            var so:SharedObject = askStore();
-            if (so != null && so.data.vanquish != null) return;
             openPrompt("Start with Vanquish?", [
                 { t: "Hunters need it to clear jungle camps.", x: 147, y: 144, s: 24.5, c: 0xE6DFD4 },
                 { t: "We'll pick it as your first spell.", x: 147, y: 179, s: 24.5, c: 0xE6DFD4 },
                 { t: "You can change this in Options.", y: 234, s: 24.5, c: 0xE6DFD4 }
             ], SelectPrompt.ART + "vanquish.dds", "Yes", "No, I'll choose", 305, function(yes:Boolean):void {
-                var o:SharedObject = askStore();
-                if (o == null) return;
-                try {
-                    o.data.vanquish = yes ? 1 : 0;
-                    o.flush();
-                } catch (err:Error) {}
+                vanquishPref = yes ? "yes" : "no";
+                enqueueChannelCall("hud.prefs.set", { vanquish: vanquishPref }, "hud.prefs", null,
+                    function(err:String):void { say("vanquish not kept: " + err); });
             });
-        }
-
-        // for the ability bar (HudBar.startVanquish): was the role Hunter when this step ended
-        private function noteRole():void {
-            var o:SharedObject = askStore();
-            if (o == null || o.data.vanquish != 1) return;
-            try {
-                o.data.hunter = hunterPicked() ? 1 : 0;
-                o.data.at = new Date().time;
-                o.flush();
-            } catch (err:Error) {}
-        }
-
-        private function askStore():SharedObject {
-            try {
-                return SharedObject.getLocal(ASK_SO_NAME, "/");
-            } catch (err:Error) {}
-            return null;
         }
 
         private function openPrompt(title:String, lines:Array, icon:String, yes:String, no:String, btnY:Number,
@@ -486,7 +466,7 @@ package {
             closeNativeDropdown();
             prompt = new SelectPrompt(title, lines, icon, yes, no, btnY, function(a:Boolean):void {
                 closePrompt();
-                say("answer: " + (a ? yes : no));
+                say("answer: " + (a ? "yes" : "no"));
                 answer(a);
             }, playInteractEvent);
             try {
@@ -618,11 +598,33 @@ package {
             guideTries = 0;
             guideGot = null;
             vanquishKnown = false;
-            fetchServerState(false);
+            vanquishPref = null;
+            pagesFresh = false;
+            fetchServerState(true); // the pages may have changed since the last select
+            enqueueChannelCall("hud.prefs", {}, "hud.prefs", function(d:Object):void {
+                vanquishPref = (d != null && d.vanquish is String) ? String(d.vanquish) : null; // an older server has none
+            }, null);
+        }
+
+        // The game fills this step's pages from its own list, which it read at login: a page saved since then comes back
+        // in the next Shaper select as an empty "Page 2", though the server and the match have it. So such a page gets
+        // the server's name and description again.
+        private function repairNativePages(all:Boolean):void {
+            if (!pagesFresh || !catalogLoaded) return;
+            var pd:Object = getProp(perkRole, "PerkData");
+            if (pd == null) pd = getProp(perkRole, "mPerkData");
+            if (pd == null) return;
+            for (var i:int = 0; i < int(pd.length); i++) {
+                var p:Object = pd[i] != null ? pagesById[String(uint(pd[i]["id"]))] : null;
+                if (p == null || p.shapes == null || p.shapes.length == 0) continue;
+                var desc:String = pd[i]["desc"] != null ? trimEdges(String(pd[i]["desc"])) : "";
+                if (desc == "" || (all && savedHere[String(uint(p.id))])) {
+                    updateNativePerkRolePage(p, false);
+                }
+            }
         }
 
         private function onLeavePhase2():void {
-            noteRole();
             destroyPerksModal();
             closePrompt();
             if (inlineFocused && stage != null && stage.focus == inlineInputTf) {
@@ -3063,6 +3065,8 @@ package {
                         }
                         ownedMap = (data.owned != null) ? data.owned : {};
                         stateLoaded = true;
+                        pagesFresh = true;
+                        repairNativePages(true);
                         checkPendingAfterReady();
                     }
                 },
@@ -3103,6 +3107,7 @@ package {
                         var sp:Object = data.page;
                         var key:String = String(uint(sp.id));
                         pagesById[key] = sp;
+                        savedHere[key] = true;
                         for (var i:int = 0; i < pagesList.length; i++) {
                             if (uint(pagesList[i].id) == uint(sp.id)) {
                                 pagesList[i] = sp;
