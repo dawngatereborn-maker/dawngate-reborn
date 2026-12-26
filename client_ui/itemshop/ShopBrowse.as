@@ -223,8 +223,9 @@ package {
         private static const SIDE_X:Number = 766, SIDE_W:Number = 238, SIDE_BOTTOM:Number = 571;
         // colours (the shop's and the design's)
         private static const WHITE:uint = 0xFFFFFF, LABEL:uint = 0xF2F2F2, DIM:uint = 0xA79F93, MUTED:uint = 0x9C9A9C;
-        private static const ACCENT:uint = 0x83F5EA, TEAL:uint = 0x3FB8B0, PRICE:uint = 0xEFE4C4, RED:uint = 0xE0201A;
-        private static const LINE:uint = 0x3D382E, TREE_LINE:uint = 0x6B6250, OWN:uint = 0x8FF08F;
+        private static const ACCENT:uint = 0x83F5EA, TEAL:uint = 0x3FB8B0, PRICE:uint = 0xEFE4C4, RED:uint = 0xFF5A48;
+        private static const LINE:uint = 0x3D382E, TREE_LINE:uint = 0x6B6250, OWN:uint = 0x8FF08F, LIT:uint = 0xFFD37A;
+        private static const LIT_SOFT:Array = [0xA98A4C, 0x5E4E2E, 0x2E281C]; // fading out, without a filter
         private static const PRICE_GLOW:GlowFilter = new GlowFilter(0xFFC85A, 0.45, 4, 4, 1, 2);
         private static const SEL_GLOW:GlowFilter = new GlowFilter(ACCENT, 0.5, 10, 10, 1, 2);
         private static const DESAT:ColorMatrixFilter = new ColorMatrixFilter([
@@ -794,7 +795,7 @@ package {
                     head("Search results", 190);
                     drawSearch();
                 } else if (tree < 0) {
-                    head(view == "classic" ? "Pick an item to see its upgrades" : "Every item \u00B7 the game\u2019s shop order", 190);
+                    head(view == "classic" ? "Pick an item to see its upgrades" : "Every item", 190);
                     drawToggle();
                     if (view == "classic") {
                         drawClassic();
@@ -1251,21 +1252,95 @@ package {
 
         // Grid: every item in its tier's band, 12 icons a row
         private function drawGrid():void {
+            // every item with its name and price; a filter lights up what matches and darkens the rest
             var y:Number = 2;
             for (var t:int = 0; t < 3; t++) {
                 var l:Array = tiers[t];
                 y = band(t, l, y);
                 for (var i:int = 0; i < l.length; i++) {
-                    var tl:Sprite = mini(l[i]);
-                    tl.x = 6 + (i % 12) * 45;
-                    tl.y = y + Math.floor(i / 12) * 45;
-                    var it:Object = items[l[i]];
-                    tl.alpha = filtering() && !matches(it) ? 0.22 : 1;
-                    midBody.addChild(tl);
+                    var c:Sprite = cell(l[i], 134);
+                    c.x = 4 + (i % 4) * 136;
+                    c.y = y + Math.floor(i / 4) * 40;
+                    lightUp(c, l[i], 34);
+                    midBody.addChild(c);
                 }
-                y += Math.ceil(l.length / 12) * 45;
+                y += Math.ceil(l.length / 4) * 40 + 4;
             }
             midMax = Math.max(0, y - MID_H);
+        }
+
+        // an item with its picture, name and price
+        private function cell(k:String, w:Number):Sprite {
+            var it:Object = items[k];
+            var p:Object = price(k);
+            var own:Boolean = hNow[k] > 0;
+            var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
+            var g:Graphics = s.graphics;
+            g.beginFill(k == sel ? 0x203A39 : 0, k == sel ? 1 : 0.01);
+            g.drawRect(0, 0, w, 38);
+            g.endFill();
+            var bx:Shape = new Shape();
+            bx.graphics.beginFill(TIER_RGB[it.t]);
+            bx.graphics.drawRect(2, 2, 34, 34);
+            bx.graphics.endFill();
+            s.addChild(bx);
+            var ic:Sprite = icon(k, 32);
+            ic.x = 3;
+            ic.y = 3;
+            s.addChild(ic);
+            var size:Number = 13.5;
+            var nm:TextField;
+            do { // a long name in a narrow cell gets smaller letters before it is cut
+                nm = txt(size, WHITE);
+                nm.width = w - 38;
+                nm.text = nameOf(k);
+                size -= 0.5;
+            } while (nm.textWidth > w - 42 && size >= 10);
+            clipTo(nameOf(k), nm, w - 42);
+            nm.x = 39;
+            nm.y = 1;
+            s.addChild(nm);
+            if (p.p >= 0) {
+                var tag:Sprite = priceTag(String(p.p), p.ok || own, 13);
+                tag.x = 41;
+                tag.y = 19;
+                s.addChild(tag);
+            }
+            if (own) {
+                check(g, w - 14, 21, OWN);
+            }
+            if (k == sel) {
+                rim(g, 0, 0, w, 38, 1, ACCENT);
+            }
+            tagItem(s, k);
+            button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
+            return s;
+        }
+
+        // a stat filter in Grid and the trees: a warm light around what matches, the rest dark. Plain rims, no
+        // glow filter: one per item costs frames in the client.
+        private function lightUp(s:Sprite, k:String, w:Number):void {
+            var old:DisplayObject = s.getChildByName("lit");
+            if (old != null) {
+                s.removeChild(old);
+            }
+            if (!filtering()) {
+                return;
+            }
+            if (!matches(items[k])) {
+                s.alpha = 0.2;
+                return;
+            }
+            var l:Shape = new Shape();
+            l.name = "lit";
+            var row:Boolean = w == 34; // the picture of a grid row; else a tree's card
+            var x:Number = row ? 2 : 0, top:Number = x;
+            var h:Number = row ? 34 : 80;
+            for (var i:int = 3; i > 0; i--) {
+                rim(l.graphics, x - 1 - i, top - 1 - i, w + 2 + 2 * i, h + 2 + 2 * i, 1, LIT_SOFT[i - 1]);
+            }
+            rim(l.graphics, x - 1, top - 1, w + 2, h + 2, 2, LIT);
+            s.addChild(l);
         }
 
         // a tier's header: its name and count, then the cheapest to dearest price on the right
@@ -1281,20 +1356,6 @@ package {
             n.x = 6 + h.textWidth + 10;
             n.y = y - 1;
             midBody.addChild(n);
-            var lo:int = int.MAX_VALUE, hi:int = -1;
-            for each (var k:String in l) {
-                var p:int = price(k).p;
-                if (p >= 0) {
-                    lo = Math.min(lo, p);
-                    hi = Math.max(hi, p);
-                }
-            }
-            if (hi >= 0) {
-                var pr:Sprite = priceTag(lo == hi ? String(lo) : lo + " TO " + hi, true, 12.5);
-                pr.x = 546 - tagW;
-                pr.y = y + 1;
-                midBody.addChild(pr);
-            }
             var ln:Shape = new Shape();
             ln.graphics.beginFill(LINE);
             ln.graphics.drawRect(6, y + 19, 540, 1);
@@ -1430,6 +1491,7 @@ package {
             var base:Sprite = card(b, 76, "");
             base.x = 6;
             base.y = top + hgt / 2 - 40;
+            cardW = 76;
             dimTo(base, b, path);
             midBody.addChild(base);
             g.beginFill(TREE_LINE);
@@ -1461,6 +1523,7 @@ package {
             var ac:Sprite = card(a, 76, other.length > 0 ? "+" + other.join(", ") : "");
             ac.x = 102;
             ac.y = ry + 3;
+            cardW = 76;
             dimTo(ac, a, path);
             midBody.addChild(ac);
             g.beginFill(TREE_LINE);
@@ -1497,6 +1560,7 @@ package {
                     var lc:Sprite = card(legs[j], cw, "");
                     lc.x = 194 + 3 + j * lstep;
                     lc.y = ry + 3;
+                    cardW = cw;
                     dimTo(lc, legs[j], path);
                     if (off) {
                         lc.alpha = 0.25;
@@ -1528,11 +1592,11 @@ package {
             g.endFill();
         }
 
+        private var cardW:Number = 76;
+
         private function dimTo(s:Sprite, k:String, path:Object):void {
             if (filtering()) {
-                if (!matches(items[k])) {
-                    s.alpha = 0.25;
-                }
+                lightUp(s, k, cardW);
             } else if (path != null && !path[k]) {
                 s.alpha = 0.25;
             }
@@ -1691,7 +1755,7 @@ package {
             var own:Boolean = hNow[k] > 0;
             var pt:Object = lastParts;
             if (pt.ic != null) {
-                DisplayObject(pt.ic).alpha = !p.ok && !own ? 0.45 : 1; // dimmed: cheaper than a colour filter
+                DisplayObject(pt.ic).alpha = 1; // the price says what the vim is not there for, not a dark picture
             }
             var g:Graphics = Shape(pt.st).graphics;
             g.clear();
@@ -1772,7 +1836,7 @@ package {
             var own:Boolean = hNow[k] > 0;
             var cant:Boolean = !p.ok && !own;
             var pt:Object = lastParts;
-            TextField(pt.nm).textColor = cant ? MUTED : WHITE;
+            TextField(pt.nm).textColor = WHITE;
             var prs:Sprite = Sprite(pt.pr);
             clear(prs);
             if (p.p >= 0) {
