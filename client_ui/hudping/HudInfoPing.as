@@ -157,6 +157,8 @@ package {
         private var buffHitProxy:Sprite = null;
         private var proxyAreas:Array = [];  // its click areas (Shape), kept and moved
         private var proxyUsed:int = 0;
+        private var barArea:Rectangle = null; // while the bar's buttons are gone through: the box around them so far
+        private var inBar:Boolean = false;
         private var modKeysHeld:Boolean = false;
         private var lastProxySync:int = -10000;
         private var hud2Root:DisplayObjectContainer = null;
@@ -618,6 +620,13 @@ package {
         private function addProxyArea(r:Rectangle, pad:Number):int {
             if (r == null || !(r.width > 2) || !(r.height > 2) || stageRef == null) return 0;
             if (r.width > stageRef.stageHeight * 0.6 || r.height > stageRef.stageHeight * 0.15) return 0;
+            if (inBar) {
+                barArea = barArea == null ? r.clone() : barArea.union(r);
+            }
+            return placeProxyArea(r, pad);
+        }
+
+        private function placeProxyArea(r:Rectangle, pad:Number):int {
             var tl:Point = hudRoot.globalToLocal(new Point(r.x - pad, r.y - pad));
             var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + pad, r.y + r.height + pad));
             var area:Shape;
@@ -638,6 +647,38 @@ package {
             area.scaleY = (br.y - tl.y) / 100;
             area.visible = true;
             return 1;
+        }
+
+        /**
+         * The bare parts of the HUD bar between and below its buttons (the rank marks beside Q W E R, the frame): the box
+         * around the bar's own buttons, down to the screen's bottom edge. A click there sends nothing and pings nothing.
+         */
+        private function addBarArea():int {
+            var b:Rectangle = barArea;
+            barArea = null;
+            inBar = false;
+            if (b == null) return 0;
+            var sh:Number = stageRef.stageHeight;
+            if (sh - b.bottom > 0 && sh - b.bottom < sh * 0.03) {
+                b.bottom = sh;
+            }
+            if (b.width > sh * 1.2 || b.height > sh * 0.18 || b.y < sh * 0.75) return 0;
+            return placeProxyArea(b, 2);
+        }
+
+        /** The "48ms 144fps" text HudScore draws in the top right strip, which takes no clicks itself. */
+        private function addNetTextArea():int {
+            var rs:DisplayObjectContainer = getProp(scorePanel, "mcRightSide") as DisplayObjectContainer;
+            if (rs == null || !isOnScreen(rs)) return 0;
+            for (var i:int = 0; i < rs.numChildren; i++) {
+                var t:TextField = rs.getChildAt(i) as TextField;
+                if (t != null && t.visible && t.text != null && t.text.indexOf("ms") >= 0) {
+                    var a:Point = rs.localToGlobal(new Point(t.x, t.y));
+                    var c:Point = rs.localToGlobal(new Point(t.x + t.width, t.y + t.height));
+                    return addProxyArea(new Rectangle(a.x, a.y, c.x - a.x, c.y - a.y), 0);
+                }
+            }
+            return 0;
         }
 
         private function drawBuffProxyPanel(panel:DisplayObjectContainer):int {
@@ -704,6 +745,8 @@ package {
                 hudRoot.setChildIndex(buffHitProxy, hudRoot.numChildren - 1);
             }
             proxyUsed = 0;
+            barArea = null;
+            inBar = false;
             var drew:int = 0;
             if (isOnScreen(buffsPanel)) {
                 drew += drawBuffProxyPanel(buffsPanel);
@@ -711,6 +754,7 @@ package {
             if (isOnScreen(targetBuffsPanel)) {
                 drew += drawBuffProxyPanel(targetBuffsPanel);
             }
+            inBar = true;
             if (isOnScreen(abilityPanel)) {
                 var i:int;
                 drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcPassive"), 2, true);
@@ -742,6 +786,7 @@ package {
                 drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcRole"), 3, false);
                 drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcPerk"), 3, false);
                 drew += drawProxyObj(getProp(shaperPanel, "mcXpEmpty"), 3, false);
+                inBar = false; // the shop button and the stats can stand outside the bar
                 drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcShopBtn"), 2, false);
                 var hudBus:Object = stageRef != null ? stageRef.getChildByName("__dgHudBus") : null;
                 var cells:Array = (hudBus != null && hudBus.hasOwnProperty("statCells")) ? (hudBus["statCells"] as Array) : null;
@@ -761,6 +806,9 @@ package {
                     }
                 }
             }
+            inBar = false;
+            drew += addBarArea();
+            drew += addNetTextArea();
             if (isOnScreen(minimapPanel)) {
                 drew += drawProxyObj(unwrapHudBtn(minimapPanel, "mcReturnToBase"), 4, false);
             }
