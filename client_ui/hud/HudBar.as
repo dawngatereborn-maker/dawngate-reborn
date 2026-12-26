@@ -255,6 +255,8 @@ package {
             wardKey = "";
             levels = "";      // the next match may be another Shaper: ask for its guide again
             guideSpells = [];
+            hasPin = false;
+            unpinned = false;
             pinnedFor = "";
             suggest = false;
             nextIdx = -1;
@@ -2476,8 +2478,9 @@ package {
             }
             HudKit.listen("bar", function ():void {
                 pinnedFor = "";
+                pinAsks = 0; // what the lost connection still owed never comes
                 askPinned();
-            }, {"guides.pinned": onPinned});
+            }, {"guides.pinned": onPinned, "guides.match": onMatch});
         }
 
         // The pinned guide is per Shaper. The 1.1.8 match host does not tell the server which Shaper we play, so we
@@ -2485,6 +2488,9 @@ package {
         // from the ShaperPanel on the shared stage. Asked again while the name is unknown; a pin in the shop is
         // pushed to us by the server (guides.pin answers with guides.pinned), no new match needed.
         private var pinnedFor:String = "";
+        private var pinAsks:int = 0;           // guides.pinned answers still to come; one more than that is a push
+        private var hasPin:Boolean = false;
+        private var unpinned:Boolean = false;  // the player took the pin off in this match
         private var panelRef:Object = null;
 
         private function askPinned():void {
@@ -2496,6 +2502,7 @@ package {
                 return;
             }
             pinnedFor = c;
+            pinAsks++;
             HudKit.call("guides.pinned", {shaper: c});
         }
 
@@ -2699,6 +2706,26 @@ package {
             hoverIdx = -1;
         }
 
+        // guides.match {shaper, pinned, guides}, the shop's list. With none pinned its first guide stands in (the shop's
+        // next buy follows it too, ShopGuides.publishNext), until the player unpins one: its spells are marked then
+        private function onMatch(d:Object):void {
+            if (hasPin || unpinned || d == null || !(d.guides is Array)) {
+                return;
+            }
+            var gs:Array = d.guides as Array;
+            guideSpells = spellsOf(gs.length > 0 ? gs[0] : null); // a pinned one comes first
+        }
+
+        private static function spellsOf(g:Object):Array {
+            var out:Array = [];
+            var sp:Array = g != null ? g.spells as Array : null;
+            for (var i:int = 0; sp != null && i < sp.length && i < 6; i++) {
+                var n:String = clip(sp[i], 40).toLowerCase(); // "Vanquish" or "Spell_Vanquish"
+                out.push(n.indexOf("spell_") == 0 ? n.substr(6) : n);
+            }
+            return out;
+        }
+
         // guides.pinned {shaper, guide|null, levels}: what comes over the channel is checked before use and only
         // ever shown in our own text fields
         private function onPinned(d:Object):void {
@@ -2707,14 +2734,17 @@ package {
             gTitle = "";
             gBy = "";
             suggest = false;
-            guideSpells = [];
+            var asked:Boolean = pinAsks > 0;
+            pinAsks = Math.max(0, pinAsks - 1);
             if (d == null) {
+                guideSpells = [];
                 return;
             }
-            var sp:Array = d.guide != null ? d.guide.spells as Array : null;
-            for (var si:int = 0; sp != null && si < sp.length && si < 6; si++) {
-                var sn:String = clip(sp[si], 40).toLowerCase(); // "Vanquish" or "Spell_Vanquish"
-                guideSpells.push(sn.indexOf("spell_") == 0 ? sn.substr(6) : sn);
+            hasPin = d.guide != null;
+            unpinned = !hasPin && (unpinned || !asked); // a push without a guide: the shop's Unpin
+            guideSpells = spellsOf(d.guide);
+            if (!hasPin && !unpinned) {
+                HudKit.call("guides.match", {shaper: pinnedFor}); // the list's first guide stands in: onMatch
             }
             if (d.guide == null) {
                 // nothing pinned: the server sends the Shaper's top public guide order (Decade: every level up
