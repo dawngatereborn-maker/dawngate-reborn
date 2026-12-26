@@ -220,6 +220,9 @@ bool SehQueue(unsigned index, void* player, const gms::ActionCommand& c, int* ra
       Field<std::uint32_t>(cmd, scmd::kKeepAttacking) = c.keepAttacking;
       Field<int>(cmd, scmd::kRank) = *rank = GetAbilityRank(player, c.slot);  // as the auto-attack does [assumed]
       Field<std::uint8_t>(cmd, scmd::kWaitUntilFree) = 0;  // [unclear; the server decides the walk-up itself]
+    } else if (c.type == gms::kCmdDance) {
+      // the emote ability: without it the queue looks for ability 0 and refuses the dance
+      ServerCommandSetGuid(cmd, static_cast<int>(c.guid));
     }
     QueueCommand(index, cmd, 1);
     return true;
@@ -1396,6 +1399,7 @@ bool OnClientMessage(void* sim, unsigned index, std::uint8_t wire, const std::ui
     if (c.type < 12) ++g_st.byType[c.type];
     matchrec::OnAction(index, source, c);  // MATCHREC: every command as received
     const std::string what = gms::DescribeActionCommand(c);
+    c = gms::AsDance(c);  // the chat's /dance and the Dance key come as voice line 13
     if (!g_installed || !havePlayer) {
       ++g_st.notConverted;
       Log("commands: %s player %u: %s; not converted (%s)", source, index, what.c_str(),
@@ -1465,11 +1469,9 @@ bool OnClientMessage(void* sim, unsigned index, std::uint8_t wire, const std::ui
         gms::ActionCommand e = c;
         e.slot = -1;
         e.guid = SehEmoteAbility(pi.player);
+        if (!e.guid) e.guid = gms::kGuidDance;  // PC_Planeswalker names none, but has the "highemote" state it plays
         int rank = 0;
-        if (!e.guid) {
-          ++g_st.notConverted;
-          Log("commands: %s player %u: %s; the shaper has no emoteAbility", source, index, what.c_str());
-        } else if (SehQueue(index, pi.player, e, &rank)) {
+        if (SehQueue(index, pi.player, e, &rank)) {
           ++g_st.queued;
           ++g_st.dances;
           NoteIntake(index, gms::timing::kCmdKindAbility, e.seq);

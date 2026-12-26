@@ -11,8 +11,10 @@
      didn't build gms\).
   2. Start-Server.exe and Start-Client.exe: go build of server\cmd\start-server and server\cmd\start-client from this
      checkout (windows/amd64, -trimpath, GOTOOLCHAIN=local, CGO off), with the release's name as their version
-     (-X dawngate/server/internal/version.release=<Name>): a player's Start-Client logs in only on servers of the same
-     version, so two releases with different names never play together. Their icon is linked from each command's
+     (-X dawngate/server/internal/version.release=<Name>). Start-Client.exe is linked with -H=windowsgui: it opens the
+     launcher's own window, and as a console program Windows would keep an empty black window open behind the game. The
+     script checks both programs' subsystem. The version matters at login: a player's Start-Client logs in only on
+     servers of the same version, so two releases with different names never play together. Their icon is linked from each command's
      rsrc_windows_amd64.syso (made from server\cmd\assets\dawngate.ico); the script checks that both programs hold
      every image of that .ico. The Linux server start-server is the same
      build of server\cmd\start-server for linux/amd64 with the same version (not <Name>-linux: Start-Client.exe
@@ -122,12 +124,16 @@ try {
     $peversion = Join-Path $Out "peversion-$PID.exe"
     & $go build -C (Join-Path $Repo 'server') -o $peversion ./tools/peversion
     if ($LASTEXITCODE -ne 0) { Fail 'go build ./tools/peversion failed' }
-    foreach ($p in @(@('Start-Server.exe', './cmd/start-server', 'OpenDawngateServer: the server'),
-            @('Start-Client.exe', './cmd/start-client', "OpenDawngateServer: the game's launcher"))) {
+    # the last two: extra linker flags, and the PE subsystem the program must have (2 = windowed, 3 = console)
+    foreach ($p in @(@('Start-Server.exe', './cmd/start-server', 'OpenDawngateServer: the server', '', 3),
+            @('Start-Client.exe', './cmd/start-client', "OpenDawngateServer: the game's launcher", ' -H=windowsgui', 2))) {
         Write-Host "building $($p[0]) ..." -ForegroundColor Cyan
-        & $go build -C (Join-Path $Repo 'server') -trimpath -ldflags "-s -w -X dawngate/server/internal/version.release=$Name" -o (Join-Path $dir $p[0]) $p[1]
+        & $go build -C (Join-Path $Repo 'server') -trimpath -ldflags "-s -w -X dawngate/server/internal/version.release=$Name$($p[3])" -o (Join-Path $dir $p[0]) $p[1]
         if ($LASTEXITCODE -ne 0) { Fail "go build $($p[1]) failed" }
         Set-PeVersion (Join-Path $dir $p[0]) $p[2]
+        $pe = [IO.File]::ReadAllBytes((Join-Path $dir $p[0]))
+        $subsystem = [BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 60) + 92)
+        if ($subsystem -ne $p[4]) { Fail "$($p[0]) has PE subsystem $subsystem, not $($p[4]) (2 = windowed, 3 = console)" }
         $said = "$(& (Join-Path $dir $p[0]) --version)".Trim()
         if ($said -ne $Name) { Fail "$($p[0]) --version says '$said', not its version $Name (the linker's -X)" }
         # the program's icon: the linker links the command's rsrc_windows_amd64.syso (made from this .ico by

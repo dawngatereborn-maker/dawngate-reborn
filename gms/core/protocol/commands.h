@@ -45,6 +45,7 @@ int ActionCommandDataSize(uint8_t type);
 const char* ActionCommandName(uint8_t type);
 
 constexpr uint32_t kGuidReturnToBase = 0x96B845C6;  // SPID("ability_returntobase") (GameplayControls_ReturnToBase)
+constexpr uint32_t kGuidDance = 0x41AE3D59;         // SPID("ability_dance"), most shapers' PlayerClass.emoteAbility
 
 // One ActionCommandMsgs body, decoded. Only the members of its type are meaningful.
 struct ActionCommand {
@@ -123,8 +124,8 @@ bool ItemTransactionTookEffect(uint8_t type, const InventoryState& before, const
 // ClientFeedbackEvent (A5) with one of 13 PlayerComm ClientFeedbackDefs, whose sound is
 // "Play_~objectnounname~_VO_<line>_~uintdata~" (the speaker's PlayerClass.clientFeedbackTokenName, e.g. PC_Alpha, and
 // the variant as %02u: every shaper's VO bank has 01-03). The line ids are the quick-chat keys' and the chat commands'
-// (GameplayControls 0x0069CA26.., ChatCommands_Execute): 0-5 and 13 are callouts, 8-12 social lines; 6 and 7 are sent
-// by nothing. The ids follow the order of the defs' static references in GameSimulator.cpp's data (0x019E207C + 0xC k).
+// (GameplayControls 0x0069CA26.., MaxisChat.SendEmote 0x00494660): 0-6 are callouts (6, /mia, only from the chat),
+// 8-12 social lines, 13 the dance; 7 is sent by nothing. The ids are the client's emote enum (0x0142CB70).
 struct VoiceLine {
   uint32_t id;
   const char* name;         // "charge"
@@ -132,9 +133,15 @@ struct VoiceLine {
   bool team;                // [assumed] callouts to the speaker's team, social lines to everyone
 };
 const VoiceLine* FindVoiceLine(uint32_t id);  // null for an unknown id
+constexpr uint32_t kVoiceLineDance = 13;      // /dance, /d and the Dance key: the client never sends type 5 for them
 constexpr const char* kFeedbackDance = "PlayerCommDance.ClientFeedbackDef";  // type 5: the "highemote" VO
+// Line 6 (/mia) plays the missing ping's line: every shaper has a recording of it, PlayerCommMissing's only PC_Weaver
+constexpr const char* kFeedbackMissing = "Ping_Missing.ClientFeedbackDef";
 constexpr const char* kFeedbackTaunt = "PlayerCommTaunt.ClientFeedbackDef";  // type 6: the "taunt" VO
 constexpr uint32_t kVoiceLineVariants = 3;
+// The dance's voice line (type 10, line 13) as the dance command (type 5) with the same sequence and caster; any other
+// command unchanged.
+ActionCommand AsDance(const ActionCommand& c);
 
 // MiniMapPing (C2), 21 bytes: u32 pinger (server id), u32 target (0 = none), f32 pos[3], u8 ping type.
 Bytes BuildMiniMapPing(uint32_t pinger, uint32_t target, const Vec3& pos, uint8_t pingType);

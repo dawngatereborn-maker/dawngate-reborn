@@ -24,8 +24,8 @@
 //     answer (the binary's answer function is the emptied 0x009A3F00): a success to the player's team, whose clients
 //     repeat it on their copy of the player, a refusal to the player alone. It goes out before the tick's replication
 //     (an "early" answer), so a client repeats the purchase before the AA delta brings the same inventory and gold;
-//   - D7b: dance (type 5) -> the shaper's PlayerClass.emoteAbility as an ability command by GUID, plus the PlayerCommDance
-//     voice; taunt (6) -> the PlayerCommTaunt voice; voice line (10) -> its PlayerComm voice: a ClientFeedbackEvent
+//   - D7b: dance (type 5, or voice line 13 as the client really sends it) -> the shaper's PlayerClass.emoteAbility as an
+//     ability command by GUID, plus the PlayerCommDance voice; taunt (6) -> the PlayerCommTaunt voice; voice line (10) -> its PlayerComm voice: a ClientFeedbackEvent
 //     through GameSimulator_SendClientFeedbackEvent (0x008F71D0) to the team (callouts) or everyone. Interact (4) is
 //     unreachable in build 854's data (no noun has a cInteractableDef) and only logged.
 // Everything runs on the engine thread with the server simulator bound; every engine call is under SEH.

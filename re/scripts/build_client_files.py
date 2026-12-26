@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Makes the two client files that hold copies of the client's own movies, from the movies a client really shows.
 
-    python -I re/scripts/build_client_files.py "<client>/game/Data" "<folder to write into>" [--without hud,shop,guides,profile,social,camps]
+    python -I re/scripts/build_client_files.py "<client>/game/Data" "<folder to write into>" [--without hud,shop,guides,profile,social,camps,pings]
+                                             [--ping-cuts "<folder of wavs>"]
 
-zz_zzzProfile.snap       Profile, Guides, Shop, HUD, the friends/chat/mail windows and the camps' minimap dots
+zz_zzzProfile.snap       Profile, Guides, Shop, HUD, the friends/chat/mail windows, the camps' minimap dots
+                         and voice lines for silent pings (with --ping-cuts also lines of our own, see ping_voices.py)
 zz_zzzLoginShapers.snap  the login screen
 BUILT-FROM.txt           the SHA-256 of zz_zzChatLevel.snap they were made from
 
@@ -18,11 +20,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 LIVE = "zz_zzChatLevel.snap"
-SETS = ["profile", "guides", "shop", "hud", "social", "camps"]
+SETS = ["profile", "guides", "shop", "hud", "social", "camps", "pings"]
 
 
 def main(argv):
-    without = []
+    without, cuts = [], []
+    if len(argv) > 3 and argv[-2] == "--ping-cuts":
+        cuts = ["--ping-cuts", os.path.abspath(argv[-1])]
+        argv = argv[:-2]
     if len(argv) == 4 and argv[2] == "--without":
         without = argv[3].split(",")
         argv = argv[:2]
@@ -34,7 +39,7 @@ def main(argv):
     if not os.path.isfile(live):
         sys.exit(f"STOPPED: no {LIVE} in {data}")
     for step in ([os.path.join(HERE, "add_live_classes.py"), data] + [s for s in SETS if s not in without] +
-                 ["--out", os.path.join(os.path.abspath(out), "zz_zzzProfile.snap")],
+                 ["--out", os.path.join(os.path.abspath(out), "zz_zzzProfile.snap")] + cuts,
                  [os.path.join(REPO, "client_ui", "login", "add_login_shapers.py"), data, "--out", out, "--movie-only"]):
         if subprocess.run([sys.executable, "-I"] + step).returncode:
             sys.exit("STOPPED: the client files were not made")

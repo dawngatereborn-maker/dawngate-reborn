@@ -213,7 +213,7 @@ GMS_TEST(CheckMalformedActionCommands) {
   p.target = 0xFFFFFFFF;
   CHECK(V(gms::BuildActionCommand(p)) == Verdict::kInvalid);
   gms::ActionCommand v = Cmd(gms::kCmdVoiceLine);
-  for (uint32_t line : {6u, 7u, 14u, 0xFFFFFFFFu}) {
+  for (uint32_t line : {7u, 14u, 0xFFFFFFFFu}) {
     v.value = line;
     CHECK(V(gms::BuildActionCommand(v)) == Verdict::kInvalid);
   }

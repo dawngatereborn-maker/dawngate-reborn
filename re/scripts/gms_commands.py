@@ -66,8 +66,8 @@ TYPE_NAME = {1: "move", 2: "stop moving", 3: "ability", 4: "interact", 5: "dance
 SLOT_NAME = {0: "basic", 1: "ward", 2: "passive", 3: "Q", 4: "W", 5: "E", 6: "R"}
 GUID_RETURN_TO_BASE = 0x96B845C6  # SPID("ability_returntobase"), sent by GameplayControls_ReturnToBase 0x00696E20
 # Voice lines (type 10), from the chat commands (locale table 0x8C5E4928) and the key bindings.
-VOICE_LINE = {0: "charge", 1: "care", 2: "no", 3: "sorry", 4: "ty", 5: "yes", 8: "comp", 9: "laugh",
-              10: "taunt", 11: "joke", 12: "flirt", 13: "missing"}  # 10 and 13 only from the quick-chat keys (D7b)
+VOICE_LINE = {0: "charge", 1: "care", 2: "no", 3: "sorry", 4: "ty", 5: "yes", 6: "missing", 8: "comp", 9: "laugh",
+              10: "taunt", 11: "joke", 12: "flirt", 13: "dance"}  # the client's emote enum (0x0142CB70)
 # D7b: 3 is "use an item" (LabsPlayer_UseItem 0x00914160), not "undo" as D7-static had it.
 ITEM_TRANSACTION = {1: "purchase", 2: "sell", 3: "use", 4: "consume", 5: "swap"}
 RESPONSE_KIND = {1: "ability started", 2: "failed", 4: "ability ended"}

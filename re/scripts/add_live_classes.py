@@ -17,6 +17,7 @@ sorts after every other one:
     social    no class: the friends, chat room and mail windows of UI/Scaleform/Global/Chat.gfx get a nearly solid
               background, so that their text stays readable over a full Home page
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
+    pings     no class: voice lines for the danger and on my way pings of the Shapers without one (ping_voices.py)
 
 Nothing of the copy is changed: one file is added, and deleting it takes everything back. A class id, a depth or a class
 that a movie already has stops the script before it writes. Build it again after each change to one of those movies: it
@@ -36,6 +37,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import camp_dots  # noqa: E402
 import patch_login_movie as plm  # noqa: E402
+import ping_voices  # noqa: E402
 import snap  # noqa: E402
 
 NAME = "zz_zzzProfile.snap"
@@ -43,7 +45,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "camps": ()}
+        "camps": (), "pings": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -120,7 +122,7 @@ def solid_windows(raw):
     return raw[:8] + plm.zlib_stored(body)
 
 
-def build(data_dir, sets, skip=NAME):
+def build(data_dir, sets, skip=NAME, ping_cuts=None):
     """The archive's bytes, and a line per movie."""
     classes = {}
     for k in sets:
@@ -168,6 +170,11 @@ def build(data_dir, sets, skip=NAME):
             raise plm.MovieError(f"{late[0]} sorts after ours and holds camp assets of its own: leave camps out")
         files.extend(camp_dots.build({p: raw for p, (_, raw) in found.items()}))
         notes.append("minimap: the buff camps' dots in their buff's color")
+    if "pings" in sets:
+        cuts = ping_voices.read_cuts(ping_cuts) if ping_cuts else {}
+        files.append((ping_voices.PATH, ping_voices.build(cuts)))
+        notes.append(f"{ping_voices.PATH}: {len(ping_voices.VOICES)} pings get a voice line, "
+                     f"{sum(map(len, cuts.values()))} lines of our own on top (--ping-cuts)")
     return plm.pack_bytes(files), notes
 
 
@@ -177,6 +184,7 @@ def main(argv):
     ap.add_argument("sets", nargs="*", help="what to add: " + ", ".join(SETS))
     ap.add_argument("--list", action="store_true", help="only say which archive shows each movie, and its classes of ours")
     ap.add_argument("--out", default=NAME, help=f"the file to write (default {NAME}, in the data folder)")
+    ap.add_argument("--ping-cuts", metavar="FOLDER", help="wavs of our own for the set pings (see ping_voices.py)")
     a = ap.parse_args(argv)
     if any(s not in SETS for s in a.sets) or not (a.list or a.sets):
         ap.error("name one or more of " + ", ".join(SETS) + ", or --list")
@@ -191,7 +199,7 @@ def main(argv):
                     line += ", ids from 2000 on: " + (", ".join(map(str, sorted(i for i in ids if 2000 <= i < 2100))) or "none")
                 print(line)
             return 0
-        data, notes = build(a.data, a.sets, os.path.basename(out))
+        data, notes = build(a.data, a.sets, os.path.basename(out), a.ping_cuts)
         later = [n for n in os.listdir(a.data) if n.lower().endswith(".snap") and n.lower() > os.path.basename(out).lower()]
         if later:
             print("note: these archives still sort after it:", ", ".join(sorted(later)))

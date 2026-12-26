@@ -85,6 +85,9 @@ package {
         private var shaper:int = -1;
         private var tidied:Boolean = false; // the Attributes tab's recommended items are off
         private var lookBridge:Object = null; // the game's bridge whose list of looks we complete
+        private var lookView:Object = null;   // the details view the three below belong to
+        private var lookCard:Object = null;   // the card it opened with, a Shaper's or a skin's
+        private var look:uint = 0;            // the look chosen in it: the card it opened with, then the player's picks
 
         public function CollectionGuides() {
             self = this;
@@ -200,6 +203,9 @@ package {
             if (d != detail) {
                 dropTab();
                 detail = d;
+            }
+            if (d == null) {
+                lookView = null; // closed: the next one opens on its own card
             }
             if (detail == null || tabFailed) {
                 return;
@@ -332,15 +338,23 @@ package {
 
         // A Shaper's card opens on the Shaper's own look (Decade, 2026-12-22). The game's list of looks holds the skins
         // alone and starts on one of them. The Shaper itself goes in front of them, chosen: the tab then draws it as it
-        // draws every skin, and the game shows its model, name and state by its id. A skin's own card carries the skin's
-        // name and stays as it is.
+        // draws every skin, and the game shows its model, name and state by its id. A skin's own card opens on that
+        // skin: where the game's list lacks it, the game would show the Shaper's look, so the skin is added at the end.
+        // The tab asks for this list again after every pick, so the answer must name the look picked last: with the
+        // Shaper's own look named each time, every skin went back to it at once (reported 2026-12-25). The game's own
+        // skinIdx can't be used alone, it is 0 for the Shaper's look when the list lacks it, and for the first skin too.
         private function ownLook(bridge:Object):void {
             try {
                 var game:Function = bridge.GetShaperOverviewData;
-                if (game == null || bridge === lookBridge) {
+                var pick:Function = bridge.OnShaperDetailsSkinSelected;
+                if (game == null || pick == null || bridge === lookBridge) {
                     return;
                 }
                 lookBridge = bridge;
+                bridge.OnShaperDetailsSkinSelected = function (id:uint, force:Boolean = false):Object {
+                    look = id;
+                    return pick.call(bridge, id, force); // the game checks the types: uint, Boolean
+                };
                 bridge.GetShaperOverviewData = function ():Object {
                     var d:Object = game.call(bridge);
                     try {
@@ -356,25 +370,40 @@ package {
         }
 
         private function addOwnLook(d:Object):void {
-            var card:Object = screen.mCurrentDetailsView.viewData;
+            var view:Object = screen.mCurrentDetailsView;
+            var card:Object = view.viewData;
             var list:Array = d != null ? d.skinList as Array : null;
-            if (list == null || card == null || !isShaper(String(card.title))) {
+            if (list == null || card == null) {
                 return;
             }
-            for each (var s:Object in list) {
-                if (uint(s.id) == uint(card.id)) {
+            if (view !== lookView) {
+                lookView = view;
+                lookCard = null;
+                look = uint(card.id);
+            }
+            if (lookCard == null || lookCard.id == uint(card.id)) { // the game can put another look's card in the view later
+                lookCard = {id: uint(card.id), index: uint(0), icon: String(card.image), label: String(card.title),
+                    isLocked: Boolean(card.isLocked), isSale: Boolean(card.isSale)};
+            }
+            var s:Object;
+            var has:Boolean = false;
+            for each (s in list) {
+                has = has || uint(s.id) == lookCard.id;
+            }
+            if (!has) {
+                list = isShaper(lookCard.label) ? [lookCard].concat(list) : list.concat(lookCard);
+                for (var i:int = 0; i < list.length; i++) {
+                    list[i].index = uint(i);
+                }
+                d.skinList = list;
+                d.skinIdx = uint(0);
+            }
+            for each (s in list) {
+                if (uint(s.id) == look) {
                     d.skinIdx = uint(s.index);
                     return;
                 }
             }
-            var all:Array = [{id: uint(card.id), index: uint(0), icon: String(card.image), label: String(card.title),
-                isLocked: Boolean(card.isLocked), isSale: Boolean(card.isSale)}];
-            for each (s in list) {
-                s.index = uint(all.length);
-                all.push(s);
-            }
-            d.skinList = all;
-            d.skinIdx = uint(0);
         }
 
         private static function isShaper(title:String):Boolean {

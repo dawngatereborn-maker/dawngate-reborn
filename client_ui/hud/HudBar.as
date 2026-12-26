@@ -322,6 +322,7 @@ package {
                     HudKit.fail("bar.spellBook", err2);
                 }
             }
+            onePicker(ss, sb);
             if (guideOn && frames % 6 == 0) {
                 try {
                     spellMarks(0, ss, ["mcSpellList"]);
@@ -331,6 +332,29 @@ package {
                 }
             }
         }
+
+        // The Spell Book shows everything the small picker does, and the two sit on the same spot: while the book is
+        // open the picker closes, the way its own X does it. Asked again after a second, three times at most.
+        private var pickerAsks:int = 0, pickerAskAt:int = 0;
+
+        private function onePicker(picker:DisplayObjectContainer, book:DisplayObjectContainer):void {
+            if (picker == null || picker.stage == null || !picker.visible ||
+                    book == null || book.stage == null || !book.visible) {
+                pickerAsks = 0;
+                return;
+            }
+            if (pickerAsks >= 3 || (pickerAsks > 0 && getTimer() - pickerAskAt < 1000)) {
+                return;
+            }
+            pickerAsks++;
+            pickerAskAt = getTimer();
+            try {
+                ExternalInterface.call("MaxisSpellSelect.OnCloseClicked");
+            } catch (err:Error) {
+                HudKit.fail("bar.onePicker", err);
+            }
+        }
+
         /** Takes a spell window's frames off (0 the simple picker, 1 the Spell Book). */
         private function dropMarks(w:int):void {
             if (markLayer[w] != null && markLayer[w].parent != null) {

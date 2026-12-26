@@ -41,8 +41,9 @@ const char* SlotName(int32_t slot) {
   }
 }
 
-// GMS_PROTOCOL.md *Voice lines and emotes (D7b)*: the ids of the quick-chat keys and chat commands, the defs in the
-// order of their static references (Charge 0x019E207C ... Missing 0x019E2100, Dance 0x019E210C).
+// GMS_PROTOCOL.md *Voice lines and emotes (D7b)*: the ids of the quick-chat keys and chat commands. They are the
+// client's emote enum (0x0142CB70: 0 charge ... 6 mia, 8 compliment ... 13 dance), not the order of the defs' static
+// references. 13 is played as a dance (AsDance), not only as its voice.
 const VoiceLine kVoiceLines[] = {
     {0, "charge", "PlayerCommCharge.ClientFeedbackDef", true},
     {1, "care", "PlayerCommCare.ClientFeedbackDef", true},
@@ -50,12 +51,13 @@ const VoiceLine kVoiceLines[] = {
     {3, "sorry", "PlayerCommSorry.ClientFeedbackDef", true},
     {4, "thank you", "PlayerCommThankYou.ClientFeedbackDef", true},
     {5, "yes", "PlayerCommYes.ClientFeedbackDef", true},
+    {6, "missing", kFeedbackMissing, true},
     {8, "compliment", "PlayerCommCompliment.ClientFeedbackDef", false},
     {9, "laugh", "PlayerCommLaugh.ClientFeedbackDef", false},
     {10, "taunt", "PlayerCommTaunt.ClientFeedbackDef", false},
     {11, "joke", "PlayerCommJoke.ClientFeedbackDef", false},
     {12, "flirt", "PlayerCommFlirt.ClientFeedbackDef", false},
-    {13, "missing", "PlayerCommMissing.ClientFeedbackDef", true},
+    {kVoiceLineDance, "dance", kFeedbackDance, false},
 };
 
 }  // namespace
@@ -75,6 +77,14 @@ const VoiceLine* FindVoiceLine(uint32_t id) {
   for (const VoiceLine& v : kVoiceLines)
     if (v.id == id) return &v;
   return nullptr;
+}
+
+ActionCommand AsDance(const ActionCommand& c) {
+  if (c.type != kCmdVoiceLine || c.value != kVoiceLineDance) return c;
+  ActionCommand e = c;
+  e.type = kCmdDance;
+  e.value = 0;
+  return e;
 }
 
 int ActionCommandDataSize(uint8_t type) {

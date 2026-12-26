@@ -230,8 +230,7 @@ GMS_TEST(CommandsVoiceLines) {
   int known = 0;
   for (uint32_t id = 0; id < 20; ++id)
     if (gms::FindVoiceLine(id)) ++known;
-  CHECK_EQ(known, 12);  // 0-5, 8-13; 6 and 7 are sent by nothing
-  CHECK(gms::FindVoiceLine(6) == nullptr);
+  CHECK_EQ(known, 13);  // 0-6, 8-13; 7 is sent by nothing
   CHECK(gms::FindVoiceLine(7) == nullptr);
   const gms::VoiceLine* charge = gms::FindVoiceLine(0);
   CHECK(charge && charge->team);
@@ -239,8 +238,12 @@ GMS_TEST(CommandsVoiceLines) {
   const gms::VoiceLine* laugh = gms::FindVoiceLine(9);
   CHECK(laugh && !laugh->team);
   CHECK_EQ(std::string(laugh->feedbackDef), std::string("PlayerCommLaugh.ClientFeedbackDef"));
-  const gms::VoiceLine* missing = gms::FindVoiceLine(13);
+  const gms::VoiceLine* missing = gms::FindVoiceLine(6);  // the client's emote enum: 6 mia, 13 dance
   CHECK(missing && missing->team);
+  CHECK_EQ(std::string(missing->feedbackDef), std::string("Ping_Missing.ClientFeedbackDef"));
+  const gms::VoiceLine* dance = gms::FindVoiceLine(gms::kVoiceLineDance);
+  CHECK(dance && !dance->team);
+  CHECK_EQ(std::string(dance->feedbackDef), std::string(gms::kFeedbackDance));
   CHECK_EQ(std::string(gms::FindVoiceLine(10)->feedbackDef), std::string(gms::kFeedbackTaunt));
   gms::ActionCommand c;
   c.type = gms::kCmdVoiceLine;
@@ -248,6 +251,26 @@ GMS_TEST(CommandsVoiceLines) {
   c.caster = 0xA6710135;
   c.value = 4;
   CHECK_EQ(gms::DescribeActionCommand(c), std::string("type 10 voice line, seq 4, caster 0xa6710135: line 4 (thank you)"));
+}
+
+// /dance, /d and the Dance key arrive as voice line 13 and must run as the dance command; nothing else changes type.
+GMS_TEST(CommandsVoiceLineDance) {
+  gms::ActionCommand c;
+  c.type = gms::kCmdVoiceLine;
+  c.seq = 9;
+  c.caster = 0xA6710135;
+  c.value = 13;
+  const gms::ActionCommand e = gms::AsDance(c);
+  CHECK_EQ(static_cast<int>(e.type), static_cast<int>(gms::kCmdDance));
+  CHECK_EQ(static_cast<int>(e.seq), 9);
+  CHECK_EQ(e.caster, 0xA6710135u);
+  for (uint32_t id = 0; id < 13; ++id) {
+    c.value = id;
+    CHECK_EQ(static_cast<int>(gms::AsDance(c).type), static_cast<int>(gms::kCmdVoiceLine));
+  }
+  c.type = gms::kCmdPing;
+  c.value = 13;
+  CHECK_EQ(static_cast<int>(gms::AsDance(c).type), static_cast<int>(gms::kCmdPing));
 }
 
 GMS_TEST(CommandsActionCommandResponse) {

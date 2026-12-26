@@ -946,6 +946,23 @@ package opendawngate {
             return menuView != null && menuView.stage != null && menuView.visible;
         }
 
+        // The game's own answer whether a match runs (played, watched or at its end screen), asked twice a second at most
+        private static const PLAYING_EVERY:int = 500;
+        private static var playingAt:int = -PLAYING_EVERY;
+        private static var playingNow:Boolean = true;
+
+        private static function playing():Boolean {
+            if (getTimer() - playingAt >= PLAYING_EVERY) {
+                playingAt = getTimer();
+                try {
+                    playingNow = ExternalInterface.call("Global.IsLocalUserPlayingGame") !== false;
+                } catch (e:Error) {
+                    playingNow = true;
+                }
+            }
+            return playingNow;
+        }
+
         // true while the match is over: the caller does nothing this frame
         private static var menuGoneAt:int = 0;
 
@@ -971,6 +988,12 @@ package opendawngate {
                     menuGoneAt = getTimer();
                 }
                 if (getTimer() - menuGoneAt < 1000) {
+                    return true;
+                }
+                // Only the pages of MENU_VIEWS are known by name; the others (Practice) looked like a running match, so
+                // the bar came back over them after a match at HUD Scale 150 %. The game knows: it stays hidden while
+                // the game says that no match runs. No answer: as before.
+                if (!playing()) {
                     return true;
                 }
                 menuGoneAt = 0;

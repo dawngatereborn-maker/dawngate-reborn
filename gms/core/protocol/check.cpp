@@ -128,7 +128,7 @@ Result CheckActionCommand(const uint8_t* body, size_t n, const Bounds& b) {
     case kCmdVoiceLine:
       if (c.value == kVoicePracticeProbe) return Result();
       if (PracticeCommandsAllowed() && IsPracticeVoiceCommand(c.value)) return Result();
-      if (!FindVoiceLine(c.value)) return Bad(Verdict::kInvalid, "voice line %u (0-5, 8-13)", c.value);
+      if (!FindVoiceLine(c.value)) return Bad(Verdict::kInvalid, "voice line %u (0-6, 8-13)", c.value);
       return Result();
     default:  // 2 stop moving (its data is never written), 5 dance, 6 taunt, 8 stop, 11 hold
       return Result();
