@@ -253,7 +253,8 @@ package {
             spellBookRef = null;
             wardPic = null;
             wardKey = "";
-            vqState = vqTries = vqAt = 0;
+            vqState = vqTries = vqAt = vqOpens = 0;
+            vqOpen = false;
             levels = "";      // the next match may be another Shaper: ask for its guide again
             guideSpells = [];
             hasPin = false;
@@ -273,7 +274,9 @@ package {
         private var vqSince:int = 0;
         private var vqAsked:int = 0; // when the server was last asked
         private var vqAt:int = 0;    // when it was wanted, or the last try
-        private var vqTries:int = 0;
+        private var vqTries:int = 0; // picks
+        private var vqOpens:int = 0; // times the window was asked for
+        private var vqOpen:Boolean = false; // it was seen open
 
         private function startVanquish():void {
             try {
@@ -305,18 +308,41 @@ package {
                     }
                     return;
                 }
-                if (un == null || !un["visible"] || !un["mcSpell0"]["visible"] || now - vqAt < 1200 || vqTries > 4) {
-                    return; // no spell point yet, or the last call is still on its way
+                // The game takes a pick only while its "Choose a spell" window is open (seen in a match: five picks without
+                // it did nothing), so the window opens first, as with a click on the plus, and the pick closes it.
+                var ss:DisplayObject = HudKit.spellSelect;
+                if (ss != null && ss.stage != null && ss.visible) {
+                    if (!vqOpen) {
+                        vqOpen = true;
+                        vqAt = now; // its list is filled a moment after it opens
+                        return;
+                    }
+                    if (now - vqAt < (vqTries == 0 ? 250 : 1200) || vqTries > 2) {
+                        return; // not picked after three tries: the window is open, the player picks
+                    }
+                    var id:Number = vanquishId();
+                    vqTries++;
+                    vqAt = now;
+                    HudKit.log("[dgselect] vanquish try " + vqTries + " id " + id);
+                    if (id > 0) {
+                        ExternalInterface.call("MaxisSpellSelect.OnSpellSelected", id);
+                    }
+                    return;
                 }
-                vqTries++;
+                if (vqOpen) {
+                    if (now - vqAt > 3000) { // closed without a spell in the slot: the player closed it, so leave it
+                        HudKit.log("[dgselect] vanquish end: window closed, slot empty, tries " + vqTries);
+                        vqState = 3;
+                    }
+                    return;
+                }
+                if (un == null || !un["visible"] || !un["mcSpell0"]["visible"] || vqOpens > 1 || (vqOpens > 0 && now - vqAt < 4000)) {
+                    return; // no spell point yet, or the window is on its way
+                }
+                vqOpens++;
                 vqAt = now;
-                var id:Number = vanquishId();
-                HudKit.log("[dgselect] vanquish try " + vqTries + " id " + id);
-                if (id > 0) {
-                    ExternalInterface.call("MaxisSpellSelect.OnSpellSelected", id);
-                } else {
-                    ExternalInterface.call("AbilityPanel.OnSpellUp", Number(6)); // 6 = kAbilityItemSlot_1; the game fills its list when it opens
-                }
+                HudKit.log("[dgselect] vanquish opens the window, " + vqOpens);
+                ExternalInterface.call("AbilityPanel.OnSpellUp", Number(6)); // 6 = kAbilityItemSlot_1
             } catch (err:Error) {
                 vqState = 3;
                 HudKit.log("[dgselect] vanquish error: " + err.message);
