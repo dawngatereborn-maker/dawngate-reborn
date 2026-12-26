@@ -292,6 +292,9 @@ package {
                         HudKit.log("[dgselect] vanquish end: slot has '" + have + "' after " + (now - vqSince) + " ms, tries " +
                                    vqTries + ", plus " + (un != null && un["visible"]));
                     }
+                    if (vqState == 1) {
+                        HudKit.log("[dgselect] vanquish: no answer from the server, asked for " + (now - vqSince) + " ms");
+                    }
                     vqState = 3;
                     return;
                 }

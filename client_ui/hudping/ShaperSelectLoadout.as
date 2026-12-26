@@ -225,6 +225,8 @@ package {
         private var guideTries:int = 0;
         private var vanquishKnown:Boolean = false; // asked in this select
         private var vanquishPref:String = null;    // the server's: "" never answered, "yes", "no"; null: not known, don't ask
+        private var roleSaid:int = -1;             // the role the server was told: 1 Hunter, 0 another, -1 none yet
+        private var roleTries:int = 0;
         private var pagesFresh:Boolean = false;    // the pages are this select's, not an earlier one's
         private static var savedHere:Object = {};  // page id -> true: saved since the client started
         private var askTicks:int = 0;
@@ -315,6 +317,7 @@ package {
                 }
                 if (++askTicks % 6 == 0) {
                     if (askTicks % 30 == 0) repairNativePages(false);
+                    sayRole();
                     if (prompt != null) prompt.fit();
                     else if (!modalOpen) nextQuestion();
                 }
@@ -352,6 +355,19 @@ package {
             if (guideState == 3 && !vanquishKnown && vanquishPref == "" && hunterPicked()) {
                 askVanquish();
             }
+        }
+
+        // The match's ability bar asks the server whether to pick Vanquish. A match host that doesn't report roles leaves
+        // the server without one, so each change of the picked role is told here (only when the answer needs it).
+        private function sayRole():void {
+            if (vanquishPref != "yes") return;
+            var now:int = hunterPicked() ? 1 : 0;
+            if (now == roleSaid) return;
+            roleSaid = now;
+            enqueueChannelCall("hud.firstspell", { hunter: now == 1 }, "hud.firstspell", null, function(err:String):void {
+                if (++roleTries < 4 && now == roleSaid) roleSaid = -1; // not told: again
+                say("role not told: " + err);
+            });
         }
 
         // one line per step in the client's log (HudKit.log does the same)
@@ -599,6 +615,8 @@ package {
             guideGot = null;
             vanquishKnown = false;
             vanquishPref = null;
+            roleSaid = -1;
+            roleTries = 0;
             pagesFresh = false;
             fetchServerState(true); // the pages may have changed since the last select
             enqueueChannelCall("hud.prefs", {}, "hud.prefs", function(d:Object):void {

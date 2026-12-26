@@ -733,8 +733,9 @@ func start(cfg config) (*instance, error) {
 	wireGuides(cfg, bz, ui, st, cont, log) // SHOPGUIDES: guides.go
 	in.hud = hudstate.New()                // HUD rework phase 2: hud.allies relay now; hud.enemies/hud.wells need dgsim
 	in.hud.Attach(ui)
-	in.hud.UsePrefs(hudPrefs{st})       // the HUD's Settings rows (team portraits top or sides), in the account's settings
-	in.hud.UseRole(bz.MatchRole)        // hud.firstspell: Vanquish for a Hunter who wants it
+	in.hud.UsePrefs(hudPrefs{st}) // the HUD's Settings rows (team portraits top or sides), in the account's settings
+	in.hud.UseRole(bz.MatchRole)  // hud.firstspell: Vanquish for a Hunter who wants it
+	in.hud.UseLog(func(format string, args ...any) { log.Logf("hud", format, args...) })
 	bz.HudWells = hudWells(in.hud, log) // HUDWELLS: the match host's well locks -> hud.wells
 	bz.Hosts = in.hosts                 // nil without --gms-dir: B8's announced GMS port
 	wireRegions(cfg, in.hosts, bz, log) // REGION5: regions.go

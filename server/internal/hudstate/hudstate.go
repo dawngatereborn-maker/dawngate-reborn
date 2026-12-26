@@ -22,6 +22,7 @@ import (
 	"errors"
 	"strconv"
 	"sync"
+	"time"
 
 	"dawngate/server/internal/uichannel"
 )
@@ -74,7 +75,22 @@ type Hub struct {
 	last  map[int64]map[string]any // user -> event -> body
 	prefs Prefs
 	role  func(user int64) string
+	noted map[int64]notedRole // what Shaper select said last (hud.firstspell {hunter})
+	logf  func(format string, args ...any)
 }
+
+// notedRole is the role a player had picked in Shaper select: Hunter or another one.
+type notedRole struct {
+	hunter bool
+	at     time.Time
+	waits  int // answers "wait" since the last note
+}
+
+// notedFor is how long a noted role counts: from Shaper select to the match's start, a slow load included.
+const notedFor = 20 * time.Minute
+
+// waitsLogged is how many "wait" answers in a row (one each 3 s) are worth a line in the log.
+const waitsLogged = 5
 
 // Prefs keeps a player's HUD settings on the server (the account's settings): the HUD's own Settings rows live in
 // the front end's Options screen, which can't reach the match's HUD movies, so both ask the server.
@@ -117,6 +133,27 @@ func (h *Hub) UseRole(role func(user int64) string) {
 	h.mu.Unlock()
 }
 
+// UseLog gives the hub the server's log.
+func (h *Hub) UseLog(logf func(format string, args ...any)) {
+	h.mu.Lock()
+	h.logf = logf
+	h.mu.Unlock()
+}
+
+// note keeps the role picked in Shaper select. An older match host reports the Shaper without the role, so this is all
+// the server has then. It only decides what the player's own client picks for them, so their word is enough.
+func (h *Hub) note(user int64, hunter bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := time.Now()
+	for u, n := range h.noted {
+		if now.Sub(n.at) > notedFor {
+			delete(h.noted, u)
+		}
+	}
+	h.noted[user] = notedRole{hunter: hunter, at: now}
+}
+
 // FirstSpell is hud.firstspell's answer: the spell the ability bar picks at the match's start ("vanquish" or ""), or
 // Wait when the player wants it as a Hunter but the match host hasn't reported their role yet.
 type FirstSpell struct {
@@ -138,9 +175,28 @@ func (h *Hub) firstSpellOf(user int64) FirstSpell {
 	case "Hunter":
 		return FirstSpell{Spell: PrefVanquish}
 	case "":
-		return FirstSpell{Wait: true}
+		return h.firstSpellNoted(user)
 	}
 	return FirstSpell{}
+}
+
+// firstSpellNoted answers by the noted role while the match host hasn't reported one.
+func (h *Hub) firstSpellNoted(user int64) FirstSpell {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	n := h.noted[user]
+	if !n.at.IsZero() && time.Since(n.at) <= notedFor {
+		if n.hunter {
+			return FirstSpell{Spell: PrefVanquish}
+		}
+		return FirstSpell{}
+	}
+	n.waits++
+	h.noted[user] = notedRole{waits: n.waits}
+	if n.waits == waitsLogged && h.logf != nil {
+		h.logf("hud.firstspell: user %d wants Vanquish as a Hunter, but no role is known: not from the match host, not from Shaper select", user)
+	}
+	return FirstSpell{Wait: true}
 }
 
 func (h *Hub) prefsOf(user int64) map[string]string {
@@ -167,7 +223,7 @@ func (h *Hub) prefsOf(user int64) map[string]string {
 }
 
 func New() *Hub {
-	return &Hub{last: map[int64]map[string]any{}}
+	return &Hub{last: map[int64]map[string]any{}, noted: map[int64]notedRole{}}
 }
 
 var errBad = errors.New("bad arguments")
@@ -240,7 +296,17 @@ func (h *Hub) Attach(ui UI) {
 		ui.Send(user, eventPrefs, h.prefsOf(user))
 		return nil
 	})
+	// {} asks (the ability bar); {hunter: true|false} is Shaper select saying which role is picked, answered the same
 	ui.Handle("hud.firstspell", func(user int64, args json.RawMessage) error {
+		var a struct {
+			Hunter *bool `json:"hunter"`
+		}
+		if json.Unmarshal(args, &a) != nil {
+			return errBad
+		}
+		if a.Hunter != nil {
+			h.note(user, *a.Hunter)
+		}
 		ui.Send(user, eventFirstSpell, h.firstSpellOf(user))
 		return nil
 	})

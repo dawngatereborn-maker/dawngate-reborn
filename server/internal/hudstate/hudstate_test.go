@@ -6,6 +6,7 @@ package hudstate
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"dawngate/server/internal/uichannel"
 )
@@ -192,6 +193,32 @@ func TestFirstSpell(t *testing.T) {
 	if role = ""; ask() != (FirstSpell{Wait: true}) {
 		t.Fatal("an unknown role must wait")
 	}
+	logged := 0
+	h.UseLog(func(string, ...any) { logged++ })
+	for i := 0; i < 9; i++ {
+		ask()
+	}
+	if logged != 1 {
+		t.Fatalf("%d lines logged for a role that stays unknown, want 1", logged)
+	}
+	note := func(arg string) FirstSpell {
+		t.Helper()
+		if err := ui.h["hud.firstspell"](7, json.RawMessage(arg)); err != nil {
+			t.Fatal(err)
+		}
+		return ask()
+	}
+	if note(`{"hunter":true}`) != (FirstSpell{Spell: "vanquish"}) {
+		t.Fatal("an older host: Shaper select's Hunter must count")
+	}
+	if note(`{"hunter":false}`) != (FirstSpell{}) {
+		t.Fatal("an older host: Shaper select's other role must count")
+	}
+	h.noted[7] = notedRole{hunter: true, at: time.Now().Add(-notedFor - time.Second)}
+	if ask() != (FirstSpell{Wait: true}) {
+		t.Fatal("an old note still counts")
+	}
+	note(`{"hunter":true}`)
 	if role = "Gladiator"; ask() != (FirstSpell{}) {
 		t.Fatal("picked for a Gladiator")
 	}
