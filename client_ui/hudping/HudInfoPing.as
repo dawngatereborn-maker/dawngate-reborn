@@ -615,6 +615,7 @@ package {
                 if (btn is DisplayObject && DisplayObject(btn).visible && DisplayObject(btn).alpha > 0.01) {
                     var r:Rectangle = DisplayObject(btn).getBounds(stageRef);
                     if (r != null && r.width > 2 && r.height > 2) {
+                        pbRect("buff" + i, DisplayObject(btn), r);
                         var tl:Point = hudRoot.globalToLocal(new Point(r.x - 2, r.y - 2));
                         var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + 2, r.y + r.height + 2));
                         g.beginFill(0x000000, 0.004);
@@ -625,6 +626,38 @@ package {
                 }
             }
             return drew;
+        }
+
+        private var pbSeen:Object = {};
+        private var pbN:int = 0;
+        private function pbLine(t:String):void {
+            try { ExternalInterface.call("Assert", "PINGPROBE " + t.substr(0, 190)); } catch (e:Error) {}
+        }
+        private function pbR(o:DisplayObject):String {
+            var r:Rectangle = o.getBounds(stageRef);
+            return int(r.x) + "," + int(r.y) + " " + int(r.width) + "x" + int(r.height);
+        }
+        private function pbTree(o:DisplayObject, d:int, path:String):void {
+            if (o == null || pbN > 900) return;
+            pbN++;
+            var m:String = "";
+            try { if (o.mask != null) m = " MASK " + pbR(o.mask); } catch (e:Error) { m = " mask?"; }
+            pbLine(path + "/" + o.name + " " + pbR(o) + (o.visible ? "" : " hidden") + (o.alpha < 0.02 ? " a0" : "") + m);
+            if (d > 0 && o is DisplayObjectContainer) {
+                var c:DisplayObjectContainer = DisplayObjectContainer(o);
+                for (var i:int = 0; i < c.numChildren && i < 14; i++) pbTree(c.getChildAt(i), d - 1, path + "/" + o.name);
+            }
+        }
+        private function pbRect(tag:String, o:DisplayObject, r:Rectangle):void {
+            var k:String = tag + o.name + (o.parent ? o.parent.name : "");
+            var v:String = int(r.x) + "," + int(r.y) + " " + int(r.width) + "x" + int(r.height);
+            if (pbSeen[k] == v) return;
+            pbSeen[k] = v;
+            pbLine("RECT " + tag + " " + (o.parent ? o.parent.name : "") + "." + o.name + " " + v);
+            if (stageRef != null && (r.width > stageRef.stageWidth * 0.12 || r.height > stageRef.stageHeight * 0.12)) {
+                pbLine("BIG");
+                pbTree(o, 3, "");
+            }
         }
 
         private function drawProxyObj(g:Object, obj:Object, pad:Number, preferIcon:Boolean):int {
@@ -641,6 +674,7 @@ package {
             }
             var r:Rectangle = target.getBounds(stageRef);
             if (r == null || r.width <= 2 || r.height <= 2) return 0;
+            pbRect(target === obj ? "obj" : "icon", target, r);
             var tl:Point = hudRoot.globalToLocal(new Point(r.x - pad, r.y - pad));
             var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + pad, r.y + r.height + pad));
             g.beginFill(0x000000, 0.004);
@@ -744,6 +778,9 @@ package {
             if (isOnScreen(minimapPanel)) {
                 drew += drawProxyObj(g, unwrapHudBtn(minimapPanel, "mcReturnToBase"), 4, false);
             }
+            var pbAll:String = "ALL drew " + drew + " proxy " + pbR(buffHitProxy) + " stage " + stageRef.stageWidth + "x" + stageRef.stageHeight +
+                " hudRoot " + hudRoot.x + "," + hudRoot.y + " s" + hudRoot.scaleX + " " + pbR(hudRoot);
+            if (pbSeen["ALL"] != pbAll) { pbSeen["ALL"] = pbAll; pbLine(pbAll); }
             buffHitProxy.visible = (drew > 0);
             buffHitProxy.mouseEnabled = (drew > 0);
             try {
