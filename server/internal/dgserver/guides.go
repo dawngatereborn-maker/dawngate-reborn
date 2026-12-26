@@ -42,6 +42,7 @@ func wireGuides(cfg config, bz *blaze.Server, ui *uichannel.Server, st *store.St
 	gs := guides.New(cat)
 	gs.Order = cat.Order
 	gs.CurrentShaper = bz.MatchShaper
+	gs.CurrentRole = bz.MatchRole
 	gs.Public = cfg.guidesPublic
 	gs.Writer = func(p int64) bool { return bz.IsAdminPersona(p) || bz.PersonaInSetting(p, settingGuideWriters) }
 	gs.Moderator = func(p int64) bool { return bz.IsAdminPersona(p) || bz.PersonaInSetting(p, settingGuideModerators) }

@@ -226,10 +226,10 @@ func TestGuideSeedUpdate(t *testing.T) {
 	if len(m["g1"].Votes) != 1 {
 		t.Error("the vote is gone")
 	}
-	if p, err := gs.PinnedOf(8, "Golem"); err != nil || p.Guide == nil || p.Guide.ID != "g2" {
+	if p, err := gs.PinnedOf(8, "Golem", ""); err != nil || p.Guide == nil || p.Guide.ID != "g2" {
 		t.Errorf("the pin is gone: %+v %v", p, err)
 	}
-	if !gs.Recommended["g1"] || !gs.Recommended["g2"] || !gs.Recommended["g3"] || !gs.Recommended["g11"] || len(gs.Recommended) != 4 {
+	if gs.Recommended["g1"] == 0 || gs.Recommended["g2"] == 0 || gs.Recommended["g3"] == 0 || gs.Recommended["g11"] == 0 || len(gs.Recommended) != 4 {
 		t.Errorf("recommended: %v", gs.Recommended)
 	}
 	// again: nothing changes

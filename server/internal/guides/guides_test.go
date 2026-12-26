@@ -395,20 +395,20 @@ func TestAbilityTipsAndPinned(t *testing.T) {
 	if _, err := s.Save(1, g); err == nil {
 		t.Error("an over-long tip saved")
 	}
-	if p, err := s.PinnedOf(1, got.Shaper); err != nil || p.Guide != nil {
+	if p, err := s.PinnedOf(1, got.Shaper, ""); err != nil || p.Guide != nil {
 		t.Fatalf("pinned before a pin: %+v %v", p, err)
 	}
 	want := ""
 	if got.Vis == "public" {
 		want = levelsOf(got)
 	}
-	if p, _ := s.PinnedOf(2, got.Shaper); p.Guide != nil || p.Levels != want {
+	if p, _ := s.PinnedOf(2, got.Shaper, ""); p.Guide != nil || p.Levels != want {
 		t.Errorf("without a pin, a %s guide: levels %q, want %q", got.Vis, p.Levels, want)
 	}
 	if err := s.Pin(1, got.Shaper, id); err != nil {
 		t.Fatal(err)
 	}
-	p, err := s.PinnedOf(1, got.Shaper)
+	p, err := s.PinnedOf(1, got.Shaper, "")
 	if err != nil || p.Guide == nil || p.Guide.ID != id || ValidLevels(p.Levels) != nil {
 		t.Fatalf("pinned %+v %v", p, err)
 	}
@@ -507,7 +507,7 @@ func TestRecommended(t *testing.T) {
 	if _, err := s.Vote(99, ids[0], 1); err != nil {
 		t.Fatal(err)
 	}
-	s.Recommended = map[string]bool{ids[3]: true}
+	s.Recommended = map[string]int{ids[3]: 1}
 	m, err := s.Match(50, "WarlockKnight", "")
 	if err != nil || len(m.Guides) < 2 || m.Guides[0].ID != ids[3] || m.Guides[0].Badge != RecommendedBadge || m.Guides[1].ID != ids[0] {
 		t.Fatalf("the shop's order: %d guides, %v", len(m.Guides), err)
@@ -520,6 +520,55 @@ func TestRecommended(t *testing.T) {
 	}
 	if l, _ := s.List(50, "WarlockKnight", "", "public"); len(l) != 7 || l[0].ID != ids[0] {
 		t.Errorf("public: %d", len(l))
+	}
+}
+
+// The shop opens on the project's guide for the role played; without one on the first of the project's own.
+func TestGuideForRole(t *testing.T) {
+	s, _ := newSvc()
+	s.Public = PublicOpen
+	s.Recommended = map[string]int{}
+	ids := map[string]string{}
+	for i, x := range []struct{ title, role, levels string }{{"On-hit", "Gladiator", "QWE"}, {"Caster", "Gladiator", "WEQ"},
+		{"Jungle", "Hunter", "EQW"}, {"Support", "Tactician", "QEW"}, {"A player's", "Hunter", "EWQ"}} {
+		g := guide(Public)
+		g.Title, g.Role, g.Levels, g.Skill = x.title, x.role, "", strings.Split(x.levels, "")
+		id, err := s.Save(int64(i+1), g)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[x.title] = id
+		if i < 4 {
+			s.Recommended[id] = i + 1
+		}
+	}
+	for u := int64(60); u < 63; u++ { // votes don't move the project's own
+		if _, err := s.Vote(u, ids["Caster"], 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	role := ""
+	s.CurrentRole = func(int64) string { return role }
+	for _, x := range []struct{ now, said, first, second string }{
+		{"", "", "On-hit", "Caster"}, {"Gladiator", "Hunter", "On-hit", "Caster"}, {"Hunter", "", "Jungle", "A player's"},
+		{"Tactician", "", "Support", "On-hit"}, {"Predator", "", "On-hit", "Caster"}, {"", "Tactician", "Support", "On-hit"},
+		{"", "nonsense", "On-hit", "Caster"}} {
+		role = x.now
+		m, err := s.Match(50, "WarlockKnight", s.roleNow(50, x.said))
+		if err != nil || len(m.Guides) != 5 || m.Guides[0].Title != x.first || m.Guides[1].Title != x.second {
+			t.Errorf("%+v: %d guides, first %q, %v", x, len(m.Guides), m.Guides[0].Title, err)
+		}
+		p, err := s.PinnedOf(50, "WarlockKnight", s.roleNow(50, x.said))
+		if err != nil || p.Guide != nil || p.Levels != LevelsFrom(m.Guides[0].Skill) {
+			t.Errorf("%+v: the HUD's levels %q aren't the first guide's, %v", x, p.Levels, err)
+		}
+	}
+	role = "Hunter" // a pin wins over the role
+	if err := s.Pin(50, "WarlockKnight", ids["Caster"]); err != nil {
+		t.Fatal(err)
+	}
+	if m, _ := s.Match(50, "WarlockKnight", role); m.Guides[0].Title != "Caster" {
+		t.Errorf("pinned: %q", m.Guides[0].Title)
 	}
 }
 

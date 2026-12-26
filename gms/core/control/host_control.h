@@ -106,8 +106,9 @@ class HostControl {
   void PlayerGone(int64_t user, const std::string& reason);
   void SetPhase(const std::string& phase, int64_t nowMs);
   // SHOPGUIDES: a player's locked-in Shaper (its default skin Noun's asset id); every reportGMSUpdate from then on
-  // carries it, so dgserver knows it from the inGame update on (the in-match shop's guides). 0 forgets it.
-  void SetShaper(int64_t user, int64_t noun);
+  // carries it, so dgserver knows it from the inGame update on (the in-match shop's guides). 0 forgets it. role: 1 +
+  // the role it plays, 0 = not known.
+  void SetShaper(int64_t user, int64_t noun, int64_t role = 0);
   // HUDWELLS: every Spirit Well's lock, carried by every reportGMSUpdate from then on; a lock that starts (a capture: a
   // well's seconds go up) sends one at once, so the HUD's well timer starts within a tick instead of up to 5 s late.
   void SetWells(const std::vector<WellLock>& wells, int64_t nowMs);
@@ -164,7 +165,7 @@ class HostControl {
   std::vector<SetPerk> perks_;
   std::string phase_ = kPhaseLoading;
   std::vector<int64_t> players_;
-  std::map<int64_t, int64_t> shapers_;  // SHOPGUIDES: user -> locked-in Shaper Noun
+  std::map<int64_t, ShaperLocked> shapers_;  // SHOPGUIDES: user -> locked-in Shaper
   std::vector<WellLock> wells_;         // HUDWELLS
   int sent_ = 0, received_ = 0, badLines_ = 0, errors_ = 0;
 };

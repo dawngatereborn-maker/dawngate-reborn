@@ -350,6 +350,7 @@ type GMSUpdate struct {
 type ShaperLocked struct {
 	User int64 `json:"user"`
 	Noun int64 `json:"noun"`
+	Role int   `json:"role,omitempty"` // 1 + the Roles index it plays, as playerFinish's; 0 = not known (an older host)
 }
 
 // WellLock is one Spirit Well's lock in a reportGMSUpdate (HUDWELLS): its owner (1 blue, 2 red) and the whole seconds

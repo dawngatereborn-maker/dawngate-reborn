@@ -1450,6 +1450,15 @@ static void TestHostControlLongLines(const std::string& examplesPath) {
   CHECK_STR(Encode(sh), shLine + "\n");
   CHECK(Decode(shLine, m, &err) && std::get<GMSUpdate>(m).shapers.size() == 1 &&
         std::get<GMSUpdate>(m).shapers[0].user == 7 && std::get<GMSUpdate>(m).shapers[0].noun == 0x12345678);
+  // the role it plays (1 + mRole), left out when not known
+  GMSUpdate ro = sh;
+  ro.shapers[0].role = 1;
+  const std::string roLine =
+      "{\"t\":\"reportGMSUpdate\",\"phase\":\"inGame\",\"elapsedMs\":5,\"players\":[7],\"shapers\":[{\"user\":7,"
+      "\"noun\":305419896,\"role\":1}],\"started\":true}";
+  CHECK_STR(Encode(ro), roLine + "\n");
+  CHECK(Decode(roLine, m, &err) && std::get<GMSUpdate>(m).shapers.size() == 1 &&
+        std::get<GMSUpdate>(m).shapers[0].role == 1);
   // HUDWELLS: the wells' locks after the Shapers, before started (proto_test.go pins the same line)
   GMSUpdate wl = sh;
   wl.wells.push_back(WellLock{1, 0});

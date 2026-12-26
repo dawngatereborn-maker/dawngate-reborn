@@ -86,7 +86,8 @@ type seedGuide struct {
 // the service's Load; one an older seed stored is updated in place, in loaded too, with its id, votes, pins and
 // favourites, unless its author edited it since. No other guide is touched. A seed guide the catalog doesn't know an
 // item or spell of keeps the rest; one that doesn't validate is skipped. Without the author's persona nothing happens
-// (it is tried again at every start). The ids of the seed's guides go to gs.Recommended.
+// (it is tried again at every start). The ids of the seed's guides go to gs.Recommended, in the seed's order:
+// a Shaper's first one there is what the shop opens on while the role isn't known.
 func seedGuides(cfg config, gs *guides.Service, cat *guides.ListCatalog, st *store.Store, loaded []guides.Loaded,
 	personaID func(string) (int64, bool), now time.Time, log *logging.Log) []guides.Loaded {
 	if cfg.guidesSeed == "-" {
@@ -160,11 +161,12 @@ func seedGuides(cfg config, gs *guides.Service, cat *guides.ListCatalog, st *sto
 	}
 	var out []guides.Loaded
 	added, updated, kept, changed := 0, 0, 0, false
+	place := 0 // the seed guide at hand, from 1
 	recommend := func(id string) {
 		if gs.Recommended == nil {
-			gs.Recommended = map[string]bool{}
+			gs.Recommended = map[string]int{}
 		}
-		gs.Recommended[id] = true
+		gs.Recommended[id] = place
 	}
 	put := func(k string, v guides.Guide) bool {
 		if st != nil {
@@ -178,7 +180,8 @@ func seedGuides(cfg config, gs *guides.Service, cat *guides.ListCatalog, st *sto
 		recommend(v.ID)
 		return true
 	}
-	for _, sg := range seed {
+	for n, sg := range seed {
+		place = n + 1
 		k := seedKey(sg.Guide)
 		g := known(sg.Guide, cat)
 		g.Vis = guides.Public
