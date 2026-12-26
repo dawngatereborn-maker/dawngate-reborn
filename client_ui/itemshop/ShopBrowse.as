@@ -185,7 +185,7 @@ package {
             "Legendary_Zeal|2|93|Advanced_Clarity||84|UD|+200 Health;+40 Haste|Zeal^" +
             "Legendary_Fate|2|94|Advanced_Clarity||84|UD|+200 Health;+50 Haste|Fate^" +
             "Legendary_Insight|2|95|Advanced_Clarity||4|U|+35 Haste|Insight^" +
-            "Legendary_Duress|2|96|Advanced_Inspiration||47|U|+35 Haste|Duress^" +
+            "Legendary_Duress|2|96|Advanced_Inspiration||047|OU|+30 Power;+30 Haste|Duress^" +
             "Legendary_Potency|2|97|Advanced_Energy||420|OU|+30 Haste;+20 Mastery;+10 Power|Potency^" +
             "Legendary_Chaos|2|98|Advanced_Energy||427|OU|+40 Haste;+15 Mastery|Chaos^" +
             "Legendary_Resonance|2|99|Advanced_Energy||42|OU|+45 Haste;+25 Mastery|Resonance^" +
