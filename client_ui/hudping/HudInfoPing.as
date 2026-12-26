@@ -3884,10 +3884,10 @@ package {
                     hudBusScale["scoreScale"] = 1.0;
                 }
             }
-            var hudMapOwns:Boolean = (!isSpectating && hudBusScale != null && hudBusScale.hasOwnProperty("hudMapActive") && hudBusScale["hudMapActive"] === true);
-            var hudTeamOwns:Boolean = (!isSpectating && hudBusScale != null && hudBusScale.hasOwnProperty("hudTeamActive") && hudBusScale["hudTeamActive"] === true);
+            var hudMapOwns:Boolean = (hudBusScale != null && hudBusScale.hasOwnProperty("hudMapActive") && hudBusScale["hudMapActive"] === true);
+            var hudTeamOwns:Boolean = (hudBusScale != null && hudBusScale.hasOwnProperty("hudTeamActive") && hudBusScale["hudTeamActive"] === true);
 
-            // If HudMap or HudTeam owns its panel for players, unwrap any stale wrapper so it scales cleanly with zero flicker
+            // If HudMap or HudTeam owns its panel (they say so on the bus, spectating or not), unwrap any stale wrapper so it scales cleanly with zero flicker
             if (hudMapOwns) {
                 unwrapHudEntry("minimapPanel");
             }

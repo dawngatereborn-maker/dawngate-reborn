@@ -84,6 +84,11 @@ package {
         }
         private var buttons:Array = [];
         private var recall:Object = null;
+        // A spectator's two menus over the map (whose sight, which camera), above the game's own frame (its top is
+        // FRAME_Y0 units down the panel). They stand as far above ours: {clip, y as the game made it}
+        private static const MENUS:Array = ["mcFoWDropDown", "mcCameraDropDown"];
+        private static const FRAME_Y0:Number = 11;
+        private var menus:Array = [];
         private var bg:Sprite = null;
         private var art:Sprite = null; // the carved frame (HudKit.nineArt)
         private var bgKey:String = "";
@@ -127,7 +132,7 @@ package {
 
         private function onFrame(e:Event):void {
             frames++;
-            if (!hooked && !off && parent != null && !HudKit.spectating(parent)) {
+            if (!hooked && !off && parent != null && !HudKit.standDown(parent, cfg)) {
                 HudKit.cloak(parent);
             }
             if (stage != null) {
@@ -157,11 +162,11 @@ package {
             if (hooked) {
                 HudKit.here(this, letGo);
             }
-            if (HudKit.spectating(parent)) {
+            if (HudKit.standDown(parent, cfg)) {
                 var busSp:Object = HudKit.shared(stage);
                 if (busSp != null) busSp["hudMapActive"] = false;
                 HudKit.uncloak(parent);
-                return; // spectators keep the game's own layout (Amom)
+                return; // the game's own layout for spectators
             }
             if (!hooked) {
                 if (parent == null || parent["mcMinimap"] == null) {
@@ -216,6 +221,12 @@ package {
                     // the icons sat unevenly in the band)
                     g.ra = HudKit.seen(host[n] as DisplayObject, g.holder);
                     buttons.push(g);
+                }
+            }
+            for each (var mn:String in MENUS) {
+                var menu:DisplayObject = host[mn] as DisplayObject;
+                if (menu != null) {
+                    menus.push({clip: menu, y: menu.y});
                 }
             }
             if (move) {
@@ -507,6 +518,30 @@ package {
             return new Rectangle(a.x, a.y, b.x - a.x, b.y - a.y);
         }
 
+        // the menus over our frame, as far above it as the game has them above its own, centred on it; the screen y of
+        // the topmost
+        private function placeMenus(outer:Rectangle):Number {
+            var top:Number = outer.y;
+            var a:Point = host.globalToLocal(new Point(outer.x, outer.y));
+            var b:Point = host.globalToLocal(new Point(outer.right, outer.y));
+            for each (var m:Object in menus) {
+                var c:DisplayObject = m.clip;
+                if (!c.visible) {
+                    continue;
+                }
+                var x:Number = a.x + (b.x - a.x - c.width) * 0.5;
+                var y:Number = a.y + m.y - FRAME_Y0;
+                if (Math.abs(c.x - x) > 0.5) {
+                    c.x = x;
+                }
+                if (Math.abs(c.y - y) > 0.5) {
+                    c.y = y;
+                }
+                top = Math.min(top, host.localToGlobal(new Point(c.x, c.y)).y);
+            }
+            return top;
+        }
+
         private function tick():void {
             var busMap:Object = HudKit.shared(stage);
             if (busMap != null) {
@@ -592,19 +627,28 @@ package {
             }
             HudKit.pin(bg, new Point(outer.x, outer.y));
             HudKit.mapTop = outer.y; // HudTeam keeps the side portraits above it
-            // the buttons, evenly spaced in the top band
-            var n:int = buttons.length;
+            if (HudKit.spectating(parent)) {
+                HudKit.mapTop = placeMenus(outer);
+            }
+            // the buttons, evenly spaced in the top band: only those shown (a spectator has no pings, camera lock or Recall)
+            var shown:Array = [];
+            for each (var bg0:Object in buttons) {
+                if ((bg0.anchor as DisplayObject).visible) {
+                    shown.push(bg0);
+                }
+            }
+            var n:int = shown.length;
             var extra:int = smaller != null ? 2 : 0;
             var bw:Number = BTN_W * s, bh:Number = BTN_H * s;
             var pairW:Number = extra > 0 ? (2 * SZ + 4) * s + 6 * s : 0; // the - / + at the band's right end
             var spanL:Number = outer.x + band[0], spanW:Number = outer.width - band[0] - band[2] - pairW;
-            bw = Math.min(bw, spanW / n);
+            bw = Math.min(bw, spanW / Math.max(1, n));
             var gap:Number = (spanW - n * bw) / (n + 1);
             for (var i:int = 0; i < n; i++) {
                 var x:Number = spanL + gap + i * (bw + gap);
                 // every icon in the same BTN_BOX square, centred on the art's button strip: its middle
                 // is BTN_MID units under the frame's top (measured in a 1.1.8 match: y 1049.5 for a top at 1034)
-                HudKit.fit(buttons[i], new Rectangle(x + (bw - BTN_BOX * s) * 0.5, outer.y + (BTN_MID - BTN_BOX * 0.5) * s,
+                HudKit.fit(shown[i], new Rectangle(x + (bw - BTN_BOX * s) * 0.5, outer.y + (BTN_MID - BTN_BOX * 0.5) * s,
                     BTN_BOX * s, BTN_BOX * s));
             }
             // build 22: - and + at the right end of the frame's top band, outside the map's told rectangle

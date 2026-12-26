@@ -175,7 +175,7 @@ SPECS = {
                    "UI/Scaleform/CDN/swf/art/HUD_002_Source.gfx", os.path.join(MOVIEPATCH, "hudbar_tags.hex"), "HudBar",
                    into=("AbilityPanel",), extra=(("UI/Scaleform/HUD/dghud.json", b"dawngate-hud\t1\nend\n"),),
                    more=(Part("HudTeam", 2001, 2001, os.path.join(MOVIEPATCH, "hudteam_tags.hex"),
-                              into=("TeamPanel", "EnemyTeamPanel")),
+                              into=("TeamPanel", "EnemyTeamPanel", "EnemyTeamPanelSpectator")),
                          Part("HudMap", 2002, 2002, os.path.join(MOVIEPATCH, "hudmap_tags.hex"), into=("Minimap",)))),
     "hudshaper": Spec("the HUD rework's portrait, items and crest", "game/Data/art.snap", "game/Data/zz_HudShaper.snap",
                       "UI/Scaleform/CDN/swf/art/HUD_001_Source.gfx", os.path.join(MOVIEPATCH, "hudshaper_tags.hex"),

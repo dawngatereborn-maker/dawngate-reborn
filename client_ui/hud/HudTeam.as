@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 the OpenDawngateServer contributors.
 //
-// The HUD rework's team portraits, one class in two symbols of HUD_002_Source.gfx: TeamPanel (your four teammates,
-// mcTeamMate0-3) and EnemyTeamPanel (the five enemies, mcEnemy0-4). Decade's A/B setting
+// The HUD rework's team portraits, one class in three symbols of HUD_002_Source.gfx: TeamPanel (your four teammates,
+// mcTeamMate0-3), EnemyTeamPanel (the five enemies, mcEnemy0-4) and EnemyTeamPanelSpectator (see Spectating). Decade's A/B setting
 // (settings "portraits"):
 //  - "top" (A, the default): a row on each side of the Spirit Wells crest, flush with the top edge, allies left of it
 //    and enemies right of it, the nearest against the crest. The rows never reach the top right K/D/A strip: when
@@ -26,6 +26,12 @@
 // portrait (a Loader of the same img:// texture, as the game's IconLoader), a dark veil and the seconds while dead. The
 // enemies' side is the one whose rows don't hold the local player's name. The scoreboard has no level and no ult.
 //
+// Spectating (Decade, 2026-12-26): the game fills TeamPanel with one team, all five (mcTeamMate0-4), and
+// EnemyTeamPanelSpectator with the other (mcObservedEnemy0-4, the same clips): portrait, level, health, resource and
+// ult of both teams. So the class also goes into that third symbol and lays it out as the mirror of the allies' row;
+// the row from the scoreboard, its pings and the server's ult seconds are for players only. A click on a portrait
+// still picks the Shaper to watch.
+//
 // Ult seconds (Decade: for allies AND enemies, a badge on the portrait, a ring while recharging, a small gold mark
 // when an ally's is ready). The numbers come over the UI channel, as the server pushes them:
 //  - hud.allies {mates: [{slot, left, max}]}: slot = mcTeamMate0-3, left = seconds to ready (0 ready), max = the
@@ -39,7 +45,7 @@
 // Settings (HudKit): team 0 turns the class off in both movies; portraits top|sides; portraitPx (the portrait's
 // width, 60); ults 0 (no channel, no badges); ultPx (the badge's numbers, 15); scale; enemiesForce; debug.
 //
-// Build: re/scripts/build_picker.py build hudteam (the same class goes into both movies)
+// Build: re/scripts/build_picker.py build hudteam (the same class goes into all three symbols)
 package {
     import flash.display.DisplayObject;
     import flash.display.Loader;
@@ -120,6 +126,9 @@ package {
         private var off:Boolean = false;
         private var host:MovieClip = null;
         private var enemies:Boolean = false;
+        private var watched:Boolean = false;  // EnemyTeamPanelSpectator: the second team as a spectator sees it
+        private var prefix:String = "";       // the names of this panel's portrait clips
+        private static const MATE_N:int = 4;  // a player's teammates; a spectator has the whole team of five here
         private var madeLogged:int = -1;
         private var mates:Array = []; // {group (the whole clip), frame: its mcBg's bounds in the holder, bars: group}
         private var all:Object = null; // every portrait together (sides layout)
@@ -233,7 +242,7 @@ package {
             } catch (eU:Error) {
             }
             pingsOff();
-            if (!enemies) {
+            if (!enemies && !watched) {
                 board = null;
                 if (foes != null && foes.parent != null) {
                     foes.parent.removeChild(foes);
@@ -270,7 +279,7 @@ package {
 
         private function onFrame(e:Event):void {
             frames++;
-            if (!hooked && !off && parent != null && !HudKit.spectating(parent)) {
+            if (!hooked && !off && parent != null && !HudKit.standDown(parent, cfg)) {
                 HudKit.cloak(parent);
             }
             if (stage != null) {
@@ -300,14 +309,15 @@ package {
             if (hooked) {
                 HudKit.here(this, letGo);
             }
-            if (HudKit.spectating(parent)) {
+            if (HudKit.standDown(parent, cfg)) {
                 var busSp:Object = HudKit.shared(stage);
                 if (busSp != null) busSp["hudTeamActive"] = false;
                 HudKit.uncloak(parent);
-                return; // spectators keep the game's own layout (Amom)
+                return; // the game's own layout for spectators
             }
             if (!hooked) {
-                if (parent == null || (parent["mcTeamMate0"] == null && parent["mcEnemy0"] == null)) {
+                if (parent == null || (parent["mcTeamMate0"] == null && parent["mcEnemy0"] == null &&
+                        parent["mcObservedEnemy0"] == null)) {
                     return;
                 }
                 // Ask server for saved portraits layout asynchronously (onPrefs triggers layoutAsk++) without blocking hook
@@ -368,7 +378,7 @@ package {
                 } catch (err2:Error) {
                 }
             }
-            if (!enemies && frames % 1800 == 0 && HudKit.made != madeLogged) {
+            if (!enemies && !watched && frames % 1800 == 0 && HudKit.made != madeLogged) {
                 // FPS check: art loaders made so far; it must stay flat while nothing changes size
                 madeLogged = HudKit.made;
                 HudKit.log("HUDPROBE perf frames=" + frames + " artLoaders=" + HudKit.made);
@@ -388,8 +398,9 @@ package {
             foeTimes = ["", "", "", "", ""];
             foeUrls = ["", "", "", "", ""];
             enemies = host["mcEnemy0"] != null;
-            var prefix:String = enemies ? "mcEnemy" : "mcTeamMate";
-            var n:int = enemies ? 5 : 4;
+            watched = host["mcObservedEnemy0"] != null;
+            prefix = enemies ? "mcEnemy" : watched ? "mcObservedEnemy" : "mcTeamMate";
+            var n:int = enemies || watched || HudKit.spectating(parent) ? ROW_N : MATE_N;
             for (var c0:int = 0; c0 < n; c0++) {
                 clips.push(host[prefix + c0] as MovieClip);
             }
@@ -403,29 +414,64 @@ package {
             }
             HudKit.log("HUDPROBE team layout " + wantSides() + " (server " + (prefPortraits != "" ? prefPortraits : "-") + ")");
             for (var i:int = 0; i < n; i++) {
-                var clip:MovieClip = host[prefix + i] as MovieClip;
-                if (clip == null) {
-                    continue;
-                }
-                var g:Object = HudKit.group(host, [prefix + i]);
-                if (g == null) {
-                    continue;
-                }
-                var bars:Object = null;
-                if (!enemies && clip["mcHealthRes"] != null) {
-                    bars = HudKit.group(clip, ["mcHealthRes"]);
-                }
-                var bg:DisplayObject = clip["mcBg"] as DisplayObject;
-                if (bg != null) {
-                    g.ra = HudKit.seen(bg, g.holder); // fit the framed portrait as drawn (not its bars, nor hidden parts)
-                }
-                var hr:Object = clip["mcHealthRes"];
-                var tc:DisplayObject = hr != null ? hr["mcResTickContainer"] as DisplayObject : null;
-                if (tc != null && tc.filters != null && tc.filters.length > 0) {
-                    tc.filters = []; // no glow on a layer the game redraws on every change (blocks: HudKit.resourceBlocks)
-                }
-                mates.push({group: g, clip: clip, bars: bars});
+                addMate(i);
             }
+        }
+
+        private function addMate(i:int):void {
+            var clip:MovieClip = host[prefix + i] as MovieClip;
+            if (clip == null) {
+                return;
+            }
+            var g:Object = HudKit.group(host, [prefix + i]);
+            if (g == null) {
+                return;
+            }
+            var bars:Object = null;
+            if (!enemies && clip["mcHealthRes"] != null) {
+                bars = HudKit.group(clip, ["mcHealthRes"]);
+            }
+            var bg:DisplayObject = clip["mcBg"] as DisplayObject;
+            if (bg != null) {
+                g.ra = HudKit.seen(bg, g.holder); // fit the framed portrait as drawn (not its bars, nor hidden parts)
+            }
+            var hr:Object = clip["mcHealthRes"];
+            var tc:DisplayObject = hr != null ? hr["mcResTickContainer"] as DisplayObject : null;
+            if (tc != null && tc.filters != null && tc.filters.length > 0) {
+                tc.filters = []; // no glow on a layer the game redraws on every change (blocks: HudKit.resourceBlocks)
+            }
+            mates.push({group: g, clip: clip, bars: bars});
+        }
+
+        // The panel went from playing to spectating (or back) after it was hooked: the fifth portrait of the team, once,
+        // and the server's ult seconds, which only a player gets
+        private function followMode(spec:Boolean):void {
+            if (enemies || watched) {
+                return;
+            }
+            if (spec && clips.length == MATE_N) {
+                clips.push(host[prefix + MATE_N] as MovieClip);
+                addMate(MATE_N);
+                if (rings != null) {
+                    addBadge();
+                }
+            }
+            if (spec) {
+                if (told) {
+                    told = false;
+                    ults = {};
+                }
+                if (foes != null) {
+                    foes.visible = false;
+                }
+            } else if (rings != null && !subscribed) {
+                subscribe();
+            }
+        }
+
+        // the portraits in this panel's row: a spectator's fifth one is not a player's
+        private function rowN(spec:Boolean):int {
+            return enemies || watched || spec ? mates.length : Math.min(mates.length, MATE_N);
         }
 
         private function tick():void {
@@ -433,7 +479,16 @@ package {
             if (busTeam != null) {
                 busTeam["hudTeamActive"] = true;
             }
-            var side:String = enemies ? "foe" : "ally";
+            var spec:Boolean = HudKit.spectating(parent);
+            if (enemies && spec) {
+                return; // the game shows a spectator the other team in EnemyTeamPanelSpectator
+            }
+            if (watched && !spec) {
+                return;
+            }
+            followMode(spec);
+            var count:int = rowN(spec);
+            var side:String = enemies ? "foe" : watched ? "watched" : "ally";
             try {
             for (var pi:int = 0; pi < mates.length && pi < 2; pi++) {
                 var pc:Object = mates[pi].clip;
@@ -597,8 +652,8 @@ package {
                 rowY = topFix;
             }
             rowBase = rowY;
-            if (!enemies && mates.length > 0) {
-                allyLeftX = crestL - mates.length * (pw * ALLY_K + GAP * s);
+            if (!enemies && !watched && count > 0) {
+                allyLeftX = crestL - count * (pw * ALLY_K + GAP * s);
             }
             if (wantSides()) {
                 // build 22 (Decade: the side portraits a bit big, the top ones a bit small; both columns alike): the sides
@@ -625,7 +680,7 @@ package {
                     }
                 }
             }
-            if (!enemies) {
+            if (!enemies && !watched) {
                 try {
                     tameTarget();
                 } catch (eT:Error) {
@@ -643,18 +698,18 @@ package {
             // before enemy portraits (foeRow) are positioned — zero 1-tick size/Y flicker between the two rows.
             if (sides) {
                 var spw:Number = pw * ALLY_K, sph:Number = ph * ALLY_K;
-                for (var j:int = 0; j < mates.length; j++) {
+                for (var j:int = 0; j < count; j++) {
                     var mj:Object = mates[j];
                     var yj:Number = y0 + j * (sph + 3 * s);
                     // build 22 (Decade: the left column did not sit on the edge): flush, the frame's own margin taken off
-                    var xj:Number = enemies ? W - spw : -sideOff;
+                    var xj:Number = enemies ? W - spw : watched ? W - spw + sideOff : -sideOff;
                     if (j == 0) {
-                        sideX0 = xj;
+                        sideX0 = watched ? xj + spw : xj; // the column's outer edge
                     }
                     HudKit.fit(mj.group, new Rectangle(xj, yj, spw, sph));
                     barsIn(mj, xj, yj, spw, sph);
                 }
-                if (!enemies) {
+                if (!enemies && !spec) {
                     var apwS:Number = pw * ALLY_K, aphS:Number = ph * ALLY_K;
                     var cwS:Number = allyFw > 0 ? allyFw : apwS * 0.8, chS:Number = allyFh > 0 ? allyFh : aphS;
                     var ex:Number = allyFx > -9999 ? W - Math.max(0, allyFx) - cwS : W - cwS;
@@ -678,21 +733,21 @@ package {
                 return;
             }
             var prevTopFix:Number = topFix;
-            for (var i:int = 0; i < mates.length; i++) {
+            for (var i:int = 0; i < count; i++) {
                 var m:Object = mates[i];
                 var apw:Number = enemies ? pw : pw * ALLY_K, aph:Number = enemies ? ph : ph * ALLY_K;
-                var x:Number = enemies ? crestR + GAP * s + i * (pw + GAP * s) : crestL - (i + 1) * (apw + GAP * s);
-                if (!enemies && i == mates.length - 1) {
+                var x:Number = enemies || watched ? crestR + GAP * s + i * (apw + GAP * s) : crestL - (i + 1) * (apw + GAP * s);
+                if (!enemies && !watched && i == count - 1) {
                     allyLeftX = x; // build 28: the leftmost ally, for the target frame
                 }
                 HudKit.fit(m.group, new Rectangle(x, rowY, apw, aph));
                 barsIn(m, x, rowY, apw, aph);
             }
             // If barsIn adjusted topFix on mates[0], re-apply immediately in this same tick so there is zero vertical bounce
-            if (!enemies && rowAtTop && tDrop == 0 && Math.abs(topFix - prevTopFix) > 0.25) {
+            if (!enemies && !watched && rowAtTop && tDrop == 0 && Math.abs(topFix - prevTopFix) > 0.25) {
                 rowY = topFix;
                 rowBase = rowY;
-                for (var i2:int = 0; i2 < mates.length; i2++) {
+                for (var i2:int = 0; i2 < count; i2++) {
                     var m2:Object = mates[i2];
                     var apw2:Number = pw * ALLY_K, aph2:Number = ph * ALLY_K;
                     var x2:Number = crestL - (i2 + 1) * (apw2 + GAP * s);
@@ -705,7 +760,7 @@ package {
             rowAt = {x0: crestR + GAP * s + (apw0 - cw) * 0.5, y: allyFy > -9999 ? allyFy : rowY + (aph0 - ch) * 0.5,
                 pw: cw, ph: ch,
                 gap: GAP * s + apw0 - cw};
-            if (!enemies) {
+            if (!enemies && !spec) {
                 try {
                     foeRow();
                 } catch (eF:Error) {
@@ -907,10 +962,14 @@ package {
             if (m == mates[0]) {
                 // the first ally frame's art place (from its face when known): the enemies mirror it
                 allyFx = allyFaceX >= 0 ? allyFaceX - HudKit.TEAM_FACE[0] * allyFw : fb.x;
+                if (watched && allyFaceX >= 0) {
+                    // the game's frame for the second team is the first one mirrored: from the face's right edge
+                    allyFx = allyFaceX + HudKit.TEAM_FACE_PX * ak - (1 - HudKit.TEAM_FACE[0]) * allyFw;
+                }
                 allyFy = allyFaceX >= 0 ? allyFaceY - HudKit.TEAM_FACE[1] * allyFh : fb.y;
                 // build 26 (build 25 log: both rows at y -5 at the smaller HUD Scale, 5 px cut): the top row is moved
                 // down by what its frame stands over the screen's top, so the frame sits flush at 0
-                if (!sidesNow && rowAtTop && tDrop == 0) {
+                if (!sidesNow && rowAtTop && tDrop == 0 && !watched) {
                     if (allyFy < -0.5) {
                         topFix = Math.min(40, topFix - allyFy);
                         layoutAsk++;
@@ -920,7 +979,7 @@ package {
                     }
                 }
                 if (sidesNow && !enemies) {
-                    var off:Number = Math.max(0, Math.min(allyFw * 0.3, allyFx - sideX0));
+                    var off:Number = Math.max(0, Math.min(allyFw * 0.3, watched ? sideX0 - allyFx - allyFw : allyFx - sideX0));
                     if (Math.abs(off - sideOff) > 0.5) {
                         sideOff = Math.round(off * 2) / 2;
                     }
@@ -938,17 +997,29 @@ package {
         // ---- ult seconds ----
 
         private function hookUlts():void {
-            var model:TextField = firstText(host);
             rings = new Sprite();
             HudKit.noHit(rings);
             rings.mouseEnabled = false;
             host.addChild(rings);
             for (var i:int = 0; i < clips.length; i++) {
-                var t:TextField = HudKit.textLike(model, 15, ULT_TEXT_RGB, "center");
-                t.visible = false;
-                host.addChild(t);
-                badges.push(t);
+                addBadge();
             }
+            if (!watched && !HudKit.spectating(parent)) {
+                subscribe();
+            }
+        }
+
+        private function addBadge():void {
+            var t:TextField = HudKit.textLike(firstText(host), 15, ULT_TEXT_RGB, "center");
+            t.visible = false;
+            host.addChild(t);
+            badges.push(t);
+        }
+
+        private var subscribed:Boolean = false;
+
+        private function subscribe():void {
+            subscribed = true;
             var side:String = enemies ? "enemies" : "allies";
             var events:Object = {};
             events["hud." + side] = onUlts;
@@ -960,7 +1031,7 @@ package {
         // what comes over the channel is checked before use: slots in range, numbers sane
         private function onUlts(d:Object):void {
             var list:Array = d != null ? (enemies ? d.enemies : d.mates) as Array : null;
-            if (list == null) {
+            if (list == null || HudKit.spectating(parent)) {
                 return;
             }
             var now:int = getTimer();
@@ -1040,6 +1111,7 @@ package {
         // is not read here. Bots and players without HudInfoPing send nothing: no seconds, the ready mark only.
         private function readNative():void {
             var now:int = getTimer();
+            var spec:Boolean = HudKit.spectating(parent); // the seconds come over the team chat: a player's only
             for (var i:int = 0; i < clips.length; i++) {
                 var clip:MovieClip = clips[i];
                 if (clip == null || enemies) {
@@ -1048,7 +1120,7 @@ package {
                 var btn:Object = clip["mcIcon"];
                 var pic:Object = btn != null ? btn["mcIcon"] : null;
                 var url:String = HudKit.iconUrl(pic);
-                var rec:Object = HudKit.allyRecord(stage, url);
+                var rec:Object = spec ? null : HudKit.allyRecord(stage, url);
                 var on:DisplayObject = clip["mcUltOn"] as DisplayObject;
                 var n:Object = native[i];
                 var r:Number = rec != null ? Number(rec.r) : NaN;

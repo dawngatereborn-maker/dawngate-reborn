@@ -45,13 +45,14 @@ var HudSettings = []byte("dawngate-hud\t1\nend\n")
 
 var (
 	// HudBar is the bottom bar's middle section (passive, Q W E R, D F G, health and resource), the team portraits
-	// (HudTeam, once in each team's panel) and the minimap's frame (HudMap).
+	// (HudTeam, once in each team's panel, players' and spectators') and the minimap's frame (HudMap).
 	HudBar = Spec{What: "the HUD rework's bar, portraits and minimap", Source: "game/Data/art.snap",
 		Rel: "game/Data/zz_HudBar.snap", MoviePath: "UI/Scaleform/CDN/swf/art/HUD_002_Source.gfx",
 		Class: "HudBar", CharID: 2000, Depth: 2000, Tags: HudBarTags, Into: []string{"AbilityPanel"},
 		Extra: []snap.File{{Name: HudSettingsPath, Data: HudSettings}},
 		More: []Part{
-			{Class: "HudTeam", CharID: 2001, Depth: 2001, Tags: HudTeamTags, Into: []string{"TeamPanel", "EnemyTeamPanel"}},
+			{Class: "HudTeam", CharID: 2001, Depth: 2001, Tags: HudTeamTags, Into: []string{"TeamPanel", "EnemyTeamPanel",
+				"EnemyTeamPanelSpectator"}},
 			{Class: "HudMap", CharID: 2002, Depth: 2002, Tags: HudMapTags, Into: []string{"Minimap"}},
 		}}
 	// HudShaper is the bar's portrait column, items and vim box, the stat grid on C, and the crest (HudScore).

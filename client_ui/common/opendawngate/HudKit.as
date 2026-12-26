@@ -318,14 +318,20 @@ package opendawngate {
             return u > 1 ? 1 + (u - 1) * 0.4 : 1 + (u - 1) * 0.5;
         }
 
-        // Spectators keep the game's own layout (Amom, 2026-12-21): the spectator HUD has its own team bars and
-        // overlays that the merged bar would clash with. Every panel root is a HUDElement with isSpectating.
+        // Every panel root is a HUDElement with isSpectating. While watching, the game fills the bottom panels for the
+        // player being watched, and the portraits of both teams (HudTeam: TeamPanel and EnemyTeamPanelSpectator).
         public static function spectating(root:Object):Boolean {
             try {
                 return root != null && root["isSpectating"] === true;
             } catch (err:Error) {
             }
             return false;
+        }
+
+        // Spectators see this HUD too (Decade, 2026-12-26; from 2026-12-21 to then they kept the game's own layout).
+        // Setting "spectator" 0: the game's own layout for them again.
+        public static function standDown(root:Object, c:Object):Boolean {
+            return !on(c, "spectator") && spectating(root);
         }
 
         // the player's persona, as the shop's ShopGuides finds it ("" until the chat knows it)

@@ -560,7 +560,7 @@ package {
 
         private function onFrame(e:Event):void {
             frames++;
-            if (!hooked && !off && parent != null && !HudKit.spectating(parent)) {
+            if (!hooked && !off && parent != null && !HudKit.standDown(parent, cfg)) {
                 HudKit.cloak(parent);
             }
             if (stage != null) {
@@ -589,9 +589,13 @@ package {
             if (hooked) {
                 HudKit.here(this, letGo);
             }
-            if (HudKit.spectating(parent)) {
+            if (HudKit.standDown(parent, cfg)) {
                 HudKit.uncloak(parent);
-                return; // spectators keep the game's own layout (Amom)
+                return; // the game's own layout for spectators
+            }
+            if (HudKit.spectating(parent) && (levels != "" || guideSpells.length > 0)) {
+                levels = ""; // the guide is for the one who plays
+                guideSpells = [];
             }
             if (lastPl != null) {
                 placeSpellSelect();
@@ -2518,8 +2522,8 @@ package {
         private var panelRef:Object = null;
 
         private function askPinned():void {
-            if (!HudKit.connected) {
-                return;
+            if (!HudKit.connected || HudKit.spectating(parent)) {
+                return; // watching: the bar is another player's, no guide to follow
             }
             var c:String = myClass();
             if (c == "" || c == pinnedFor) {
@@ -2733,7 +2737,7 @@ package {
         // guides.match {shaper, pinned, guides}, the shop's list. With none pinned its first guide stands in (the shop's
         // next buy follows it too, ShopGuides.publishNext), until the player unpins one: its spells are marked then
         private function onMatch(d:Object):void {
-            if (hasPin || unpinned || d == null || !(d.guides is Array)) {
+            if (HudKit.spectating(parent) || hasPin || unpinned || d == null || !(d.guides is Array)) {
                 return;
             }
             var gs:Array = d.guides as Array;
@@ -2760,7 +2764,7 @@ package {
             suggest = false;
             var asked:Boolean = pinAsks > 0;
             pinAsks = Math.max(0, pinAsks - 1);
-            if (d == null) {
+            if (d == null || HudKit.spectating(parent)) {
                 guideSpells = [];
                 return;
             }
