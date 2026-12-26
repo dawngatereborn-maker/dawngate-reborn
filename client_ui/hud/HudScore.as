@@ -492,54 +492,38 @@ package {
             netText.y = b.y + b.height * NET_BOX[1] + (bh - netText.height) * 0.5;
         }
 
-        // The K/D/A strip at STRIP_K of the size the game gives it, its right edge where the game put it (again if the
-        // game sets it back)
-        // the game's own place for the top right strip, and what we last set
-        private var stripGame:Object = null;
-        private var stripSet:Object = null;
+        // The K/D/A strip, STRIP_K of the game's size (Decade, build 13), its right end in the screen's top right corner.
+        // The game's ScorePanel.PositionOnScreen sets only the strip's x, never its scale, and does so again on every
+        // redraw. An x that had changed was taken for the game's own place together with our own scale, so each redraw
+        // made the strip smaller (0.85, 0.72, 0.61 ...) with its left end standing still: a gap at the right. At a HUD
+        // Scale over 100 % the sprite HudInfoPing puts the strip in (rg) is also off by the panel's scaleX, which
+        // reads as width over first width, so the strip slid to the left, into the crest. So nothing is read back
+        // here: the strip's size is fixed, and its place comes from where the screen's corner is in its parent, and
+        // only numbers are used (never its bounds: in the client a masked Loader counts its whole atlas, build 14).
+        private static const STRIP_W:Number = 411;       // mcRightSide.mcBg2 is 412 wide; the art's last column is empty
         private var stripLogged:String = "";
 
-        // Smaller K/D/A strip (Decade, build 13), scaled about the screen's top right corner with numbers only. Build 14
-        // lost the strip: the old way kept its right edge by getBounds, and in the client a masked Loader counts its
-        // whole atlas, so the strip was pushed off the screen. Whenever the game sets x, y or scale itself, that
-        // becomes its own place again.
         private function stripSize():void {
             var rs:MovieClip = host["mcRightSide"] as MovieClip;
             if (rs == null || rs.parent == null || stage == null) {
                 return;
             }
-            // build 15: the client stores x, y and scale with rounding (twips, fixed point), so an exact compare saw
-            // our own 0.7 as the game's and shrank it again every update (1, 0.7, 0.49 ... 0). Only a clear change
-            // is the game's own
-            if (stripGame == null || stripSet == null || Math.abs(rs.x - stripSet.x) > 1 || Math.abs(rs.y - stripSet.y) > 1 ||
-                    Math.abs(rs.scaleX - stripSet.s) > 0.01) {
-                stripGame = {x: rs.x, y: rs.y, s: rs.scaleX};
-            }
-            if (stripGame.s < 0.2) {
-                return; // never build on a collapsed scale
-            }
             var k:Number = HudKit.STRIP_K;
             var corner:Point = rs.parent.globalToLocal(new Point(stage.stageWidth, 0));
-            var nx:Number = corner.x - (corner.x - stripGame.x) * k;
-            var ny:Number = corner.y + (stripGame.y - corner.y) * k;
-            var ns:Number = stripGame.s * k;
-            // never off the screen: then the game's own place
-            var left:Point = rs.parent.globalToLocal(new Point(0, 0));
-            if (!(nx > left.x && nx < corner.x && ny >= corner.y - 1 && ny < corner.y + stage.stageHeight)) {
-                nx = stripGame.x;
-                ny = stripGame.y;
-                ns = stripGame.s;
+            var nx:Number = corner.x - STRIP_W * k, ny:Number = corner.y;
+            if (isNaN(nx) || isNaN(ny)) {
+                return;
             }
-            if (Math.abs(rs.x - nx) > 0.5 || Math.abs(rs.y - ny) > 0.5 || Math.abs(rs.scaleX - ns) > 0.002) {
-                rs.scaleX = rs.scaleY = ns;
+            // the client stores places and scales rounded (build 15): only a clear difference is set again
+            if (Math.abs(rs.x - nx) > 0.2 || Math.abs(rs.y - ny) > 0.2 || Math.abs(rs.scaleX - k) > 0.002) {
+                rs.scaleX = rs.scaleY = k;
                 rs.x = nx;
                 rs.y = ny;
             }
-            stripSet = {x: nx, y: ny, s: ns};
             var line:String = Math.round(rs.x) + "," + Math.round(rs.y) + " s=" + Math.round(rs.scaleX * 1000) / 1000 + " w=" + stage.stageWidth;
             if (line != stripLogged) {
                 stripLogged = line;
-                HudKit.log("HUDPROBE strip " + line + " game=" + Math.round(stripGame.x) + "," + Math.round(stripGame.y) + " s=" + Math.round(stripGame.s * 1000) / 1000);
+                HudKit.log("HUDPROBE strip " + line);
             }
         }
 
