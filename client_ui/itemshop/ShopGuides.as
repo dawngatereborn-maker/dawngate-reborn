@@ -315,6 +315,11 @@ package {
             view.addChild(bw);
             info = new Sprite();
             view.addChild(info);
+            spellLayer = new Sprite();
+            spellLayer.mouseEnabled = false;
+            spellLayer.mouseChildren = false;
+            noHit(spellLayer);
+            view.addChild(spellLayer);
             buildImport();
             // the bottom
             var il:TextField = txt(12, DIM);
@@ -471,28 +476,85 @@ package {
             }
         }
 
-        // unused: only those this draw didn't hand out (another guide's), the same loss waits for them in the pool
-        private static function dropSpells(unused:Boolean = false):void {
-            for (var id:String in iconPool) {
-                if (id.indexOf(SPELL_PATH) != 0) {
-                    continue;
+        // The spell pictures have a layer of their own over the right column. A redraw (each Pin click makes two) empties
+        // that column; with the pictures in it, they went off the stage and back each time, and after a few quick
+        // clicks on Pin they were black until the shop was opened again. Here they stay on the stage: a redraw only
+        // moves them. Another guide's pictures wait under the first cell's black square, still drawn, so the client
+        // keeps their textures and going back and forth between guides loads nothing twice (12 spells at most).
+        private var spellLayer:Sprite = null;
+        private var spellPics:Object = {};     // picture path -> its Loader
+        private var spellCells:Shape = null;   // the frames and black squares, over the waiting pictures
+
+        private function placeSpells(names:Array, x:Number, y:Number):void {
+            if (names.length == 0 || !spellsOn) { // off the screen nothing is shown: showSpells draws again
+                dropSpells();
+                return;
+            }
+            if (spellCells == null) {
+                spellCells = new Shape();
+                spellLayer.addChild(spellCells);
+            }
+            var g:Graphics = spellCells.graphics;
+            g.clear();
+            var waiting:Object = {}, path:String, ld:Loader;
+            for (path in spellPics) {
+                waiting[path] = true;
+            }
+            for (var j:int = 0; j < names.length; j++) {
+                g.beginFill(0x6D5A2E);
+                g.drawRect(x + j * 28 - 2, y - 2, 28, 28);
+                g.endFill();
+                g.beginFill(0);
+                g.drawRect(x + j * 28 - 1, y - 1, 26, 26);
+                g.endFill();
+                path = SPELL_PATH + names[j] + ".dds";
+                ld = spellPics[path] as Loader;
+                if (ld == null) {
+                    ld = spellPics[path] = spellPic(path);
                 }
-                var kept:Array = [];
-                for each (var s:Sprite in iconPool[id]) {
-                    if (unused && iconGiven[s] === iconGen) {
-                        kept.push(s);
-                        continue;
-                    }
-                    if (s.parent != null) {
-                        s.parent.removeChild(s);
-                    }
-                    try {
-                        Loader(s.getChildAt(0)).unload();
-                    } catch (err:Error) {
-                    }
-                    delete iconGiven[s];
+                delete waiting[path];
+                ld.x = x + j * 28;
+                ld.y = y;
+                spellLayer.addChild(ld); // to the top: over the cells
+            }
+            for (path in waiting) {
+                ld = spellPics[path] as Loader;
+                ld.x = x;
+                ld.y = y;
+                if (spellLayer.getChildIndex(ld) > spellLayer.getChildIndex(spellCells)) {
+                    spellLayer.setChildIndex(ld, 0);
                 }
-                iconPool[id] = kept;
+            }
+        }
+
+        private static function spellPic(path:String):Loader {
+            var ld:Loader = new Loader();
+            noHit(ld);
+            ld.contentLoaderInfo.addEventListener(Event.COMPLETE, function (e:Event):void {
+                fitLoader(ld, 24, 24, path);
+            });
+            ld.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, function (e:Event):void {});
+            try {
+                ld.load(new URLRequest("img://" + path));
+            } catch (err:Error) {
+            }
+            return ld;
+        }
+
+        private function dropSpells():void {
+            for (var path:String in spellPics) {
+                var ld:Loader = spellPics[path] as Loader;
+                if (ld.parent != null) {
+                    ld.parent.removeChild(ld);
+                }
+                try {
+                    ld.unload();
+                } catch (err:Error) {
+                }
+            }
+            spellPics = {};
+            if (spellCells != null) {
+                spellCells.graphics.clear();
             }
         }
 
@@ -1183,7 +1245,8 @@ package {
             }
         }
 
-        // the pinned guide; with none pinned yet, the top one, as the mock shows it (the server is told only on Pin)
+        // the pinned guide, "" with none. The top guide used to stand in for it and read "Pinned" though the server knew
+        // of no pin, so the first click on it really unpinned (publishNext still follows the top guide until a pin)
         // a guide's item clicked: select it and show it where it is sold (its tree on Items, or Consumables)
         private function openItem(k:String):void {
             bus.select(k, false);
@@ -1199,15 +1262,7 @@ package {
             if (pinLocal != null) {
                 return pinLocal; // the player's own pick this match ("" after Unpin): no top-guide stand-in then
             }
-            if (pinned != "") {
-                return pinned;
-            }
-            for each (var g:Object in guides) {
-                if (!g.local && String(g.id) != "") {
-                    return String(g.id);
-                }
-            }
-            return "";
+            return pinned;
         }
 
         private function hsig(h:Object):String {
@@ -1666,6 +1721,7 @@ package {
         private function drawInfo():void {
             clear(info);
             var g:Object = guide();
+            var spellNames:Array = [], spellY:Number = 0;
             var hd:TextField = txt(15, LABEL);
             hd.text = "This guide";
             hd.x = 764;
@@ -1674,6 +1730,7 @@ package {
             info.addChild(hd);
             importBox.visible = true;
             if (g == null) {
+                dropSpells();
                 return;
             }
             var y:Number = 168;
@@ -1725,27 +1782,18 @@ package {
                 info.addChild(sp);
                 y += 21;
                 for (var j:int = 0; j < spells.length && j < 8; j++) {
-                    var sf:Sprite = new Sprite();
-                    sf.x = SIDE_X + j * 28;
-                    sf.y = y;
-                    sf.graphics.beginFill(0x6D5A2E);
-                    sf.graphics.drawRect(-2, -2, 28, 28);
-                    sf.graphics.endFill();
-                    sf.graphics.beginFill(0);
-                    sf.graphics.drawRect(-1, -1, 26, 26);
-                    sf.graphics.endFill();
                     var nm:String = Str.keep(String(spells[j]), Str.LETTERS);
                     if (nm.indexOf("Spell") == 0 && nm.length > 5) {
                         nm = nm.substr(5); // "Spell_Vanquish" and "Vanquish" are the same spell
                     }
-                    if (spellsOn) { // off the screen the cell stays empty: showSpells fills it
-                        sf.addChild(load(SPELL_PATH + nm + ".dds", 24));
+                    if (spellNames.indexOf(nm) < 0) {
+                        spellNames.push(nm);
                     }
-                    info.addChild(sf);
                 }
+                spellY = y;
                 y += 32;
             }
-            dropSpells(true);
+            placeSpells(spellNames, SIDE_X, spellY);
             var rt:TextField = txt(15, LABEL);
             rt.text = "Rate this guide";
             rt.x = SIDE_X;
@@ -2103,6 +2151,7 @@ package {
         private function onGone(e:Event):void {
             removeEventListener(Event.ENTER_FRAME, onFrame);
             releaseIcons();
+            dropSpells();
             try {
                 channel.close();
             } catch (err:Error) {
