@@ -829,10 +829,9 @@ package {
                 tWrap = findTargetWrap();
                 if (tWrap == null || tWrap.numChildren < 1) {
                     tWrap = null;
-                    if (tDrop != 0) {
-                        tDrop = 0;
-                        layoutAsk++;
-                    }
+                    // HUD Scale 100 %: no wrap. A spectator's row has five portraits, so at 1920x1080 and below the
+                    // watched player's frame reaches it here too (real game, 2026-12-26)
+                    dropUnder(HudKit.spectating(parent) ? findTarget() : null);
                     return;
                 }
             }
@@ -868,10 +867,21 @@ package {
                 tFit.scaleX = tFit.scaleY = k;
             }
             // Only drop the portrait row if TargetPanel itself is genuinely visible on screen (never for hidden tWrap!)
-            var tp:DisplayObject = tWrap.numChildren > 0 ? tWrap.getChildAt(0) : null;
-            var tpShown:Boolean = (tp != null && tp.visible && tp.alpha > 0.01 && tWrap.visible);
+            dropUnder(tWrap.visible ? tWrap.getChildAt(0) : null);
+            var said:String = Math.round(tWrap.scaleX * 100) + "/" + Math.round(k * 100);
+            if (said != tSaid && tWrap.visible) {
+                tSaid = said;
+                var b:Rectangle = tWrap.getBounds(stage);
+                HudKit.log("HUDPROBE target frame wrap " + Math.round(tWrap.scaleX * 100) + "% fit " + Math.round(k * 100) +
+                    "% at " + Math.round(b.x) + "," + Math.round(b.y) + " " + Math.round(b.width) + "x" + Math.round(b.height) +
+                    " row left " + Math.round(allyLeftX) + " y " + Math.round(rowBase));
+            }
+        }
+
+        // the row goes under the target's frame tp while that reaches the leftmost portrait (null: no frame shown)
+        private function dropUnder(tp:DisplayObject):void {
             var drop:Number = 0;
-            if (!sidesNow && tpShown && allyLeftX > -9999) {
+            if (!sidesNow && tp != null && tp.visible && tp.alpha > 0.01 && allyLeftX > -9999) {
                 var tbg:DisplayObject = (tp is DisplayObjectContainer) ? DisplayObjectContainer(tp).getChildByName("mcMainBg") : null;
                 var tb:Rectangle;
                 var tr:Number;
@@ -881,7 +891,7 @@ package {
                     tr = tb.right;
                     tm = tb.bottom;
                 } else {
-                    tb = tWrap.getBounds(stage);
+                    tb = tp.getBounds(stage);
                     tr = tb.x + tb.width * 0.78;
                     tm = tb.y + tb.height * 0.8;
                 }
@@ -894,14 +904,18 @@ package {
                 layoutAsk++;
                 HudKit.log("HUDPROBE target frame " + (drop > 0 ? "reaches the ally row: row down to " + drop : "clear: row back up"));
             }
-            var said:String = Math.round(tWrap.scaleX * 100) + "/" + Math.round(k * 100);
-            if (said != tSaid && tWrap.visible) {
-                tSaid = said;
-                var b:Rectangle = tWrap.getBounds(stage);
-                HudKit.log("HUDPROBE target frame wrap " + Math.round(tWrap.scaleX * 100) + "% fit " + Math.round(k * 100) +
-                    "% at " + Math.round(b.x) + "," + Math.round(b.y) + " " + Math.round(b.width) + "x" + Math.round(b.height) +
-                    " row left " + Math.round(allyLeftX) + " y " + Math.round(rowBase));
+        }
+
+        // the game's own TargetPanel, unwrapped
+        private var tPanel:DisplayObject = null;
+        private var tLookAt:int = -100000;
+
+        private function findTarget():DisplayObject {
+            if ((tPanel == null || tPanel.stage == null) && getTimer() - tLookAt >= 1000) {
+                tLookAt = getTimer();
+                tPanel = HudKit.findByChildren(stage, ["mcItem0", "mcSpell0", "mcHealthRes"], 8) as DisplayObject;
             }
+            return tPanel != null && tPanel.stage != null ? tPanel : null;
         }
 
         // A teammate's health and resource bars inside the frame's bottom band, under the portrait (mock v5.27), where

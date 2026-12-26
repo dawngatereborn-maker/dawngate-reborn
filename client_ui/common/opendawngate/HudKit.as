@@ -46,6 +46,7 @@ package opendawngate {
     import flash.text.TextField;
     import flash.text.TextFormat;
     import flash.utils.Dictionary;
+    import flash.utils.getQualifiedClassName;
     import flash.utils.getTimer;
     import flash.utils.setTimeout;
 
@@ -1252,6 +1253,7 @@ package opendawngate {
                     mc["portraits"] = "";
                     mc["portraitsSeq"] = 0;
                     mc["ownSide"] = "";
+                    mc["watched"] = ""; // spectating: the watched player's class, "-" for nobody (HudShaper, ShopGuides)
                     mc["mapSize"] = 0; // HudMap: the player's map size in per cent, 0 until the server answered
                     mc["flameBlue"] = NaN;
                     mc["flameRed"] = NaN;
@@ -1437,6 +1439,35 @@ package opendawngate {
         private static const CLOAK_MAX_MS:int = 3000, CLOAK_MAX_CALLS:int = 10;
         private static var firstSeen:Dictionary = new Dictionary(true); // panel -> when it was first cloaked
 
+        // A match left at a HUD Scale other than 100 %: the game can't take its panels off, they sit in HudInfoPing's
+        // wraps (__dgHudWrap_...), and the next match's were laid over them. A spectator watching nobody has no new
+        // bar, so the last match's stood there with its last player (real game, 2026-12-26). The game has one panel of
+        // a kind: with a new one here, any other is the last match's and goes.
+        private static var oldGone:Dictionary = new Dictionary(true);
+
+        private static function dropOld(pd:DisplayObject):void {
+            var hud:DisplayObjectContainer = pd.parent;
+            if (hud == null) {
+                return;
+            }
+            var kind:String = getQualifiedClassName(pd);
+            for (var i:int = hud.numChildren - 1; i >= 0; i--) {
+                var w:DisplayObjectContainer = hud.getChildAt(i) as DisplayObjectContainer;
+                if (w == null || w == pd || w.name.indexOf("__dgHudWrap_") != 0) {
+                    continue;
+                }
+                for (var j:int = w.numChildren - 1; j >= 0; j--) {
+                    var o:DisplayObject = w.getChildAt(j);
+                    if (o != pd && getQualifiedClassName(o) == kind) {
+                        o.visible = false;
+                        delete savedAlpha[o];
+                        w.removeChild(o);
+                        log("HUD: the last match's " + kind + " taken out");
+                    }
+                }
+            }
+        }
+
         // Hide a panel at alpha 0 before its first paint so the old HUD never flashes on match join.
         public static function cloak(pd:DisplayObject):void {
             if (pd == null) {
@@ -1448,6 +1479,14 @@ package opendawngate {
             var now:int = getTimer();
             if (firstSeen[pd] == null) {
                 firstSeen[pd] = now;
+            }
+            if (oldGone[pd] == null && pd.parent != null) { // its first cloak comes before the game has placed it
+                oldGone[pd] = true;
+                try {
+                    dropOld(pd);
+                } catch (err:Error) {
+                    fail("dropOld", err);
+                }
             }
             var w:Object = waited[pd];
             if (w == null) {

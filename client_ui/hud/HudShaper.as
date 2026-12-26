@@ -849,8 +849,14 @@ package {
         }
 
         private function texts():void {
-            if (HudKit.spectating(parent)) {
+            var spec:Boolean = HudKit.spectating(parent);
+            if (spec) {
                 watchPlayer();
+            }
+            var hud:Object = HudKit.shared(stage);
+            if (hud != null) { // for the item shop's guides: whose they are ("-": nobody is watched)
+                var cls:String = spec && parent.visible ? HudKit.classOf(watchedUrl) : "";
+                hud["watched"] = spec && cls == "" ? "-" : cls;
             }
             var coins:TextField = host["mcCoins"] as TextField;
             var changed:Boolean = false;

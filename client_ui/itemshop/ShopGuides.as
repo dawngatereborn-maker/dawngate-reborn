@@ -220,8 +220,42 @@ package {
             });
         }
 
+        // A spectator's shop is the watched player's: its guides are for that player's Shaper, not for the chat's name
+        // of the local user ("Spectator"). HudShaper puts the class on the HUD's shared clip: "" for a player, "-"
+        // while nobody is watched.
+        private var watched:String = "";
+
+        private function followWatched():void {
+            var hud:Object = stage != null ? stage.getChildByName("__dgHudBus") : null;
+            var w:String = hud != null && hud["watched"] is String ? String(hud["watched"]) : "";
+            if (w == watched) {
+                return;
+            }
+            watched = w;
+            hint = "";
+            for each (var c:String in CLASSES) {
+                if (c.toLowerCase() == w.toLowerCase()) {
+                    hint = c;
+                }
+            }
+            shaperName = "";
+            server = [];
+            guides = [];
+            recGuide = null;
+            pinned = "";
+            pinLocal = null;
+            cur = "";
+            recSig = "?";
+            drawn = "";
+            fetched = fetching = false;
+            retryAt = frames;
+        }
+
         private function onFrame(e:Event):void {
             frames++;
+            if (frames % 10 == 0) {
+                followWatched();
+            }
             if (frames < 12) {
                 return;
             }
@@ -402,7 +436,7 @@ package {
                     placeNative();
                     if (bus.items != null) {
                         readRec();
-                        if (!fetched && !fetching && frames >= retryAt && (hint != "" || frames >= 60)) {
+                        if (!fetched && !fetching && frames >= retryAt && (hint != "" || frames >= 60 && watched == "")) {
                             fetching = true;
                             send("guides.match", matchArgs());
                         }
@@ -422,7 +456,7 @@ package {
                 }
                 return;
             }
-            if (!fetched && !fetching && frames >= retryAt) {
+            if (!fetched && !fetching && frames >= retryAt && (watched == "" || hint != "")) {
                 fetching = true;
                 send("guides.match", matchArgs());
             }
@@ -1120,10 +1154,10 @@ package {
                 }
             } catch (err:Error) {
             }
-            if (hint == "") {
+            if (hint == "" && watched == "") {
                 hint = shaperHint();
             }
-            if (hint == "" || shaperName == "") {
+            if (watched == "" && (hint == "" || shaperName == "")) {
                 var ch:String = chatShaper();
                 if (hint == "" && ch != "") {
                     hint = ch;
@@ -1156,6 +1190,10 @@ package {
             fetching = false;
             linger();
             if (d == null || !(d.guides is Array)) {
+                return;
+            }
+            if (watched != "" && d.shaper is String && String(d.shaper) != hint) {
+                retryAt = frames + 30; // the answer for the player watched before: ask for this one
                 return;
             }
             fetched = true;
@@ -2032,6 +2070,9 @@ package {
         }
 
         private function matchArgs():Object {
+            if (watched != "") {
+                return hint != "" ? {shaper: hint} : {};
+            }
             if (hint == "") {
                 hint = shaperHint();
             }
