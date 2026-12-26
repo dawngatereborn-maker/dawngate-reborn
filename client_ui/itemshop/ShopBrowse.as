@@ -223,7 +223,7 @@ package {
         private static const SIDE_X:Number = 766, SIDE_W:Number = 238, SIDE_BOTTOM:Number = 571;
         // colours (the shop's and the design's)
         private static const WHITE:uint = 0xFFFFFF, LABEL:uint = 0xF2F2F2, DIM:uint = 0xA79F93, MUTED:uint = 0x9C9A9C;
-        private static const ACCENT:uint = 0x83F5EA, TEAL:uint = 0x3FB8B0, PRICE:uint = 0xEFE4C4, RED:uint = 0xE0201A;
+        private static const ACCENT:uint = 0x83F5EA, TEAL:uint = 0x3FB8B0, PRICE:uint = 0xEFE4C4, RED:uint = 0xFF5A48;
         private static const LINE:uint = 0x3D382E, TREE_LINE:uint = 0x6B6250, OWN:uint = 0x8FF08F;
         private static const PRICE_GLOW:GlowFilter = new GlowFilter(0xFFC85A, 0.45, 4, 4, 1, 2);
         private static const SEL_GLOW:GlowFilter = new GlowFilter(ACCENT, 0.5, 10, 10, 1, 2);
@@ -787,14 +787,14 @@ package {
 
         private function drawPanes():void {
             if (tab == "items") {
-                drawTabs();
+                drawPath();
                 head("Filter by stat", 18);
                 drawRail();
                 if (query != "") {
                     head("Search results", 190);
                     drawSearch();
                 } else if (tree < 0) {
-                    head(view == "classic" ? "Pick an item to see its upgrades" : "Every item \u00B7 the game\u2019s shop order", 190);
+                    head(view == "classic" ? "Pick an item to see its upgrades" : "Every item", 190);
                     drawToggle();
                     if (view == "classic") {
                         drawClassic();
@@ -889,10 +889,6 @@ package {
                 return;
             }
             clearSearch();
-            if (items[k].t < 3) {
-                var b:String = treeOf(k);
-                tree = BASES.indexOf(b);
-            }
             sel = k;
             own = "";
             midScroll = 0;
@@ -922,12 +918,10 @@ package {
             clearSearch();
             own = k;
             ownSel = sel;
-            if (tree < 0 && view == "classic") {
+            if (view == "classic") {
                 clearTicks();
                 cpB = cpA = ""; // picked afresh: a second click on a Basic item would close it
                 classicPick(k);
-            } else if (tree < 0 || !pathSet(k)[BASES[tree]]) { // an item of two trees stays in the one that is open
-                tree = BASES.indexOf(treeOf(k));
             }
             midScroll = 0;
             drawn = "";
@@ -1251,21 +1245,123 @@ package {
 
         // Grid: every item in its tier's band, 12 icons a row
         private function drawGrid():void {
+            // every item with its name and price, four to a row; a filter leaves only what matches
             var y:Number = 2;
+            var any:Boolean = false;
             for (var t:int = 0; t < 3; t++) {
-                var l:Array = tiers[t];
+                var l:Array = tiers[t].filter(function (k:String, ...z):Boolean { return matches(items[k]); });
+                if (l.length == 0) {
+                    continue;
+                }
+                any = true;
                 y = band(t, l, y);
                 for (var i:int = 0; i < l.length; i++) {
-                    var tl:Sprite = mini(l[i]);
-                    tl.x = 6 + (i % 12) * 45;
-                    tl.y = y + Math.floor(i / 12) * 45;
-                    var it:Object = items[l[i]];
-                    tl.alpha = filtering() && !matches(it) ? 0.22 : 1;
-                    midBody.addChild(tl);
+                    var c:Sprite = cell(l[i], 134);
+                    c.x = 4 + (i % 4) * 136;
+                    c.y = y + Math.floor(i / 4) * 40;
+                    midBody.addChild(c);
                 }
-                y += Math.ceil(l.length / 12) * 45;
+                y += Math.ceil(l.length / 4) * 40 + 4;
+            }
+            if (!any) {
+                var no:TextField = txt(14, DIM);
+                no.text = "No item matches.";
+                no.x = 6;
+                no.y = y;
+                no.width = 400;
+                midBody.addChild(no);
             }
             midMax = Math.max(0, y - MID_H);
+        }
+
+        // an item with its picture, name and price
+        private function cell(k:String, w:Number):Sprite {
+            var it:Object = items[k];
+            var p:Object = price(k);
+            var own:Boolean = hNow[k] > 0;
+            var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
+            var g:Graphics = s.graphics;
+            g.beginFill(k == sel ? 0x203A39 : 0, k == sel ? 1 : 0.01);
+            g.drawRect(0, 0, w, 38);
+            g.endFill();
+            g.beginFill(TIER_RGB[it.t]);
+            g.drawRect(2, 2, 34, 34);
+            g.endFill();
+            var ic:Sprite = icon(k, 32);
+            ic.x = 3;
+            ic.y = 3;
+            s.addChild(ic);
+            var size:Number = 13.5;
+            var nm:TextField;
+            do { // a long name in a narrow cell gets smaller letters before it is cut
+                nm = txt(size, WHITE);
+                nm.width = w - 38;
+                nm.text = nameOf(k);
+                size -= 0.5;
+            } while (nm.textWidth > w - 42 && size >= 10);
+            clipTo(nameOf(k), nm, w - 42);
+            nm.x = 39;
+            nm.y = 1;
+            s.addChild(nm);
+            if (p.p >= 0) {
+                var tag:Sprite = priceTag(String(p.p), p.ok || own, 13);
+                tag.x = 41;
+                tag.y = 19;
+                s.addChild(tag);
+            }
+            if (own) {
+                check(g, w - 14, 21, OWN);
+            }
+            if (k == sel) {
+                rim(g, 0, 0, w, 38, 1, ACCENT);
+            }
+            tagItem(s, k);
+            button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
+            return s;
+        }
+
+        // above the page: what the picked (or clicked, owned) item is built from and what it builds into
+        private function drawPath():void {
+            var k:String = own != "" ? own : sel;
+            if (k == "" || items[k] == null || items[k].t > 2) {
+                var t:TextField = txt(14, DIM);
+                t.text = "Pick an item to see what it builds from and into.";
+                t.x = 18;
+                t.y = 90;
+                t.width = 600;
+                tabsBox.addChild(t);
+                return;
+            }
+            var before:Array = [];
+            var u:String = k;
+            while (items[u].frm.length > 0 && firstOf(items[u].frm) != "") {
+                u = firstOf(items[u].frm);
+                before.unshift(u);
+            }
+            var all:Array = before.concat([k], items[k].into);
+            var w:Number = Math.min(120, Math.floor((728 - (before.length + 1) * 20) / all.length));
+            var x:Number = 14;
+            for (var i:int = 0; i < all.length; i++) {
+                if (i > 0 && i <= before.length + 1) {
+                    var a:Shape = new Shape();
+                    a.graphics.beginFill(TREE_LINE);
+                    a.graphics.drawRect(x + 2, 99, 9, 2);
+                    a.graphics.moveTo(x + 11, 95);
+                    a.graphics.lineTo(x + 17, 100);
+                    a.graphics.lineTo(x + 11, 105);
+                    a.graphics.endFill();
+                    tabsBox.addChild(a);
+                    x += 20;
+                }
+                var c:Sprite = cell(all[i], w - 2);
+                c.x = x;
+                c.y = 81;
+                if (all[i] == k && k != sel) {
+                    rim(c.graphics, 0, 0, w - 2, 38, 1, OWN);
+                }
+                tabsBox.addChild(c);
+                x += w;
+            }
         }
 
         // a tier's header: its name and count, then the cheapest to dearest price on the right
@@ -1281,20 +1377,6 @@ package {
             n.x = 6 + h.textWidth + 10;
             n.y = y - 1;
             midBody.addChild(n);
-            var lo:int = int.MAX_VALUE, hi:int = -1;
-            for each (var k:String in l) {
-                var p:int = price(k).p;
-                if (p >= 0) {
-                    lo = Math.min(lo, p);
-                    hi = Math.max(hi, p);
-                }
-            }
-            if (hi >= 0) {
-                var pr:Sprite = priceTag(lo == hi ? String(lo) : lo + " TO " + hi, true, 12.5);
-                pr.x = 546 - tagW;
-                pr.y = y + 1;
-                midBody.addChild(pr);
-            }
             var ln:Shape = new Shape();
             ln.graphics.beginFill(LINE);
             ln.graphics.drawRect(6, y + 19, 540, 1);
@@ -1592,12 +1674,12 @@ package {
                     y = band(t, l, y);
                 }
                 for (var i:int = 0; i < l.length; i++) {
-                    var c:Sprite = card(l[i], 76, "");
-                    c.x = 6 + (i % 6) * 82;
-                    c.y = y + Math.floor(i / 6) * 86;
+                    var c:Sprite = cell(l[i], 134);
+                    c.x = 4 + (i % 4) * 136;
+                    c.y = y + Math.floor(i / 4) * 40;
                     midBody.addChild(c);
                 }
-                y += Math.ceil(l.length / 6) * 86 + 4;
+                y += Math.ceil(l.length / 4) * 40 + 4;
             }
             if (!any) {
                 var no:TextField = txt(14, DIM);
