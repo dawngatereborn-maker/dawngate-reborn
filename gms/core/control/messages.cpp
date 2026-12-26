@@ -147,6 +147,7 @@ struct Encoder {
       for (const ShaperLocked& s : m.shapers) {
         Json e = Json::Object();
         e.Set("user", Json::Int(s.user)).Set("noun", Json::Int(s.noun));
+        if (s.role != 0) e.Set("role", Json::Int(s.role));
         list.Push(std::move(e));
       }
       o.Set("shapers", std::move(list));
@@ -725,6 +726,7 @@ bool Decode(std::string_view line, Message& out, std::string* err) {
           ShaperLocked k;
           se.Int("user", k.user);
           se.Int("noun", k.noun);
+          se.Int("role", k.role);
           if (!se.err.empty()) {
             f.err = "shapers: " + se.err;
             break;

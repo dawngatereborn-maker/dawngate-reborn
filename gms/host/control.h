@@ -71,8 +71,8 @@ void PlayerGone(std::int64_t user, const char* reason);
 // "preGame", "inGame", "postGame" (dggms::control::kPhase*); only forward moves count.
 void Phase(const char* phase);
 // SHOPGUIDES: a human's locked-in Shaper (its default skin Noun's asset id), carried by every reportGMSUpdate from now
-// on (dgserver's guides.match knows the player's Shaper from the inGame update on).
-void ShaperLocked(std::int64_t user, std::uint32_t noun);
+// on (dgserver's guides.match knows the player's Shaper from the inGame update on). role: 1 + the role it plays, 0 = not known.
+void ShaperLocked(std::int64_t user, std::uint32_t noun, int role);
 // HUDWELLS: every Spirit Well's lock (engine/wells.cpp, once a second), for the HUD's well timer (dgserver hud.wells).
 void WellLocks(const std::vector<dggms::control::WellLock>& wells);
 void PlayerFinish(const dggms::control::PlayerFinish& m);

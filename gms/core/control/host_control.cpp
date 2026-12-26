@@ -201,8 +201,8 @@ GMSUpdate HostControl::Update(int64_t nowMs) const {
   u.phase = phase_;
   u.elapsedMs = nowMs - startMs_;
   u.players = players_;
-  for (const auto& kv : shapers_) u.shapers.push_back(ShaperLocked{kv.first, kv.second});  // SHOPGUIDES
-  u.wells = wells_;                                                                          // HUDWELLS
+  for (const auto& kv : shapers_) u.shapers.push_back(kv.second);  // SHOPGUIDES
+  u.wells = wells_;                                                // HUDWELLS
   u.started = started_ && AcksStart();  // CTLLINE
   return u;
 }
@@ -250,11 +250,11 @@ void HostControl::SetPhase(const std::string& phase, int64_t nowMs) {
   nextBeatMs_ = nowMs + o_.heartbeatMs;
 }
 
-void HostControl::SetShaper(int64_t user, int64_t noun) {
+void HostControl::SetShaper(int64_t user, int64_t noun, int64_t role) {
   if (noun == 0) {
     shapers_.erase(user);
   } else {
-    shapers_[user] = noun;
+    shapers_[user] = ShaperLocked{user, noun, role};
   }
 }
 
