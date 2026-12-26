@@ -37,6 +37,8 @@ package {
     public class HudInfoPing extends MovieClip {
         private static const START_MS:int = 5000;
         private static const WALK_MS:int = 500;
+        private static const LEAVE_MS:int = 1500;
+        private static const LEFTOVER_MS:int = 3000;
         private static const POLL_MS:int = 250;
         private static const SYNC_MIN_MS:int = 1200;
         private static const HEARTBEAT_MS:int = 25000;
@@ -187,6 +189,12 @@ package {
         private var hudScaleIdx:int = HUD_SCALE_DEFAULT_IDX;
         private var hudScale:Number = 1.0;
         private var hudEntries:Object = {};
+        private var wasPlaying:Boolean = false;
+        private var playingSince:int = 0;
+        private var lastPlayingAsk:int = -10000;
+        private var leftAt:int = 0;
+        private var wrappedPanels:Array = [];
+        private var leftovers:Array = [];
         private var hudOptWasOpen:Boolean = false;
         private var lastHudOptCheck:int = -10000;
         private var lastHudOptRead:int = -10000;
@@ -295,6 +303,10 @@ package {
 
             if (!listenersBound) {
                 bindStageListeners();
+            }
+
+            if (matchJustLeft(now)) {
+                return;
             }
 
             // Detect match end (previously found HUD removed from stage)
@@ -459,6 +471,114 @@ package {
             if (isOnScreen(scoreboard)) {
                 updateScoreboardAllyOverlays(now, bus);
             }
+        }
+
+        // The game takes its panels off the stage when a match is left, but it can't take one that sits in our
+        // scale wrapper. Such a panel stayed on the stage: visible over Home, and in the next match the pings
+        // kept reading the old Shaper from it. So when the game says no match runs any more, the panels go back
+        // to their own place, the game gets LEAVE_MS to remove them, and what is still there counts as a leftover.
+        // Returns true while waiting.
+        private function matchJustLeft(now:int):Boolean {
+            if (leftAt != 0) {
+                if (now - leftAt < LEAVE_MS) {
+                    return true;
+                }
+                leftAt = 0;
+                keepLeftovers();
+                return false;
+            }
+            if (now - lastPlayingAsk < WALK_MS) {
+                return false;
+            }
+            lastPlayingAsk = now;
+            var playing:* = null;
+            try {
+                playing = ExternalInterface.call("Global.IsLocalUserPlayingGame");
+            } catch (e:Error) {
+            }
+            if (playing === true) {
+                if (!wasPlaying) {
+                    wasPlaying = true;
+                    playingSince = now;
+                }
+                if (leftovers.length > 0 && now - playingSince >= LEFTOVER_MS) {
+                    settleLeftovers();
+                }
+                return false;
+            }
+            if (playing !== false || !wasPlaying) {
+                return false; // no answer: everything works as it did before
+            }
+            wasPlaying = false;
+            wrappedPanels = [];
+            for (var key:String in hudEntries) {
+                // the chat window is the only wrapped panel that outlives the match
+                if (key != "chatWinRef" && hudEntries[key] != null) {
+                    wrappedPanels.push({ key: key, obj: hudEntries[key].obj });
+                }
+            }
+            resetMatchState();
+            leftAt = now;
+            return true;
+        }
+
+        private function keepLeftovers():void {
+            for each (var w:Object in wrappedPanels) {
+                var o:DisplayObject = w.obj as DisplayObject;
+                if (o != null && o.stage != null && !isLeftover(o)) {
+                    leftovers.push({ key: w.key, obj: o, shown: o.visible });
+                    o.visible = false;
+                }
+            }
+            wrappedPanels = [];
+        }
+
+        // In the next match: a leftover with a new panel in its place is removed for good. Without one the game
+        // still uses the old panel, so it comes back.
+        private function settleLeftovers():void {
+            var old:Array = leftovers;
+            leftovers = [];
+            for each (var l:Object in old) {
+                var o:DisplayObject = l.obj as DisplayObject;
+                if (o == null || o.stage == null) {
+                    continue;
+                }
+                var fresh:DisplayObject = panelNamed(l.key);
+                if (fresh != null && fresh != o && fresh.stage != null) {
+                    try {
+                        o.parent.removeChild(o);
+                    } catch (e:Error) {
+                    }
+                } else if (l.shown) {
+                    o.visible = true;
+                }
+            }
+        }
+
+        private function panelNamed(key:String):DisplayObject {
+            switch (key) {
+                case "abilityPanel": return abilityPanel;
+                case "buffsPanel": return buffsPanel;
+                case "channelBarPanel": return channelBarPanel;
+                case "shaperPanel": return shaperPanel;
+                case "minimapPanel": return minimapPanel;
+                case "scorePanel": return scorePanel;
+                case "targetPanel": return targetPanel;
+                case "targetBuffsPanel": return targetBuffsPanel;
+                case "teamPanel": return teamPanel;
+                case "enemyTeamPanel": return enemyTeamPanel;
+                case "hudMessagesPanel": return hudMessagesPanel;
+            }
+            return null;
+        }
+
+        private function isLeftover(o:DisplayObject):Boolean {
+            for each (var l:Object in leftovers) {
+                if (l.obj == o) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private function resetMatchState():void {
@@ -2940,7 +3060,7 @@ package {
                     var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
                     var d:int = dq[qi];
                     qi++;
-                    if (cur == null) continue;
+                    if (cur == null || isLeftover(cur)) continue;
                     if (cur.getChildByName("mcB0") != null && cur.getChildByName("mcB1") != null) {
                         var cs:String = String(cur);
                         var isTB:Boolean = (cs.indexOf("TargetBuffs") >= 0);
@@ -3171,7 +3291,7 @@ package {
                 var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
                 var d:int = dq[qi];
                 qi++;
-                if (cur == null) continue;
+                if (cur == null || isLeftover(cur)) continue;
                 if (cur.getChildByName(c1) != null && cur.getChildByName(c2) != null) {
                     return cur;
                 }
@@ -3199,7 +3319,7 @@ package {
                 var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
                 var d:int = dq[qi];
                 qi++;
-                if (cur == null) continue;
+                if (cur == null || isLeftover(cur)) continue;
                 if ((abilityPanel == null || abilityPanel.stage == null) && cur.getChildByName("mcAbility0") != null && cur.getChildByName("mcHpResource") != null) {
                     abilityPanel = cur;
                 } else if ((shaperPanel == null || shaperPanel.stage == null) && cur.getChildByName("mcCoins") != null && cur.getChildByName("mcItem0") != null) {
