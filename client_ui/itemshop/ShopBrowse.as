@@ -126,7 +126,7 @@ package {
             "Advanced_Might|1|34|Basic_Power|Legendary_Strife,Legendary_Decay|80|OD|+150 Health;+15 Power|Might^" +
             "Advanced_Command|1|35|Basic_Power|Legendary_Supremacy,Legendary_Wisdom,Legendary_Justice|0|O|+30 Power|Command^" +
             "Advanced_Aggression|1|36|Basic_Power|Legendary_Rage,Legendary_Judgement,Legendary_Destruction|01|O|+30 Power;+15 Defense Penetration|Aggression^" +
-            "Advanced_Control|1|37|Basic_Power|Legendary_Pursuit,Legendary_Inevitability|07|OU|+25 Power|Control^" +
+            "Advanced_Control|1|37|Basic_Power|Legendary_Pursuit,Legendary_Inevitability|0c|OU|+25 Power|Control^" +
             "Advanced_Force|1|38|Basic_Power|Legendary_Pain,Legendary_Hostility,Legendary_Divinity,Legendary_Dominance|02|O|+30 Power;+10 Mastery|Force^" +
             "Advanced_Motion|1|39|Basic_Time|Legendary_Fluidity,Legendary_Impulse,Legendary_Influence|45|U|+20 Haste;+5% Movement Speed|Motion^" +
             "Advanced_Balance|1|40|Basic_Will|Legendary_Oppression,Legendary_Valor,Legendary_Betrayal|a07|OUD|+30 Magic Resistance;+20 Power|Balance^" +
@@ -138,10 +138,10 @@ package {
             "Advanced_Consumption|1|46|Basic_Hunger|Legendary_Voracity,Legendary_Assimilation|03|O|+35 Power;+10% Lifedrain|Consumption^" +
             "Legendary_Prosperity|2|47|Advanced_Vigor||89a|D|+450 Health;+20 Armor;+15 Magic Resistance|Prosperity^" +
             "Legendary_Defiance|2|48|Advanced_Vigor||8|D|+900 Health|Defiance^" +
-            "Legendary_Rampancy|2|49|Advanced_Vigor||8|D|+550 Health|Rampancy^" +
+            "Legendary_Rampancy|2|49|Advanced_Vigor||80|OD|+550 Health|Rampancy^" +
             "Legendary_Harmony|2|50|Advanced_Purity||846|UD|+325 Health;+20 Haste|Harmony^" +
             "Legendary_Devotion|2|51|Advanced_Purity||89a6|UD|+300 Health;+15 Armor|Devotion^" +
-            "Legendary_Pestilence|2|52|Advanced_Purity||8067|OUD|+400 Health;+35 Power|Pestilence^" +
+            "Legendary_Pestilence|2|52|Advanced_Purity||806c|OUD|+400 Health;+35 Power|Pestilence^" +
             "Legendary_Glory|2|53|Advanced_Pride||896|UD|+400 Health;+40 Armor|Glory^" +
             "Legendary_Vengeance|2|54|Advanced_Pride||890|OD|+400 Health;+30 Armor;+20 Power|Vengeance^" +
             "Legendary_Rebirth|2|55|Advanced_Growth||84|UD|+400 Health;+25 Health Regen per 5 Seconds;+35 Haste|Rebirth^" +
@@ -156,22 +156,22 @@ package {
             "Legendary_Betrayal|2|64|Advanced_Balance||a047|OUD|+35 Magic Resistance;+30 Power;+20 Haste|Betrayal^" +
             "Legendary_Oppression|2|65|Advanced_Balance||8a067|OUD|+200 Health;+35 Magic Resistance;+25 Power|Oppression^" +
             "Legendary_Strife|2|66|Advanced_Might||80|OD|+250 Health;+30 Power|Strife^" +
-            "Legendary_Adamance|2|67|Advanced_Form||907|OUD|+60 Armor;+35 Power|Adamance^" +
+            "Legendary_Adamance|2|67|Advanced_Form||907c|OUD|+60 Armor;+35 Power|Adamance^" +
             "Legendary_Valor|2|68|Advanced_Balance||a07|OUD|+40 Magic Resistance;+30 Power|Valor^" +
             "Legendary_Supremacy|2|69|Advanced_Command||0|O|+90 Power|Supremacy^" +
             "Legendary_Wisdom|2|70|Advanced_Command||0|O|+60 Power|Wisdom^" +
-            "Legendary_Justice|2|71|Advanced_Command||8042|OUD|+200 Health;+30 Power;+20 Haste;+10 Mastery|Justice^" +
+            "Legendary_Justice|2|71|Advanced_Command||80425|OUD|+200 Health;+30 Power;+20 Haste;+10 Mastery|Justice^" +
             "Legendary_Judgement|2|72|Advanced_Aggression||8017|OUD|+250 Health;+40 Power;+15 Defense Penetration|Judgement^" +
             "Legendary_Rage|2|73|Advanced_Aggression||01|O|+40 Power|Rage^" +
             "Legendary_Destruction|2|74|Advanced_Aggression||01|O|+60 Power|Destruction^" +
-            "Legendary_Inevitability|2|75|Advanced_Control||807|OUD|+500 Health;+30 Power|Inevitability^" +
-            "Legendary_Pursuit|2|76|Advanced_Control||0457|OU|+45 Power;+25 Haste|Pursuit^" +
+            "Legendary_Inevitability|2|75|Advanced_Control||80c|OUD|+500 Health;+30 Power|Inevitability^" +
+            "Legendary_Pursuit|2|76|Advanced_Control||045c|OU|+45 Power;+25 Haste|Pursuit^" +
             "Legendary_Hostility|2|77|Advanced_Force||8026|OUD|+210 Health;+30 Power;+10 Mastery|Hostility^" +
             "Legendary_Pain|2|78|Advanced_Force||027|OU|+40 Power;+20 Mastery|Pain^" +
             "Legendary_Dominance|2|79|Advanced_Force||02|O|+60 Power;+20 Mastery|Dominance^" +
             "Legendary_Divinity|2|80|Advanced_Force||02|O|+55 Power;+20 Mastery|Divinity^" +
             "Legendary_Fluidity|2|81|Advanced_Motion||405|OU|+35 Haste;+15 Power;+10% Movement Speed|Fluidity^" +
-            "Legendary_Influence|2|82|Advanced_Motion||845|UD|+335 Health;+35 Haste;+5% Movement Speed|Influence^" +
+            "Legendary_Influence|2|82|Advanced_Motion||8456|UD|+335 Health;+35 Haste;+5% Movement Speed|Influence^" +
             "Legendary_Impulse|2|83|Advanced_Motion||405|OU|+30 Haste;+10 Power;+5% Movement Speed|Impulse^" +
             "Legendary_Stability|2|84|Advanced_Freedom||8a45b|UD|+300 Health;+30 Magic Resistance;+20 Haste|Stability^" +
             "Legendary_Momentum|2|85|Advanced_Freedom||a04b|OUD|+25 Magic Resistance;+25 Power;+25 Haste|Momentum^" +
@@ -181,7 +181,7 @@ package {
             "Legendary_Decay|2|89|Advanced_Might||801|OD|+200 Health;+30 Power;+10 Defense Penetration|Decay^" +
             "Legendary_Corruption|2|90|Advanced_Inspiration||407|OU|+40 Haste;+20 Power|Corruption^" +
             "Legendary_Furor|2|91|Advanced_Inspiration||846|UD|+125 Health;+30 Haste|Furor^" +
-            "Legendary_Grace|2|92|Advanced_Inspiration||846|UD|+200 Health;+35 Haste|Grace^" +
+            "Legendary_Grace|2|92|Advanced_Inspiration||8465|UD|+200 Health;+35 Haste|Grace^" +
             "Legendary_Zeal|2|93|Advanced_Clarity||84|UD|+200 Health;+40 Haste|Zeal^" +
             "Legendary_Fate|2|94|Advanced_Clarity||84|UD|+200 Health;+50 Haste|Fate^" +
             "Legendary_Insight|2|95|Advanced_Clarity||4|U|+35 Haste|Insight^" +
@@ -196,9 +196,9 @@ package {
             "Legendary_Voracity|2|104|Advanced_Consumption||03|O|+50 Power;+10% Lifedrain|Voracity^" +
             "Legendary_Assimilation|2|105|Advanced_Consumption||013|O|+50 Power;+10 Defense Penetration;+10% Lifedrain|Assimilation";
         private static const FILTERS:Array = [["O", "Power"], ["O", "Defense Penetration"], ["O", "Mastery"],
-            ["O", "Lifedrain"], ["U", "Haste"], ["U", "Percent Movespeed"], ["U", "Aura Items"],
+            ["O", "Lifedrain"], ["U", "Haste"], ["U", "Movement Speed"], ["U", "Aura Items"],
             ["U", "Debuffing Effects"], ["D", "Health"], ["D", "Armor"], ["D", "Magic Resist"],
-            ["D", "Disable Reduction"]];
+            ["D", "Disable Reduction"], ["U", "Slow"]];
         private static const GROUPS:Array = [["O", "Offense", 0xE07A3A], ["U", "Utility", 0x36B5C9], ["D", "Defense", 0xD1AA45]];
         private static const BASES:Array = ["basic_life", "basic_resilience", "basic_will", "basic_power", "basic_time",
             "basic_hunger"];
@@ -999,10 +999,10 @@ package {
                     var h:TextField = txt(15, LABEL);
                     h.text = String(g[1]);
                     h.x = 2;
-                    h.y = y + 4;
+                    h.y = y + 3;
                     h.width = 150;
                     railBody.addChild(h);
-                    y += 26;
+                    y += 24;
                 }
                 y = railRow("All " + String(g[1]).toLowerCase(), -1, String(g[0]), y, uint(g[2]), true);
                 for (var i:int = 0; i < FILTERS.length; i++) {
@@ -1079,29 +1079,29 @@ package {
             var gr:Graphics = b.graphics;
             if (on) {
                 var m:Matrix = new Matrix();
-                m.createGradientBox(150, 22, 0, 0, 0);
+                m.createGradientBox(150, 21, 0, 0, 0);
                 gr.beginGradientFill(GradientType.LINEAR, [0x1F4442, 0x15201F], [1, 1], [0, 255], m);
-                gr.drawRect(0, 0, 150, 22);
+                gr.drawRect(0, 0, 150, 21);
                 gr.endFill();
                 gr.beginFill(ACCENT);
-                gr.drawRect(0, 0, 2, 22);
+                gr.drawRect(0, 0, 2, 21);
                 gr.endFill();
             } else {
                 gr.beginFill(0, 0.01);
-                gr.drawRect(0, 0, 150, 22);
+                gr.drawRect(0, 0, 150, 21);
                 gr.endFill();
             }
             var tx:Number = 6;
             if (dot != 0) {
                 gr.beginFill(dot, bold ? 1 : 0.5);
-                gr.drawCircle(10, 11, 4);
+                gr.drawCircle(10, 10, 4);
                 gr.endFill();
                 tx = 20;
             }
             var t:TextField = txt(13, WHITE);
             t.text = label;
             t.x = tx;
-            t.y = 1;
+            t.y = 0;
             t.width = 150 - tx;
             b.addChild(t);
             button(b, function ():void {
@@ -1110,7 +1110,7 @@ package {
                 midScroll = 0;
             });
             railBody.addChild(b);
-            return y + 22; // 22 a row: the whole column fits, no scrolling
+            return y + 21; // 21 a row: the whole column fits, no scrolling
         }
 
         private function matches(it:Object):Boolean {
