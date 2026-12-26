@@ -155,6 +155,8 @@ package {
         private var hudRoot:DisplayObjectContainer = null;
         private var lastMouseDownEvt:MouseEvent = null;
         private var buffHitProxy:Sprite = null;
+        private var proxyAreas:Array = [];  // its click areas (Shape), kept and moved
+        private var proxyUsed:int = 0;
         private var modKeysHeld:Boolean = false;
         private var lastProxySync:int = -10000;
         private var hud2Root:DisplayObjectContainer = null;
@@ -597,6 +599,8 @@ package {
                 }
                 buffHitProxy = null;
             }
+            proxyAreas = [];
+            proxyUsed = 0;
         }
 
         private function clearBuffHitProxy():void {
@@ -604,7 +608,39 @@ package {
             disposeBuffHitProxy();
         }
 
-        private function drawBuffProxyPanel(g:Object, panel:DisplayObjectContainer):int {
+        /**
+         * One click area of the catcher: a small shape of its own that starts at its own (0,0) and is moved into place.
+         * All areas used to be drawn into the catcher's one Graphics. The client counts the pen's start at (0,0) in, so that
+         * shape reached from the stage's top left corner to the HUD bar and swallowed ground pings across the left and
+         * middle of the screen. An area far larger than any HUD button is left out, so that one wrong size can't cover
+         * the ground either. r is in stage pixels; returns 1 if the area is in use.
+         */
+        private function addProxyArea(r:Rectangle, pad:Number):int {
+            if (r == null || !(r.width > 2) || !(r.height > 2) || stageRef == null) return 0;
+            if (r.width > stageRef.stageHeight * 0.6 || r.height > stageRef.stageHeight * 0.15) return 0;
+            var tl:Point = hudRoot.globalToLocal(new Point(r.x - pad, r.y - pad));
+            var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + pad, r.y + r.height + pad));
+            var area:Shape;
+            if (proxyUsed < proxyAreas.length) {
+                area = proxyAreas[proxyUsed];
+            } else {
+                area = new Shape();
+                area.graphics.beginFill(0x000000, 0.004);
+                area.graphics.drawRect(0, 0, 100, 100);
+                area.graphics.endFill();
+                proxyAreas.push(area);
+                buffHitProxy.addChild(area);
+            }
+            proxyUsed++;
+            area.x = tl.x;
+            area.y = tl.y;
+            area.scaleX = (br.x - tl.x) / 100;
+            area.scaleY = (br.y - tl.y) / 100;
+            area.visible = true;
+            return 1;
+        }
+
+        private function drawBuffProxyPanel(panel:DisplayObjectContainer):int {
             if (panel == null || !isOnScreen(panel)) return 0;
             var arr:Array = getProp(panel, "BuffButtons") as Array;
             var count:int = (arr != null && arr.length > 0) ? arr.length : 12;
@@ -613,54 +649,13 @@ package {
             for (var i:int = 0; i < count; i++) {
                 var btn:Object = (arr != null && i < arr.length && arr[i] != null) ? arr[i] : getProp(panel, "mcB" + i);
                 if (btn is DisplayObject && DisplayObject(btn).visible && DisplayObject(btn).alpha > 0.01) {
-                    var r:Rectangle = DisplayObject(btn).getBounds(stageRef);
-                    if (r != null && r.width > 2 && r.height > 2) {
-                        pbRect("buff" + i, DisplayObject(btn), r);
-                        var tl:Point = hudRoot.globalToLocal(new Point(r.x - 2, r.y - 2));
-                        var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + 2, r.y + r.height + 2));
-                        g.beginFill(0x000000, 0.004);
-                        g.drawRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-                        g.endFill();
-                        drew++;
-                    }
+                    drew += addProxyArea(DisplayObject(btn).getBounds(stageRef), 2);
                 }
             }
             return drew;
         }
 
-        private var pbSeen:Object = {};
-        private var pbN:int = 0;
-        private function pbLine(t:String):void {
-            try { ExternalInterface.call("Assert", "PINGPROBE " + t.substr(0, 190)); } catch (e:Error) {}
-        }
-        private function pbR(o:DisplayObject):String {
-            var r:Rectangle = o.getBounds(stageRef);
-            return int(r.x) + "," + int(r.y) + " " + int(r.width) + "x" + int(r.height);
-        }
-        private function pbTree(o:DisplayObject, d:int, path:String):void {
-            if (o == null || pbN > 900) return;
-            pbN++;
-            var m:String = "";
-            try { if (o.mask != null) m = " MASK " + pbR(o.mask); } catch (e:Error) { m = " mask?"; }
-            pbLine(path + "/" + o.name + " " + pbR(o) + (o.visible ? "" : " hidden") + (o.alpha < 0.02 ? " a0" : "") + m);
-            if (d > 0 && o is DisplayObjectContainer) {
-                var c:DisplayObjectContainer = DisplayObjectContainer(o);
-                for (var i:int = 0; i < c.numChildren && i < 14; i++) pbTree(c.getChildAt(i), d - 1, path + "/" + o.name);
-            }
-        }
-        private function pbRect(tag:String, o:DisplayObject, r:Rectangle):void {
-            var k:String = tag + o.name + (o.parent ? o.parent.name : "");
-            var v:String = int(r.x) + "," + int(r.y) + " " + int(r.width) + "x" + int(r.height);
-            if (pbSeen[k] == v) return;
-            pbSeen[k] = v;
-            pbLine("RECT " + tag + " " + (o.parent ? o.parent.name : "") + "." + o.name + " " + v);
-            if (stageRef != null && (r.width > stageRef.stageWidth * 0.12 || r.height > stageRef.stageHeight * 0.12)) {
-                pbLine("BIG");
-                pbTree(o, 3, "");
-            }
-        }
-
-        private function drawProxyObj(g:Object, obj:Object, pad:Number, preferIcon:Boolean):int {
+        private function drawProxyObj(obj:Object, pad:Number, preferIcon:Boolean):int {
             if (!(obj is DisplayObject) || !isOnScreen(DisplayObject(obj))) return 0;
             var target:DisplayObject = DisplayObject(obj);
             if (preferIcon) {
@@ -672,15 +667,7 @@ package {
                     }
                 }
             }
-            var r:Rectangle = target.getBounds(stageRef);
-            if (r == null || r.width <= 2 || r.height <= 2) return 0;
-            pbRect(target === obj ? "obj" : "icon", target, r);
-            var tl:Point = hudRoot.globalToLocal(new Point(r.x - pad, r.y - pad));
-            var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + pad, r.y + r.height + pad));
-            g.beginFill(0x000000, 0.004);
-            g.drawRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-            g.endFill();
-            return 1;
+            return addProxyArea(target.getBounds(stageRef), pad);
         }
 
         /**
@@ -716,71 +703,70 @@ package {
             } else if (hudRoot.getChildIndex(buffHitProxy) != hudRoot.numChildren - 1) {
                 hudRoot.setChildIndex(buffHitProxy, hudRoot.numChildren - 1);
             }
-            var g:Object = buffHitProxy.graphics;
-            g.clear();
+            proxyUsed = 0;
             var drew:int = 0;
             if (isOnScreen(buffsPanel)) {
-                drew += drawBuffProxyPanel(g, buffsPanel);
+                drew += drawBuffProxyPanel(buffsPanel);
             }
             if (isOnScreen(targetBuffsPanel)) {
-                drew += drawBuffProxyPanel(g, targetBuffsPanel);
+                drew += drawBuffProxyPanel(targetBuffsPanel);
             }
             if (isOnScreen(abilityPanel)) {
                 var i:int;
-                drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcPassive"), 2, true);
+                drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcPassive"), 2, true);
                 for (i = 0; i < 4; i++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcAbility" + i), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcAbility" + i), 2, true);
                 }
                 for (i = 0; i < 3; i++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcSpell" + i), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcSpell" + i), 2, true);
                 }
-                drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcWard"), 3, true);
+                drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcWard"), 3, true);
                 for (i = 0; i < 2; i++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcCons" + i), 3, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcCons" + i), 3, true);
                 }
                 var hpObj:Object = getProp(abilityPanel, "xmcHpResource");
                 if (hpObj == null) hpObj = unwrapHudBtn(abilityPanel, "mcHpResource");
-                drew += drawProxyObj(g, hpObj, 2, false);
+                drew += drawProxyObj(hpObj, 2, false);
                 if (hpObj != null) {
-                    drew += drawProxyObj(g, getProp(hpObj, "mcEmptyBar"), 2, false);
-                    drew += drawProxyObj(g, getProp(hpObj, "mcResEmpty"), 2, false);
+                    drew += drawProxyObj(getProp(hpObj, "mcEmptyBar"), 2, false);
+                    drew += drawProxyObj(getProp(hpObj, "mcResEmpty"), 2, false);
                 }
             }
             if (isOnScreen(shaperPanel)) {
                 var j:int;
                 for (j = 0; j < 6; j++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcItem" + j), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcItem" + j), 2, true);
                 }
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcIcon"), 2, true);
-                drew += drawProxyObj(g, getProp(shaperPanel, "mcLevel"), 3, false);
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcRole"), 3, false);
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcPerk"), 3, false);
-                drew += drawProxyObj(g, getProp(shaperPanel, "mcXpEmpty"), 3, false);
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcShopBtn"), 2, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcIcon"), 2, true);
+                drew += drawProxyObj(getProp(shaperPanel, "mcLevel"), 3, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcRole"), 3, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcPerk"), 3, false);
+                drew += drawProxyObj(getProp(shaperPanel, "mcXpEmpty"), 3, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcShopBtn"), 2, false);
                 var hudBus:Object = stageRef != null ? stageRef.getChildByName("__dgHudBus") : null;
                 var cells:Array = (hudBus != null && hudBus.hasOwnProperty("statCells")) ? (hudBus["statCells"] as Array) : null;
                 if (cells != null && cells.length > 0) {
                     for (j = 0; j < cells.length; j++) {
                         var sc:Object = cells[j];
                         if (sc == null) continue;
-                        var addedStat:int = drawProxyObj(g, sc.tipObj, 2, false);
-                        if (addedStat == 0) addedStat = drawProxyObj(g, sc.valueObj, 4, false);
+                        var addedStat:int = drawProxyObj(sc.tipObj, 2, false);
+                        if (addedStat == 0) addedStat = drawProxyObj(sc.valueObj, 4, false);
                         drew += addedStat;
                     }
                 } else {
                     for (j = 0; j < 6; j++) {
-                        var stAdded:int = drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcStatTip" + j), 2, false);
-                        if (stAdded == 0) stAdded = drawProxyObj(g, getProp(shaperPanel, "mcStat" + j), 4, false);
+                        var stAdded:int = drawProxyObj(unwrapHudBtn(shaperPanel, "mcStatTip" + j), 2, false);
+                        if (stAdded == 0) stAdded = drawProxyObj(getProp(shaperPanel, "mcStat" + j), 4, false);
                         drew += stAdded;
                     }
                 }
             }
             if (isOnScreen(minimapPanel)) {
-                drew += drawProxyObj(g, unwrapHudBtn(minimapPanel, "mcReturnToBase"), 4, false);
+                drew += drawProxyObj(unwrapHudBtn(minimapPanel, "mcReturnToBase"), 4, false);
             }
-            var pbAll:String = "ALL drew " + drew + " proxy " + pbR(buffHitProxy) + " stage " + stageRef.stageWidth + "x" + stageRef.stageHeight +
-                " hudRoot " + hudRoot.x + "," + hudRoot.y + " s" + hudRoot.scaleX + " " + pbR(hudRoot);
-            if (pbSeen["ALL"] != pbAll) { pbSeen["ALL"] = pbAll; pbLine(pbAll); }
+            for (var rest:int = proxyUsed; rest < proxyAreas.length; rest++) {
+                proxyAreas[rest].visible = false;
+            }
             buffHitProxy.visible = (drew > 0);
             buffHitProxy.mouseEnabled = (drew > 0);
             try {
