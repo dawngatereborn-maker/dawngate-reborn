@@ -15,6 +15,10 @@ A ping can get lines of our own on top: a folder with <class>_<ping>.wav or <cla
 HighHuntress_Ping_omw_story.wav (16 bit, mono, 22050 Hz, as the game's own uncompressed lines). Those sounds go into the
 bank itself. The folder stays out of the repository too; without it the pings have the lines of the table alone.
 
+The bank also holds the sound of a skill that is ranked up, RANK_EVENT, which the HUD bar plays (HudBar.as, RANK_SOUND).
+The game's own event for it, Play_In_Game_level_up, belongs to a place in the world and is silent when the HUD plays it.
+Ours plays the same recording, which stays in In_Game.bnk, without a place.
+
     python -I re/scripts/ping_voices.py check "<client>/game/Data"           # are all recordings where the table says?
     python -I re/scripts/ping_voices.py write <file.bnk> [<folder of wavs>]  # the bank alone
 """
@@ -130,6 +134,15 @@ VOICES = (
     )),
 )
 
+# the skill rank-up: its recording, and the settings that play it without a place as a part of Play_In_Game_player_level_up
+RANK_EVENT = "Play_DG_skill_rank_up"
+RANK_SOUND = (0x40001, 6960656, 0xB0E12A89, 964928, 45543)  # as in the lines of VOICES
+RANK_BUS = 0x195DED29
+RANK_VOLUME = -10.0  # dB; -20 in the game's event, where it is a layer below another sound
+RANK_SETTINGS = bytes.fromhex(
+    "000000c000000040000000000000000000000000000000000000000000000000000000000000000000002041010000000000"
+    "0000000000c8420000000000000000000000000000000000010000007a44000000000000000001000000000001000001")
+
 # the settings of the game's own pings (Ping_mia, Ping_retreat and Ping_defend of nearly every Shaper), as in its banks
 ACTION_SETTINGS = bytes.fromhex(
     "2c010000000000000000000021000000000000000000000000000000040100000000000000000000000000000000000000")
@@ -203,10 +216,24 @@ def objects(cuts=None):
         out.append((ACTION, action, struct.pack("<HHI", 0x4011, 0, box) + ACTION_SETTINGS +
                     struct.pack("<I", sound_id(BANK))))
         out.append((EVENT, sound_id(event), struct.pack("<II", 1, action)))
+    out += rank_objects()
     numbers = [n for _, n, _ in out]
     if len(set(numbers)) != len(numbers):
         raise ValueError("two objects of the ping bank have one number")
     return out
+
+
+def rank_objects():
+    """The objects of RANK_EVENT, built as the game builds its own: sound, container, action, event."""
+    sound, box, action = (sound_id(f"{BANK}_{RANK_EVENT}_{part}") for part in ("line0", "box", "play"))
+    return [
+        (SOUND, sound, struct.pack("<6I", RANK_SOUND[0], 0, *RANK_SOUND[1:]) + b"\1" + bytes(6) +
+         struct.pack("<I", box) + SOUND_SETTINGS),
+        (CONTAINER, box, bytes(2) + struct.pack("<II", RANK_BUS, 0) + bytes.fromhex("640000f6") +
+         struct.pack("<f", RANK_VOLUME) + RANK_SETTINGS + struct.pack("<IIHIB", 1, sound, 1, sound, 50)),
+        (ACTION, action, struct.pack("<HHI", 0x4011, 0, box) + ACTION_SETTINGS + struct.pack("<I", sound_id(BANK))),
+        (EVENT, sound_id(RANK_EVENT), struct.pack("<II", 1, action)),
+    ]
 
 
 def chunk(tag, body):
@@ -252,7 +279,8 @@ def check(data_dir):
     for name in sorted(n for n in os.listdir(data_dir) if n.lower().endswith(".snap")):
         s = snap.Snap(os.path.join(data_dir, name))
         for e in s.entries:
-            if e.name.lower().endswith("_vo.bnk") and "frontend" not in e.name.lower():
+            low = e.name.lower()
+            if low.endswith(("_vo.bnk", "/in_game.bnk")) and "frontend" not in low:
                 found, media, bank = read_bank(s.read(e))
                 banks[bank] = (e.name, found, media)
                 taken |= ours & set(found)
@@ -271,13 +299,17 @@ def check(data_dir):
             mia = found.get(sound_id(f"Play_PC_{shaper}_VO_Ping_mia"))
             if not mia:
                 wrong.append(f"{what}: {banks[bank][0]} is not this Shaper's")
+    codec, recording, bank, place, size = RANK_SOUND
+    want = struct.pack("<6I", codec, 0, recording, bank, place, size)
+    if bank not in banks or not any(k == SOUND and b[:24] == want for k, b in banks[bank][1].values()):
+        wrong.append(f"the skill rank-up's recording {recording} is not in the game's banks as listed")
     return wrong
 
 
 def main(argv):
     if len(argv) == 2 and argv[0] == "check":
         wrong = check(argv[1])
-        print("\n".join(wrong) or f"all {sum(len(v[3]) for v in VOICES)} recordings of {len(VOICES)} pings are there")
+        print("\n".join(wrong) or f"all {sum(len(v[3]) for v in VOICES)} recordings of {len(VOICES)} pings and the rank-up are there")
         return 1 if wrong else 0
     if len(argv) in (2, 3) and argv[0] == "write":
         raw = build(read_cuts(argv[2]) if len(argv) == 3 else None)
