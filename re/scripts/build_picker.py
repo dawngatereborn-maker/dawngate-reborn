@@ -39,8 +39,8 @@ as it is; re/scripts/patch_login_movie.py and its Go port, server/internal/setup
                   the ShaperPanel symbol of UI/Scaleform/CDN/swf/art/HUD_001_Source.gfx
     hudscore      client_ui/hud/HudScore.as, the crest's clock, workers and objective plate, in
                   the TeamScorePanel symbol of HUD_001_Source.gfx and UI/Scaleform/HUD/ScorePanel.gfx
-    hudteam       client_ui/hud/HudTeam.as, the team portraits' A/B layout, in the TeamPanel and EnemyTeamPanel
-                  symbols of HUD_002_Source.gfx
+    hudteam       client_ui/hud/HudTeam.as, the team portraits' A/B layout, in the TeamPanel, EnemyTeamPanel and
+                  EnemyTeamPanelSpectator symbols of HUD_002_Source.gfx
     hudmap        client_ui/hud/HudMap.as, the minimap's full frame and button band, in the Minimap symbol of
                   HUD_002_Source.gfx
     (the hud classes share client_ui/common/opendawngate/HudKit.as; HUD-REWORK-SPEC.md in the kit)

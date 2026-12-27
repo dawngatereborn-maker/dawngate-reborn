@@ -79,6 +79,7 @@ package {
         // released client at 2560x1440
         // build 11: "0ms 35fps" touched the box's slanted right end, so the text keeps clear of its last 6%
         private static const NET_BOX:Array = [0.75, 0.1, 0.19, 0.65];
+        private static const NET_FULL_W:Number = 412;    // mcRightSide.mcBg2, unfolded
         private static const KDA_LIFT:Number = 4;
         private static const NET_HIDE:Array = ["mcPing", "mcPingLabel", "mcFPS", "mcFPSLabel", "mcPackets", "mcPacketsLabel"];
 
@@ -135,7 +136,7 @@ package {
 
         private function onFrame(e:Event):void {
             frames++;
-            if (!hooked && !off && parent != null && !HudKit.spectating(parent)) {
+            if (!hooked && !off && parent != null && !HudKit.standDown(parent, cfg)) {
                 HudKit.cloak(parent);
             }
             if (stage != null) {
@@ -163,9 +164,9 @@ package {
             if (hooked) {
                 HudKit.here(this, letGo);
             }
-            if (HudKit.spectating(parent)) {
+            if (HudKit.standDown(parent, cfg)) {
                 HudKit.uncloak(parent);
-                return; // spectators keep the game's own layout (Amom)
+                return; // the game's own layout for spectators
             }
             if (!hooked) {
                 if (parent == null || parent["mcRightSide"] == null || parent["mcBlueKills"] == null) {
@@ -469,6 +470,11 @@ package {
             var line:String = (ping != "" ? ping + "ms" : "") + (ping != "" && fps != "" ? "  " : "") + (fps != "" ? fps + "fps" : "");
             var bg:DisplayObject = rs["mcBg2"] as DisplayObject;
             var b:Rectangle = bg.getBounds(rs);
+            if (b.width < NET_FULL_W * 0.75) {
+                // a spectator watching nobody: the game folds the strip up to its right end (the box) and hides K/D/A;
+                // the box stays where it is, so it is measured from that end
+                b = new Rectangle(b.right - NET_FULL_W, b.y, NET_FULL_W, b.height);
+            }
             var key:String = line + b;
             if (key == netKey) {
                 return;
