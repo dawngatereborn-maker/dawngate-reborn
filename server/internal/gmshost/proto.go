@@ -342,8 +342,32 @@ type GMSUpdate struct {
 	// empty (an older host sends none); dgserver forwards it to the HUD as hud.wells (blaze hostedGame.noteWells).
 	Wells []WellLock `json:"wells,omitempty"`
 
+	// Board (HUDBOARD): the Tab scoreboard's facts while the match runs. Omitted by an older host; dgserver forwards it
+	// to the HUD as hud.board (blaze hostedGame.noteBoard).
+	Board *Board `json:"board,omitempty"`
+
 	// Started: the host has taken startGame (a host with FeatureStartAck; omitted when false).
 	Started bool `json:"started,omitempty"`
+}
+
+// Board is a reportGMSUpdate's scoreboard facts (HUDBOARD; the rules: gms/core/stats/board.h): both teams' total vim and
+// that of the three lanes (top, bottom, hunters), each [blue, red] or empty when not known, and every player's part.
+type Board struct {
+	Vim   []int64     `json:"vim"`
+	Lanes [][]int64   `json:"lanes"`
+	Seats []BoardSeat `json:"seats"`
+}
+
+// BoardSeat is one player of a Board. User is 1 to 10 for a bot, which the client names "BOT n". Lane: 0 not known,
+// 1 top, 2 bottom, 3 hunter. Streak: kills since the last death, Dry: deaths since the last kill; Harass: a Tactician's
+// harass vim.
+type BoardSeat struct {
+	User   int64 `json:"user"`
+	Team   int64 `json:"team"`
+	Lane   int64 `json:"lane"`
+	Streak int64 `json:"streak"`
+	Dry    int64 `json:"dry"`
+	Harass int64 `json:"harass"`
 }
 
 // ShaperLocked is one human's locked-in Shaper in a reportGMSUpdate (SHOPGUIDES).

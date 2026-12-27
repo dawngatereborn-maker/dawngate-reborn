@@ -2,6 +2,7 @@ package blaze
 
 import (
 	"fmt"
+	"reflect"
 	"sync"
 	"time"
 
@@ -133,6 +134,7 @@ func (h *hostedGames) get(id int64) *hostedGame {
 // hostedGame is one game and its match host, seen from the Blaze side.
 type hostedGame struct {
 	wells   []gmshost.WellLock // HUDWELLS: the last Spirit Well locks sent (noteWells)
+	board   *gmshost.Board     // HUDBOARD: the last scoreboard facts sent (noteBoard)
 	s       *Server
 	game    Game
 	mode    string
@@ -580,6 +582,7 @@ func (hg *hostedGame) events() gmshost.Events {
 			hg.mu.Unlock()
 			hg.noteShapers(u.Shapers) // SHOPGUIDES
 			hg.noteWells(u.Wells)     // HUDWELLS
+			hg.noteBoard(u.Board)     // HUDBOARD
 			switch u.Phase {
 			case gmshost.PhaseInGame:
 				hg.setState(GameStateInGame)
@@ -916,6 +919,33 @@ func (hg *hostedGame) noteWells(list []gmshost.WellLock) {
 	hg.mu.Unlock()
 	if changed && len(users) > 0 {
 		send(users, list)
+	}
+}
+
+// noteBoard forwards a reportGMSUpdate's scoreboard facts to the match's humans and spectators (HUDBOARD, hud.board) when
+// they changed.
+func (hg *hostedGame) noteBoard(b *gmshost.Board) {
+	send := hg.s.HudBoard
+	if b == nil || send == nil {
+		return
+	}
+	hg.mu.Lock()
+	same := hg.board != nil && reflect.DeepEqual(*hg.board, *b)
+	hg.board = b
+	var users []int64
+	names := map[int64]string{}
+	for _, hp := range hg.players {
+		if hp.p.ID == 0 {
+			continue
+		}
+		names[hp.p.ID] = hp.p.Name // someone who left keeps their row
+		if !hp.removed {
+			users = append(users, hp.p.ID)
+		}
+	}
+	hg.mu.Unlock()
+	if !same && len(users) > 0 {
+		send(users, *b, names)
 	}
 }
 

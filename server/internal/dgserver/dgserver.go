@@ -735,6 +735,7 @@ func start(cfg config) (*instance, error) {
 	in.hud.Attach(ui)
 	in.hud.UsePrefs(hudPrefs{st})       // the HUD's Settings rows (team portraits top or sides), in the account's settings
 	bz.HudWells = hudWells(in.hud, log) // HUDWELLS: the match host's well locks -> hud.wells
+	bz.HudBoard = hudBoard(in.hud, log) // HUDBOARD: the match host's scoreboard facts -> hud.board
 	bz.Hosts = in.hosts                 // nil without --gms-dir: B8's announced GMS port
 	wireRegions(cfg, in.hosts, bz, log) // REGION5: regions.go
 	if cfg.dataDir != "" {
@@ -2096,6 +2097,41 @@ func hudWells(h *hudstate.Hub, log *logging.Log) func([]int64, []gmshost.WellLoc
 		}
 		if err := h.Publish(users, body); err != nil {
 			log.Logf("hud", "hud.wells not sent: %v", err)
+		}
+	}
+}
+
+// hudBoard turns a hosted game's scoreboard facts (reportGMSUpdate's board) into hud.board for its players. The
+// scoreboard knows its rows by name: a human's persona name, "BOT n" for a bot (its user id is n, 1 to 10).
+func hudBoard(h *hudstate.Hub, log *logging.Log) func([]int64, gmshost.Board, map[int64]string) {
+	pair := func(p []int64) []int64 {
+		if len(p) != 2 {
+			return nil // JSON null: the scoreboard shows no number
+		}
+		return p
+	}
+	return func(users []int64, b gmshost.Board, names map[int64]string) {
+		body := hudstate.Board{Vim: pair(b.Vim)}
+		for _, l := range b.Lanes {
+			body.Lanes = append(body.Lanes, pair(l))
+		}
+		for _, s := range b.Seats {
+			name := names[s.User]
+			if name == "" && s.User >= 1 && s.User <= 10 {
+				name = fmt.Sprintf("BOT %d", s.User)
+			}
+			if name == "" {
+				continue
+			}
+			side := "blue"
+			if s.Team == 2 {
+				side = "red"
+			}
+			body.Players = append(body.Players, hudstate.BoardPlayer{Name: name, Side: side, Lane: s.Lane, Streak: s.Streak,
+				Dry: s.Dry, Harass: s.Harass})
+		}
+		if err := h.Publish(users, body); err != nil {
+			log.Logf("hud", "hud.board not sent: %v", err)
 		}
 	}
 }

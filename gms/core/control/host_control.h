@@ -111,6 +111,9 @@ class HostControl {
   // HUDWELLS: every Spirit Well's lock, carried by every reportGMSUpdate from then on; a lock that starts (a capture: a
   // well's seconds go up) sends one at once, so the HUD's well timer starts within a tick instead of up to 5 s late.
   void SetWells(const std::vector<WellLock>& wells, int64_t nowMs);
+  // HUDBOARD: the Tab scoreboard's facts, carried by every reportGMSUpdate from then on; one goes out at once when a
+  // bounty or a lane changed (a kill), the vim waits for the heartbeat.
+  void SetBoard(const Board& b, int64_t nowMs);
   const std::string& Phase() const { return phase_; }
   const std::vector<int64_t>& Players() const { return players_; }
   void SendPlayerFinish(const PlayerFinish& m);
@@ -166,6 +169,7 @@ class HostControl {
   std::vector<int64_t> players_;
   std::map<int64_t, int64_t> shapers_;  // SHOPGUIDES: user -> locked-in Shaper Noun
   std::vector<WellLock> wells_;         // HUDWELLS
+  std::optional<Board> board_;          // HUDBOARD
   int sent_ = 0, received_ = 0, badLines_ = 0, errors_ = 0;
 };
 

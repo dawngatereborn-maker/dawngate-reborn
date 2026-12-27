@@ -157,6 +157,12 @@ package {
         private var hudRoot:DisplayObjectContainer = null;
         private var lastMouseDownEvt:MouseEvent = null;
         private var buffHitProxy:Sprite = null;
+        // The top bar takes no clicks itself. Its solid parts, each as [x, y, width, height] in the units of the game's own
+        // clips: the crest (ScorePanel) and the K/D/A strip (mcRightSide)
+        private static const CREST_PARTS:Array = [[16, 0, 556, 33], [155, 33, 278, 20], [238, 53, 112, 14], [262, 67, 64, 20]];
+        private static const STRIP_PARTS:Array = [[4, 0, 408, 27]];
+        private var crestCatcher:Sprite = null;
+        private var stripCatcher:Sprite = null;
         private var proxyAreas:Array = [];  // its click areas (Shape), kept and moved
         private var proxyUsed:int = 0;
         private var barArea:Rectangle = null; // while the bar's buttons are gone through: the box around them so far
@@ -469,7 +475,7 @@ package {
             }
 
             // Update live ally Spell cooldown overlays on Tab Scoreboard while visible
-            if (isOnScreen(scoreboard)) {
+            if (isOnScreen(scoreboard) && ownBoard() == null) {
                 updateScoreboardAllyOverlays(now, bus);
             }
         }
@@ -741,8 +747,70 @@ package {
             proxyUsed = 0;
         }
 
+        private function makeCatcher(parts:Array):Sprite {
+            var c:Sprite = new Sprite();
+            c.name = "__dgTopBarCatcher";
+            c.mouseChildren = false;
+            for each (var p:Array in parts) {
+                var area:Shape = new Shape(); // one shape per part, see addProxyArea
+                area.graphics.beginFill(0x000000, 0.004);
+                area.graphics.drawRect(0, 0, p[2], p[3]);
+                area.graphics.endFill();
+                area.x = p[0];
+                area.y = p[1];
+                c.addChild(area);
+            }
+            return c;
+        }
+
+        // Lays a catcher over the clip it stands for, below everything else of the HUD: a portrait or button that
+        // overlaps the bar gets its own clicks.
+        private function fitCatcher(c:Sprite, over:DisplayObject):void {
+            if (!isOnScreen(over)) {
+                dropCatcher(c);
+                return;
+            }
+            var a:Point = hudRoot.globalToLocal(over.localToGlobal(new Point(0, 0)));
+            var b:Point = hudRoot.globalToLocal(over.localToGlobal(new Point(100, 100)));
+            var k:Number = (b.x - a.x) / 100;
+            var wide:Point = hudRoot.globalToLocal(new Point(stageRef.stageHeight, 0));
+            var zero:Point = hudRoot.globalToLocal(new Point(0, 0));
+            if (!(k > 0.05) || k * 600 > wide.x - zero.x) { // a wrong size must not cover the ground
+                dropCatcher(c);
+                return;
+            }
+            c.x = a.x;
+            c.y = a.y;
+            c.scaleX = k;
+            c.scaleY = (b.y - a.y) / 100;
+            if (c.parent != hudRoot) {
+                hudRoot.addChildAt(c, 0);
+            }
+        }
+
+        private function dropCatcher(c:Sprite):void {
+            if (c != null && c.parent != null) {
+                c.parent.removeChild(c);
+            }
+        }
+
+        private function syncTopBar(show:Boolean):void {
+            if (!show) {
+                dropCatcher(crestCatcher);
+                dropCatcher(stripCatcher);
+                return;
+            }
+            if (crestCatcher == null) {
+                crestCatcher = makeCatcher(CREST_PARTS);
+                stripCatcher = makeCatcher(STRIP_PARTS);
+            }
+            fitCatcher(crestCatcher, scorePanel);
+            fitCatcher(stripCatcher, getProp(scorePanel, "mcRightSide") as DisplayObject);
+        }
+
         private function clearBuffHitProxy():void {
             modKeysHeld = false;
+            syncTopBar(false);
             disposeBuffHitProxy();
         }
 
@@ -858,6 +926,7 @@ package {
         private function syncBuffHitProxy(show:Boolean):void {
             if (!show || isSpectating || hudRoot == null || hudRoot.stage == null ||
                 isChatInputFocused() || isOnScreen(itemShop) || isOnScreen(scoreboard)) {
+                syncTopBar(false);
                 if (buffHitProxy != null) {
                     buffHitProxy.visible = false;
                     buffHitProxy.mouseEnabled = false;
@@ -943,6 +1012,7 @@ package {
                 }
             }
             inBar = false;
+            syncTopBar(true);
             drew += addBarArea();
             drew += addNetTextArea();
             if (isOnScreen(minimapPanel)) {
@@ -1028,7 +1098,18 @@ package {
             }
 
             // 1. Tab Scoreboard: plain Left-Click OR Alt/Ctrl + Left-Click (excluding Close button)
-            if (isOnScreen(scoreboard) && hitRect(scoreboard, sx, sy)) {
+            // Our own board (HudBoard) says itself what is under the mouse, from the sizes it drew; the check by place is for
+            // the game's old board ("board": 0)
+            var boardAt:Function = ownBoard();
+            if (boardAt != null) {
+                var zone:Object = boardAt(sx, sy);
+                if (zone != null) {
+                    if (handleBoardZone(zone)) {
+                        consumeEvent(e);
+                    }
+                    return; // on the board nothing behind it is meant, also where a part has nothing to say
+                }
+            } else if (isOnScreen(scoreboard) && hitRect(scoreboard, sx, sy)) {
                 var closeBtn:DisplayObject = getProp(scoreboard, "mcCloseButton") as DisplayObject;
                 if (closeBtn == null || !hitRect(closeBtn, sx, sy)) {
                     handled = handleScoreboardClick(sx, sy);
@@ -1048,10 +1129,12 @@ package {
                 return;
             }
 
-            // A click that landed on the HUD bar beside the open shop is the bar's: its buttons carry mRollOverId like the
-            // shop's items, so an ability came out as "Can purchase Shadoweave"
+            // A click that landed on the HUD beside the open shop is the HUD's: its buttons carry mRollOverId like the
+            // shop's items, so an ability came out as "Can purchase Shadoweave" and an ally's portrait as item "4"
             var onBar:Boolean = isDescendantOf(e.target as DisplayObject, abilityPanel) ||
-                isDescendantOf(e.target as DisplayObject, shaperPanel);
+                isDescendantOf(e.target as DisplayObject, shaperPanel) ||
+                isDescendantOf(e.target as DisplayObject, teamPanel) ||
+                isDescendantOf(e.target as DisplayObject, targetPanel);
             if (!onBar && isOnScreen(itemShop) && hitRect(itemShop, sx, sy)) {
                 handled = handleItemShopClick(e.target as DisplayObject, sx, sy);
             }
@@ -1843,6 +1926,86 @@ package {
         // =========================================================================
         // 3. Tab Scoreboard (Allies mcBlue0..4, Enemies mcRed0..4)
         // =========================================================================
+        // HudBoard's "what is there" (zone(): null off the board), null while the game's old board is in use
+        private function ownBoard():Function {
+            var hudBus:Object = stageRef != null ? stageRef.getChildByName("__dgHudBus") : null;
+            return hudBus != null && hudBus.hasOwnProperty("boardAt") ? hudBus["boardAt"] as Function : null;
+        }
+
+        // A click on a part of HudBoard. The lines are the ones the old board, the team portraits and the buffs already send,
+        // so every client can show them.
+        private function handleBoardZone(z:Object):Boolean {
+            switch (String(z.kind)) {
+            case "parasite":
+                return z.left > 0 ? sendPing("OB", "Parasite", "Spawning in " + fmtMinSec(int(z.left)), "CD") : sendPing("BF", "Parasite", "", "");
+            case "camp":
+                var camp:String = String(z.camp);
+                return sendPing("BF", z.pigs ? "Money Pigs (" + (z.top ? "Top" : "Bottom") + ")" : (camp.indexOf("The ") == 0 ? camp.substr(4) : camp) + " (" + z.name + " Buff)",
+                    z.left > 0 ? "Back in " + fmtMinSec(int(z.left)) : "", z.pigs ? "" : z.ours ? "A:Our jungle" : "E:jungle");
+            case "lane":
+                return sendVimLead(String(z.lane), z.a, z.b, "");
+            case "teams":
+                return sendVimLead("Team Vim", z.a, z.b, " (" + thousands(z.a) + " to " + thousands(z.b) + ")");
+            }
+            var row:DisplayObjectContainer = z.clip as DisplayObjectContainer;
+            if (row == null) {
+                return false;
+            }
+            var enemy:Boolean = z.enemy === true, side:String = enemy ? "E" : "A";
+            var who:String = resolveRowShaperName(row, String(z.who));
+            if (who == "") {
+                who = z.shaper != "" ? String(z.shaper) : String(z.who);
+            }
+            if (who == "") {
+                return false;
+            }
+            var left:int = int(z.left);
+            switch (String(z.kind)) {
+            case "name":
+                return sendPing("RP", who, z.off ? "Disconnected" : z.back > 0 ? "Respawning in " + int(z.back) + "s" : "Alive", side + (z.off || z.back > 0 ? "_DEAD" : "_OK"));
+            case "level":
+                return z.level > 0 && sendPing("RP", who, String(int(z.level)), side + "_LVL");
+            case "role":
+                return sendPing("RL", who, String(z.role), side);
+            case "pay":
+                return sendPing(enemy ? "EI" : "AI", who, "Bounty: " + int(z.pays) + " Vim", "");
+            case "ult":
+                if (enemy) {
+                    return sendPing("ES", who, "Ultimate (R)", ""); // never an enemy's cooldown
+                }
+                return left == -3 ? sendPing("AI", who, "Ultimate (R)", "") :
+                    sendPing("AR", who, left == -1 ? "Not learned yet" : left == -2 ? "On cooldown" : left > 0 ? shortTime(left) : "Ready", left == 0 ? "OK" : "CD");
+            }
+            var place:String = z.kind == "item" ? "mcItem" : z.kind == "cons" ? "mcCons" : z.kind == "spell" ? "mcSpell" : "";
+            var id:String = place == "" ? "" : strProp(getProp(row, place + int(z.slot)), "mRollOverId");
+            if (id == "") {
+                return false;
+            }
+            if (z.kind == "spell") {
+                var known:int = enemy ? -2 : getAllySpellCooldown(z.me === true, String(z.who), who, int(z.slot), getTimer(), PingChatFmt.getBus(stageRef));
+                return enemy ? sendPing("ES", who, getSpellName(id), "") :
+                    sendPing("AS", who, getSpellName(id), left > 0 ? shortTime(left) : known == 0 ? "Ready" : known > 0 ? shortTime(known) : "");
+            }
+            var thing:String = getItemName(id) + (z.count > 1 ? " (" + int(z.count) + ")" : "");
+            var ownCd:int = z.me === true && z.kind == "item" ? readOwnItemCooldownBySlot(int(z.slot)) : 0;
+            return sendPing(enemy ? "EI" : "AI", who, thing, ownCd > 0 ? ownCd + "s" : "");
+        }
+
+        private function sendVimLead(what:String, ours:Number, theirs:Number, more:String):Boolean {
+            var even:Boolean = Math.abs(ours - theirs) < 50;
+            return sendPing("OB", what, (even ? "Even" : thousands(ours - theirs) + " Vim " + (ours > theirs ? "ahead" : "behind")) + more,
+                even ? "CD" : ours > theirs ? "ALLY" : "ENEMY");
+        }
+
+        private static function thousands(v:Number):String {
+            var t:int = Math.round(Math.abs(v) / 100);
+            return int(t / 10) + "." + t % 10 + "k";
+        }
+
+        private function shortTime(s:int):String {
+            return s > 99 ? fmtMinSec(s) : s + "s";
+        }
+
         private function handleScoreboardClick(sx:Number, sy:Number):Boolean {
             if (checkScoreboardTeam(false, sx, sy)) {
                 return true;

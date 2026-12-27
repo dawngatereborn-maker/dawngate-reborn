@@ -108,6 +108,7 @@ add_library(dgsim SHARED
   core/stats/sources.cpp       # MSTATS3: the source table and its fallbacks, engine-free (also in gms_tests)
   engine/matchstats_gold.cpp   # MSTATS2: gold and XP by source (the telemetry block), the roles' bonuses
   core/stats/gold.cpp          # MSTATS2: gold/XP by source and the role parts, engine-free (also in gms_tests)
+  engine/board.cpp             # HUDBOARD: the Tab scoreboard's facts for dgserver (rules: core/stats/board.h)
   engine/rolevim.cpp           # ROLETIP2: the role-vim tooltip's carriers on the human players (core/stats/rolevim)
   core/stats/rolevim.cpp       # ROLETIP2: the role-vim tooltip's slot model, engine-free (also in gms_tests)
   engine/bots2.cpp             # BOTS2: the second bot brain on the host (snapshot, thinks, execution, census)
@@ -205,6 +206,7 @@ if(RAKNET_FOUND)
     tests/test_camps.cpp        # CAMPICONS: the jungle camps' minimap icons as each team's knowledge
     tests/test_damage.cpp       # D1f-live: PRD (T9), defense multiplier, reward split, passive gold; D1i: regen
     tests/test_damage_edge.cpp  # D13: the combat edge cases (core/damage/pipeline.h)
+    tests/test_board.cpp        # HUDBOARD: the Tab scoreboard's lanes, vim and bounties (core/stats/board.h)
     tests/test_kills.cpp        # D1h: assists, kill book, player-kill gold and XP, the death recap's bytes
     tests/test_postgame.cpp     # D8-live: the post-game's bytes, the practice rewards, the PostGame machine
     tests/test_vision.cpp       # D2g-fog-core: the vision model, hysteresis, terrain, the fog transitions

@@ -160,6 +160,18 @@ struct Encoder {
       }
       o.Set("wells", std::move(list));
     }
+    if (m.board) {  // HUDBOARD (Go: omitempty)
+      Json lanes = Json::Array(), seats = Json::Array(), b = Json::Object();
+      for (const auto& l : m.board->lanes) lanes.Push(IntList(l));
+      for (const BoardSeat& s : m.board->seats) {
+        Json e = Json::Object();
+        e.Set("user", Json::Int(s.user)).Set("team", Json::Int(s.team)).Set("lane", Json::Int(s.lane));
+        e.Set("streak", Json::Int(s.streak)).Set("dry", Json::Int(s.dry)).Set("harass", Json::Int(s.harass));
+        seats.Push(std::move(e));
+      }
+      b.Set("vim", IntList(m.board->vim)).Set("lanes", std::move(lanes)).Set("seats", std::move(seats));
+      o.Set("board", std::move(b));
+    }
     if (m.started) o.Set("started", Json::Bool(true));  // CTLLINE (Go: omitempty)
   }
   void operator()(const PlayerFinish& m) {
@@ -589,6 +601,40 @@ bool DecodeObjects(Fields& f, std::string_view key, std::vector<T>& out, Fn one)
   return true;
 }
 
+// HUDBOARD: reportGMSUpdate's board; absent or null = none.
+void DecodeBoard(Fields& f, std::optional<Board>& out) {
+  const Json* v = f.o.Find("board");
+  if (!v || v->IsNull()) return;
+  if (!v->IsObject()) {
+    f.Bad("board", "an object");
+    return;
+  }
+  Fields b{*v, {}};
+  Board m;
+  b.IntList("vim", m.vim);
+  const Json* lanes = v->Find("lanes");
+  if (b.err.empty() && lanes && !lanes->IsNull()) {
+    if (!lanes->IsArray()) b.Bad("lanes", "an array");
+    for (std::size_t i = 0; b.err.empty() && i < lanes->Items().size(); ++i) {
+      std::vector<int64_t> pair;
+      const Json one = Json(Json::Object()).Set("lane", lanes->Items()[i]);
+      Fields l{one, {}};
+      if (!l.IntList("lane", pair)) b.err = l.err;
+      m.lanes.push_back(std::move(pair));
+    }
+  }
+  if (b.err.empty())
+    DecodeObjects(b, "seats", m.seats, [](Fields& e, BoardSeat& s) {
+      e.Int("user", s.user); e.Int("team", s.team); e.Int("lane", s.lane);
+      e.Int("streak", s.streak); e.Int("dry", s.dry); e.Int("harass", s.harass);
+    });
+  if (!b.err.empty()) {
+    f.err = "board: " + b.err;
+    return;
+  }
+  out = std::move(m);
+}
+
 void DecodeSeatStats(Fields& f, SeatStats& m) {
   f.Int("index", m.index); f.Int("user", m.user); f.Bool("bot", m.bot); f.Int("team", m.team);
   f.Int("noun", m.noun); f.Int("role", m.role);
@@ -755,6 +801,7 @@ bool Decode(std::string_view line, Message& out, std::string* err) {
         }
       }
     }
+    if (f.err.empty()) DecodeBoard(f, m.board);  // HUDBOARD
     out = std::move(m);
   } else if (type == "playerFinish") {
     PlayerFinish m;

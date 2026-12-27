@@ -13,6 +13,7 @@
 #include "components.h"  // ULTPROBE
 #include "agents.h"
 #include "bindrespawn.h"
+#include "board.h"
 #include "core/matchflow/flow.h"
 #include "core/matchflow/guardcore.h"
 #include "core/matchflow/mapbase.h"
@@ -878,6 +879,7 @@ void EverySecond(double t) {
     }
     music::Tick(g_sim, t, towers[1], towers[2], guardRatio[1], guardRatio[2]);
   }
+  if (!g_ended) board::EverySecond(g_sim, t);    // HUDBOARD: the Tab scoreboard's facts for dgserver
   if (!g_ended) rolevim::EverySecond(g_sim, t);  // ROLETIP2: the role-vim tooltip's carriers and their stacks
   if (g_opt.levels) {
     char first[600];

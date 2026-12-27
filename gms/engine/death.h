@@ -145,6 +145,8 @@ struct Outgoing {
   std::string what;
 };
 void TakeOutgoing(std::vector<Outgoing>* out);
+// HUDBOARD: a seat's kills since its last death and deaths since its last kill, as its bounty counts them.
+void Streaks(int seat, unsigned* kills, unsigned* deaths);
 // At the match's end (match::EndMatch, bound): one playerFinish line per player with the counts kept (the control
 // channel's line, gms/core/control; sent since C1b). D8-live: with a rewards provider set ([host] rewards=own) the line
 // carries the host's own rewards too (playerFinish.rewards; dgserver keeps their bag, Destiny and points).

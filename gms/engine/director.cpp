@@ -1844,6 +1844,16 @@ int NearestLane(float x, float y, float* distance) {
   return best;
 }
 
+float LaneDistance(int laneId, float x, float y) {
+  float best = -1.f;
+  for (const Lane& l : g_lanes) {
+    if (l.laneId != laneId || l.knots.size() < 2) continue;
+    const float d = flow::DistanceToPolyline(x, y, l.knots);
+    if (best < 0.f || d < best) best = d;
+  }
+  return best;
+}
+
 bool LaneKnots(int laneId, int team, std::vector<float>* xyz) {
   xyz->clear();
   for (const Lane& l : g_lanes) {
