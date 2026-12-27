@@ -15,11 +15,19 @@ const (
 
 func registerBGOps(s *Server) {
 	// G3 (reconnect.go): getGameID returns what the persona last saved with setGameID (a hosted game's PGID until the
-	// game ended for it), so the client offers the reconnect.
+	// game ended for it), so the client offers the reconnect. Spectators are never forced to rejoin after a crash or
+	// abrupt close: if the saved game has this persona on SpectatorTeam, clear it and return "".
 	s.Register(ComponentBGOps, CmdBGOpsGetGameID, "getGameID", func(r *Request) []byte {
 		gmid := ""
 		if r.Conn.Session != nil {
-			gmid = r.Server.reconnect.get(r.Conn.Session.Persona.ID)
+			pid := r.Conn.Session.Persona.ID
+			gmid = r.Server.reconnect.get(pid)
+			if gmid != "" && r.Server.isSpectatorOf(pid, gmid) {
+				r.Server.reconnect.set(pid, "")
+				r.Server.Log.Logf("blaze", "   getGameID: persona %d was spectating %q; clearing reconnect id",
+					pid, gmid)
+				gmid = ""
+			}
 		}
 		if gmid != "" {
 			r.Server.Log.Logf("blaze", "   getGameID: persona %d saved game %q (the client checks it for a reconnect)",
@@ -30,11 +38,16 @@ func registerBGOps(s *Server) {
 	// setGameID (SetPlayerGameIDRequest ACID 0, GMID '', right after getGameID in b5_run7): the response
 	// class SetPlayerGameIDResponse has no member table in the dump (no members), so the reply is empty. G3: the
 	// client saves NotifyGameSetup's PGID with it (cBlazeGameManager::SaveReconnectGameId 0x00AC2680) and clears
-	// it with ''; kept per persona, in memory.
+	// it with ''; kept per persona, in memory. Ignore saves from spectators so a crash never traps them in reconnect.
 	s.Register(ComponentBGOps, CmdBGOpsSetGameID, "setGameID", func(r *Request) []byte {
 		if r.Conn.Session != nil {
+			pid := r.Conn.Session.Persona.ID
 			gmid, _ := r.Body.Str("GMID")
-			r.Server.reconnect.set(r.Conn.Session.Persona.ID, gmid)
+			if gmid != "" && r.Server.isSpectatorOf(pid, gmid) {
+				r.Server.reconnect.set(pid, "")
+			} else {
+				r.Server.reconnect.set(pid, gmid)
+			}
 		}
 		return nil
 	})
