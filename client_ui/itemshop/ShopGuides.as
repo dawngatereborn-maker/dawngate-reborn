@@ -156,6 +156,7 @@ package {
         private var pinned:String = "";
         private var cur:String = "";              // the shown guide's id
         private var voted:Object = {};
+        private var counted:Object = {}; // guide id -> the part of voted that the server's total already holds
         private var tabNow:String = "";
         private var opened:Boolean = false;
         private var wasVisible:Boolean = false;
@@ -190,6 +191,13 @@ package {
                 again();
             });
             channel.on("guides.votes", function (d:Object):void {
+                var id:String = d != null ? String(d.id) : "";
+                for each (var v:Object in guides) {
+                    if (v != null && String(v.id) == id) {
+                        v.votes = int(d.votes);
+                        counted[id] = int(d.mine);
+                    }
+                }
                 again();
             });
             channel.on("guides.code", function (d:Object):void {
@@ -1371,7 +1379,7 @@ package {
                 if (!g.local) {
                     // the vote count at the right of the title's first line (as the design); if the title's first word
                     // can't sit beside it, on the badges' line
-                    var n:int = int(g.votes) + int(voted[String(g.id)] || 0);
+                    var n:int = voteTotal(g);
                     var vc:Sprite = votes(n);
                     var vw:Number = votesW(vc);
                     vc.x = 147 - vw;
@@ -1885,7 +1893,7 @@ package {
             up.y = y + 1;
             info.addChild(up);
             var vn:TextField = txt(20, VOTE);
-            vn.text = local ? "-" : String(int(g.votes) + my);
+            vn.text = local ? "-" : String(voteTotal(g));
             vn.x = SIDE_X + 40;
             vn.y = y - 1;
             vn.width = vn.textWidth + 8;
@@ -2003,6 +2011,12 @@ package {
         }
 
         private var phField:TextField = null;
+
+        // The server's total, and a vote of ours that it doesn't hold yet
+        private function voteTotal(g:Object):int {
+            var id:String = String(g.id);
+            return int(g.votes) + int(voted[id] || 0) - int(counted[id] || 0);
+        }
 
         private function vote(dir:int):void {
             var g:Object = guide();

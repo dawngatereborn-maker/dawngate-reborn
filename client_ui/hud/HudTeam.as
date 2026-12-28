@@ -1400,9 +1400,10 @@ package {
                             return;
                         }
                     }
-                    var secs:String = cell.time.visible ? Str.keep(cell.time.text, Str.DIGITS) : "";
+                    // the last ten seconds have a decimal ("8.1"): without its point that came out as "81s"
+                    var left:Number = cell.time.visible ? Number(Str.keep(cell.time.text, Str.DIGITS + ".")) : 0;
                     var wire:String = PING_PREFIX + "RP|" + clock + "|" + clean(name) + "|" +
-                        (secs != "" && int(secs) > 0 ? "Respawning in " + int(secs) + "s|E_DEAD" : "Alive|E_OK");
+                        (left > 0 ? "Respawning in " + int(Math.ceil(left)) + "s|E_DEAD" : "Alive|E_OK");
                     ExternalInterface.call("MaxisChat.EXSendMessageToTeam", wire);
                     return;
                 }
