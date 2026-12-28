@@ -382,7 +382,8 @@ package {
                 return 0;
             }
             var s:String = HudKit.textIn(t), clock:Number = s.indexOf(":") > 0 ? HudKit.seconds(s) : NaN;
-            return isNaN(clock) ? digits(s) : int(clock);
+            // the last seconds can have a decimal ("8.1"): it must not come out as 81
+            return isNaN(clock) ? int(Math.ceil(Number(Str.keep(s, Str.DIGITS + ".")))) : int(clock);
         }
 
         private static function picture(btn:DisplayObject):String {
