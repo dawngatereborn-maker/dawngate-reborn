@@ -44,6 +44,8 @@ package {
         private static const PARKED:Number = 625; // rows from here on are unused (Scoreboard.ArrangeRows parks them at 644)
         private static const ICON:Number = 42.1;  // the picture in a 36 cell: its bright rim lies under our frame
 
+        private static const ULT_LEVEL:int = 6; // nobody can learn the ultimate before
+
         // a row's places, the own team's and the enemy's (its mirror; K / D / A keep their order)
         private static const LEFT:Object = {face: 11, ult: 100, role: 155, name: 187, dir: 1, items: 155, cons: 404, spells: 495,
             nums: [633, 653.5, 672, 690.5, 711], hits: 762.5, level: 86, levelTo: 1, edge: 11, grip: 13};
@@ -913,6 +915,9 @@ package {
             if (rec != null && Number(rec.r) >= -1) {
                 return {left: Number(rec.r) == -1 ? -1 : since(Number(rec.r), rec)};
             }
+            if (o.level > 0 && o.level < ULT_LEVEL) {
+                return {left: -1};
+            }
             var ready:int = botUlt(o.folder);
             return {left: ready < 0 ? -3 : ready > 0 ? 0 : -2};
         }
@@ -949,6 +954,9 @@ package {
             }
             for (var i:int = 0; teamPanel != null && want != "" && i < 4; i++) {
                 var mate:DisplayObjectContainer = teamPanel.getChildByName("mcTeamMate" + i) as DisplayObjectContainer;
+                // HudTeam keeps each portrait in a sprite with the portrait's own name (HudKit.group)
+                var held:DisplayObjectContainer = mate != null ? mate.getChildByName(mate.name) as DisplayObjectContainer : null;
+                mate = held != null ? held : mate;
                 if (mate != null && mate.visible && folder(picture(mate.getChildByName("mcIcon"))).toLowerCase() == want.toLowerCase()) {
                     var on:DisplayObject = mate.getChildByName("mcUltOn");
                     return on != null && on.visible && on.alpha > 0.05 ? 1 : 0;

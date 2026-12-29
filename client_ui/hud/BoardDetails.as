@@ -233,9 +233,9 @@ package {
             BoardInk.rect(g, 0x000000, 1, x, y, w, h);
         }
 
-        // Fill number which (ours, theirs, the player's), part 0 to 1 of the track, never shorter than its text. Returns its width.
+        // Fill number which (ours, theirs, the player's), part 0 to 1 of the track, never shorter than its text; none for 0. Returns its width.
         private function fill(q:Object, which:int, x:Number, y:Number, w:Number, h:Number, part:Number, quiet:Boolean):Number {
-            if (which < 0) {
+            if (which < 0 || part <= 0) {
                 q.fill.visible = false;
                 return 0;
             }
