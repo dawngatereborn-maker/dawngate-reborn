@@ -172,7 +172,8 @@ package {
             if (bus != null && bus["boardAt"] === zone) {
                 bus["boardAt"] = null;
             }
-            for each (var o:Object in rows) { // the game can put the same board back for the next match
+            // the game can put the same board back for the next match, and then ours is already gone from it
+            for each (var o:Object in under != null && under.parent != null ? rows : []) {
                 toneIcon(o, "mcPlayer", 1, 1);
                 for (var k:int = 0; k < 3; k++) {
                     toneIcon(o, "mcSpell" + k, 1, 1);
@@ -183,7 +184,7 @@ package {
                     l.parent.removeChild(l);
                 }
             }
-            BoardInk.drop();
+            BoardInk.drop([under, over]);
             board = null;
             stage = null;
             bus = null;

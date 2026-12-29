@@ -336,9 +336,25 @@ package {
             }
         }
 
-        internal static function drop():void {
-            pics = [];
-            arts = [];
+        // Forgets what stands in these layers, and only that: the last match's bar can let go after the new match's
+        // board has made its own.
+        internal static function drop(layers:Array):void {
+            pics = without(pics, "l", layers);
+            arts = without(arts, "s", layers);
+        }
+
+        private static function without(list:Array, key:String, layers:Array):Array {
+            var kept:Array = [];
+            for each (var o:Object in list) {
+                var d:DisplayObject = o[key];
+                while (d != null && layers.indexOf(d) < 0) {
+                    d = d.parent;
+                }
+                if (d == null) {
+                    kept.push(o);
+                }
+            }
+            return kept;
         }
 
         // ---- numbers ----
