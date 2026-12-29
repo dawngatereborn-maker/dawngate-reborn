@@ -72,6 +72,7 @@ package {
         internal var height:Number = 578;
         private var scaleNow:Number = 1;
         private var frameKey:String = "";
+        private var setX:Number = 0, setY:Number = 0; // where fit() put the board
         internal var own:String = "";      // the player's side, "" for a spectator
         internal var leftSide:String = "mcBlue";
         internal var server:Object = null; // the match server's last word, checked
@@ -135,6 +136,7 @@ package {
                 if (drag != null) {
                     dragOn();
                 }
+                settle(board);
                 // the game arranged its rows again (the board opened, a player joined): back to our places at once
                 if (frameKey == "" || moved() || tick % 6 == 3) {
                     read(host, ownUltRank);
@@ -402,6 +404,9 @@ package {
         }
 
         private function moved():Boolean {
+            if (Math.abs(board.x - setX) > 0.5 || Math.abs(board.y - setY) > 0.5) {
+                return true; // the game put the board back in the middle
+            }
             for each (var o:Object in rows) {
                 if (inUse(o.clip) != o.used || (o.used && Math.abs(o.clip.y - o.y) > 0.5)) {
                     return true;
@@ -564,14 +569,29 @@ package {
 
         // ---- places ----
 
+        // The board and its close button are the game's own UIComponents: scaleX is what they were told, actualScaleX what
+        // they have. A new scale makes them redraw later, and the board's redraw puts it back in the middle of the
+        // screen, so that redraw is done here, before the place is set.
         private static function at(o:DisplayObject, x:Number, y:Number, sx:Number, sy:Number):void {
             if (o == null) {
                 return;
             }
+            var own:Boolean = "actualScaleX" in o && "actualScaleY" in o;
+            var nx:Number = own ? o["actualScaleX"] : o.scaleX, ny:Number = own ? o["actualScaleY"] : o.scaleY;
+            if (Math.abs(nx - sx) > 0.0003) o.scaleX = sx;
+            if (Math.abs(ny - sy) > 0.0003) o.scaleY = sy;
+            if (own) {
+                settle(o);
+            }
             if (Math.abs(o.x - x) > 0.1) o.x = x;
             if (Math.abs(o.y - y) > 0.1) o.y = y;
-            if (Math.abs(o.scaleX - sx) > 0.0003) o.scaleX = sx;
-            if (Math.abs(o.scaleY - sy) > 0.0003) o.scaleY = sy;
+        }
+
+        // a redraw the game has waiting, done now (nothing happens when none is)
+        private static function settle(o:Object):void {
+            if ("validateNow" in o) {
+                o.validateNow();
+            }
         }
 
         // read by other classes, so never hidden: only seen through
@@ -666,6 +686,8 @@ package {
             var tl:Point = new Point(Math.round(x * cs), Math.round(topY * cs));
             var a:Point = board.parent.globalToLocal(tl), b:Point = board.parent.globalToLocal(new Point(tl.x + 1000 * scaleNow, tl.y + 1000 * scaleNow));
             at(board, a.x, a.y, (b.x - a.x) / 1000, (b.y - a.y) / 1000);
+            setX = board.x;
+            setY = board.y;
         }
 
         private function placeRow(o:Object):void {
