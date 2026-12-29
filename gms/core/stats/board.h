@@ -36,6 +36,7 @@ constexpr float kLaneApart = 50.f;    // units farther from the other lane
 struct BoardSeen {
   bool present = false;
   std::int64_t user = 0;
+  std::uint32_t noun = 0;  // the Shaper's Noun asset id
   int team = 0;  // 1 blue, 2 red
   int role = -1;
   bool alive = false;
@@ -47,6 +48,7 @@ struct BoardSeen {
 
 struct BoardSeat {
   std::int64_t user = 0;
+  std::uint32_t noun = 0;
   int team = 0, lane = kLaneNone, streak = 0, dry = 0;
   std::int64_t harass = 0;
 };
@@ -115,6 +117,7 @@ class BoardBook {
       }
       BoardSeat b;
       b.user = s.user;
+      b.noun = s.noun;
       b.team = s.team;
       b.lane = at;
       b.streak = static_cast<int>(s.streak);

@@ -68,10 +68,12 @@ type Board struct {
 	Players []BoardPlayer `json:"players"`
 }
 
-// BoardPlayer is one row, by its name and Side ("blue", "red"). Lane: 0 not known, 1 top, 2 bottom, 3 hunter. Streak and
+// BoardPlayer is one row, by its name and Side ("blue", "red"), a bot's by its Shaper (PlayerClass short name): its row
+// is named after it ("Vex BOT"). Lane: 0 not known, 1 top, 2 bottom, 3 hunter. Streak and
 // Dry (kills since the last death, deaths since the last kill) make the bounty; Harass is a Tactician's harass vim.
 type BoardPlayer struct {
 	Name   string `json:"name"`
+	Shaper string `json:"shaper,omitempty"`
 	Side   string `json:"side"`
 	Lane   int64  `json:"lane"`
 	Streak int64  `json:"streak"`

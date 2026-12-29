@@ -57,6 +57,8 @@ bool SehSeat(void* sim, int seat, st::BoardSeen* s, float* pos) {
     s->team = Field<unsigned char>(p, player::kTeam);
     s->role = Field<unsigned char>(p, player::kRole);
     s->vim = Field<float>(p, player::kTotalGold);
+    void* asset = Field<void*>(p, player::kNounDef);
+    s->noun = asset ? Field<std::uint32_t>(asset, noun::kId) : 0;
     const std::uint32_t creature = Field<std::uint32_t>(p, player::kCurrentCreature);
     void* o = creature ? GetObjectById(creature) : nullptr;
     if (!o) return true;
@@ -98,7 +100,7 @@ void EverySecond(void* sim, double t) {
   ctl::Board b;
   b.vim = Pair(f.vim);
   for (const st::BoardPair& l : f.lanes) b.lanes.push_back(Pair(l));
-  for (const st::BoardSeat& s : f.seats) b.seats.push_back(ctl::BoardSeat{s.user, s.team, s.lane, s.streak, s.dry, s.harass});
+  for (const st::BoardSeat& s : f.seats) b.seats.push_back(ctl::BoardSeat{s.user, s.team, s.lane, s.streak, s.dry, s.harass, s.noun});
   hostctl::BoardFacts(b);
   for (int i = 0; i < st::kBoardSeats; ++i) {
     const int lane = g_book.LaneOf(i);

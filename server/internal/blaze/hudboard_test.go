@@ -12,7 +12,7 @@ import (
 // HUDBOARD: a heartbeat's scoreboard facts reach the match's humans when they changed; someone who left keeps a name.
 func TestNoteBoardSendsOnChange(t *testing.T) {
 	sent, to, who := 0, []int64{}, map[int64]string{}
-	s := &Server{HudBoard: func(users []int64, b gmshost.Board, names map[int64]string) {
+	s := &Server{HudBoard: func(users []int64, b gmshost.Board, names, _ map[int64]string) {
 		sent++
 		to, who = users, names
 	}}

@@ -358,7 +358,7 @@ type Board struct {
 	Seats []BoardSeat `json:"seats"`
 }
 
-// BoardSeat is one player of a Board. User is 1 to 10 for a bot, which the client names "BOT n". Lane: 0 not known,
+// BoardSeat is one player of a Board. User is 1 to 10 for a bot. Noun: the Shaper's Noun asset id (0 = an older host). Lane: 0 not known,
 // 1 top, 2 bottom, 3 hunter. Streak: kills since the last death, Dry: deaths since the last kill; Harass: a Tactician's
 // harass vim.
 type BoardSeat struct {
@@ -368,6 +368,7 @@ type BoardSeat struct {
 	Streak int64 `json:"streak"`
 	Dry    int64 `json:"dry"`
 	Harass int64 `json:"harass"`
+	Noun   int64 `json:"noun,omitempty"`
 }
 
 // ShaperLocked is one human's locked-in Shaper in a reportGMSUpdate (SHOPGUIDES).

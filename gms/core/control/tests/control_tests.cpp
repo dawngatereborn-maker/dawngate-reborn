@@ -1465,12 +1465,12 @@ static void TestHostControlLongLines(const std::string& examplesPath) {
   // HUDBOARD: the scoreboard's facts after the wells (proto_test.go pins the same line)
   GMSUpdate bd = wl;
   bd.wells.clear();
-  bd.board = Board{{5010, 5035}, {{2001, 2011}, {}, {1004, 1009}}, {BoardSeat{7, 1, 1, 3, 0, 0}, BoardSeat{4, 2, 0, 0, 2, 140}}};
+  bd.board = Board{{5010, 5035}, {{2001, 2011}, {}, {1004, 1009}}, {BoardSeat{7, 1, 1, 3, 0, 0}, BoardSeat{4, 2, 0, 0, 2, 140, 77}}};
   const std::string bdLine =
       "{\"t\":\"reportGMSUpdate\",\"phase\":\"inGame\",\"elapsedMs\":5,\"players\":[7],\"shapers\":[{\"user\":7,"
       "\"noun\":305419896}],\"board\":{\"vim\":[5010,5035],\"lanes\":[[2001,2011],[],[1004,1009]],\"seats\":[{\"user\":7,"
       "\"team\":1,\"lane\":1,\"streak\":3,\"dry\":0,\"harass\":0},{\"user\":4,\"team\":2,\"lane\":0,\"streak\":0,"
-      "\"dry\":2,\"harass\":140}]},\"started\":true}";
+      "\"dry\":2,\"harass\":140,\"noun\":77}]},\"started\":true}";
   CHECK_STR(Encode(bd), bdLine + "\n");
   CHECK(Decode(bdLine, m, &err) && std::get<GMSUpdate>(m).board && Encode(std::get<GMSUpdate>(m)) == bdLine + "\n");
   CHECK(!Decode("{\"t\":\"reportGMSUpdate\",\"board\":{\"seats\":[1]}}", m, &err));

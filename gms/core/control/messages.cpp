@@ -167,6 +167,7 @@ struct Encoder {
         Json e = Json::Object();
         e.Set("user", Json::Int(s.user)).Set("team", Json::Int(s.team)).Set("lane", Json::Int(s.lane));
         e.Set("streak", Json::Int(s.streak)).Set("dry", Json::Int(s.dry)).Set("harass", Json::Int(s.harass));
+        if (s.noun != 0) e.Set("noun", Json::Int(s.noun));  // Go: omitempty
         seats.Push(std::move(e));
       }
       b.Set("vim", IntList(m.board->vim)).Set("lanes", std::move(lanes)).Set("seats", std::move(seats));
@@ -627,6 +628,7 @@ void DecodeBoard(Fields& f, std::optional<Board>& out) {
     DecodeObjects(b, "seats", m.seats, [](Fields& e, BoardSeat& s) {
       e.Int("user", s.user); e.Int("team", s.team); e.Int("lane", s.lane);
       e.Int("streak", s.streak); e.Int("dry", s.dry); e.Int("harass", s.harass);
+      e.Int("noun", s.noun);
     });
   if (!b.err.empty()) {
     f.err = "board: " + b.err;

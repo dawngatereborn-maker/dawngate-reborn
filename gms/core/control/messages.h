@@ -199,10 +199,11 @@ struct WellLock {
 // HUDBOARD: the Tab scoreboard's facts in a reportGMSUpdate (gms/core/stats/board.h). vim and each of the three lanes
 // (top, bottom, hunters) are [blue, red], or empty when not known. Go: gmshost.Board.
 struct BoardSeat {
-  int64_t user = 0;  // a bot's is 1-10 (the client names it "BOT n")
+  int64_t user = 0;  // a bot's is 1-10; its row is named after its Shaper ("Vex BOT") or "BOT n"
   int64_t team = 0;
   int64_t lane = 0;  // 0 not known, 1 top, 2 bottom, 3 hunter
   int64_t streak = 0, dry = 0, harass = 0;
+  int64_t noun = 0;  // the Shaper's Noun asset id, 0 (not written) when not known
 };
 struct Board {
   std::vector<int64_t> vim;

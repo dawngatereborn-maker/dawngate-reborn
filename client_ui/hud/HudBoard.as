@@ -44,6 +44,7 @@ package {
         private static const PARKED:Number = 625; // rows from here on are unused (Scoreboard.ArrangeRows parks them at 644)
         private static const ICON:Number = 42.1;  // the picture in a 36 cell: its bright rim lies under our frame
 
+        private static const VEIL:uint = 0x1C2021;
         private static const ULT_LEVEL:int = 6; // nobody can learn the ultimate before
 
         // a row's places, the own team's and the enemy's (its mirror; K / D / A keep their order)
@@ -69,7 +70,8 @@ package {
         private var order:Object = {mcBlue: [0, 1, 2, 3, 4], mcRed: [0, 1, 2, 3, 4]}; // place -> row
         private var dragged:Object = {};   // side -> true once the player moved a row
         private var laneKey:Object = {};
-        private var tick:int = 0;
+        private static const STEP_MS:int = 55;
+        private var tick:int = 0, step:int = 0, stepAt:int = 0, openedAt:int = 0;
         private var shown:Boolean = false, failed:Boolean = false;
         internal var height:Number = 578;
         private var scaleNow:Number = 1;
@@ -122,7 +124,9 @@ package {
                 cfgNow = cfg;
                 if (!shown) {
                     shown = true;
+                    openedAt = getTimer();
                     BoardInk.reload();
+                    details.again();
                     frameKey = "";
                 }
                 // Ctrl while the board is open shows the details, not the stats panel. The key is read from the shared clip:
@@ -133,6 +137,7 @@ package {
                 }
                 if (held != ctrl) {
                     ctrl = held;
+                    openedAt = getTimer();
                     frameKey = "";
                 }
                 if (drag != null) {
@@ -140,11 +145,27 @@ package {
                 }
                 settle(board);
                 // the game arranged its rows again (the board opened, a player joined): back to our places at once
-                if (frameKey == "" || moved() || tick % 6 == 3) {
-                    read(host, ownUltRank);
-                    sortLanes();
-                    place(cfg);
-                    draw();
+                var now:int = getTimer();
+                if (frameKey == "" || moved() || (BoardInk.waiting && tick % 3 == 0 && now - openedAt < 4000)) { // pictures come in at once
+                    drawAll(host, ownUltRank, cfg);
+                } else if (now - stepAt >= STEP_MS || now < stepAt) {
+                    stepAt = now;
+                    step = (step + 1) % 6;
+                    if (step < 5) {
+                        one(rows[step], host, ownUltRank);
+                        one(rows[step + 5], host, ownUltRank);
+                    } else {
+                        var before:String = String(order.mcBlue) + "|" + order.mcRed + "|" + own;
+                        sides();
+                        sortLanes();
+                        if (before != String(order.mcBlue) + "|" + order.mcRed + "|" + own) {
+                            drawAll(host, ownUltRank, cfg);
+                        } else {
+                            fit(cfg);
+                            head.draw();
+                            details.draw();
+                        }
+                    }
                 }
                 if (tick % 3 == 0) {
                     hover();
@@ -152,6 +173,25 @@ package {
             } catch (err:Error) {
                 failed = true; // the board stays usable as it is; no error every frame
                 HudKit.fail("board", err);
+            }
+        }
+
+        // everything at once: the board opened, a row moved, the details opened
+        private function drawAll(host:Object, ownUltRank:Function, cfg:Object):void {
+            BoardInk.waiting = false;
+            read(host, ownUltRank);
+            sortLanes();
+            place(cfg);
+            draw();
+        }
+
+        // One row, read and drawn again. The open board is gone through in six steps, a full round three times a second:
+        // all at once would cost one long frame each time.
+        private function one(o:Object, host:Object, ownUltRank:Function):void {
+            if (o.used) {
+                readRow(o, host, ownUltRank);
+                placeRow(o);
+                drawRow(o);
             }
         }
 
@@ -303,13 +343,13 @@ package {
 
         // ---- the match server's part ----
 
-        // hud.board {vim: [blue, red], lanes: [[blue, red] top, bottom, hunters], players: [{name, side, lane, streak, dry, harass}]}.
+        // hud.board {vim: [blue, red], lanes: [[blue, red] top, bottom, hunters], players: [{name, shaper, side, lane, streak, dry, harass}]}.
         // Every field may be missing.
         private function onServer(d:Object):void {
             if (d == null) {
                 return;
             }
-            var out:Object = {vim: pair(d.vim), lanes: null, players: {}};
+            var out:Object = {vim: pair(d.vim), lanes: null, players: {}, shapers: {}};
             var l:Array = d.lanes as Array;
             if (l != null && l.length == 3) {
                 out.lanes = [pair(l[0]), pair(l[1]), pair(l[2])];
@@ -317,12 +357,16 @@ package {
             var p:Array = d.players as Array;
             for (var i:int = 0; p != null && i < p.length && i < 10; i++) {
                 if (p[i] != null && p[i].name is String) {
-                    out.players[(p[i].side == "red" ? "mcRed" : "mcBlue") + String(p[i].name).toLowerCase()] = {
+                    var on:String = p[i].side == "red" ? "mcRed" : "mcBlue", cls:String = String(p[i].shaper).toLowerCase();
+                    var one:Object = {
                         lane: whole(p[i].lane, 3), streak: whole(p[i].streak, 99), dry: whole(p[i].dry, 99), harass: whole(p[i].harass, 99999)};
+                    out.players[on + String(p[i].name).toLowerCase()] = one;
+                    if (HudKit.SHAPER_NAMES[cls] != null) {
+                        out.shapers[on + HudKit.SHAPER_NAMES[cls]] = one;
+                    }
                 }
             }
-            server = out;
-            frameKey = "";
+            server = out; // the next round shows it
         }
 
         private static function whole(v:*, most:int):int {
@@ -344,7 +388,11 @@ package {
         }
 
         internal function word(o:Object):Object {
-            return server != null ? server.players[o.side + String(o.who).toLowerCase()] : null;
+            if (server == null) {
+                return null;
+            }
+            var w:Object = server.players[o.side + String(o.who).toLowerCase()];
+            return w != null || o.shaper == "" ? w : server.shapers[o.side + o.shaper]; // a bot's row is named "Vex BOT"
         }
 
         // Rows in lane order: top, bottom, Hunters. Once per side when the server knows the lanes, never again after the
@@ -437,7 +485,8 @@ package {
             return end > 0 ? rest.substr(0, end) : "";
         }
 
-        private function read(host:Object, ownUltRank:Function):void {
+        // who sits where: names, the player's own side, the rows' places
+        private function sides():void {
             var me:String = HudKit.localName().toLowerCase(), o:Object;
             own = "";
             for each (o in rows) {
@@ -457,6 +506,12 @@ package {
                 o.ally = own != "" && o.left;
                 o.place = order[o.side].indexOf(o.i);
                 o.y = o.used ? ROWS_Y + ROW_STEP * o.place : 644;
+            }
+        }
+
+        private function read(host:Object, ownUltRank:Function):void {
+            sides();
+            for each (var o:Object in rows) {
                 if (o.used) {
                     readRow(o, host, ownUltRank);
                 }
@@ -783,18 +838,23 @@ package {
             var u:int = o.ult.left, learned:Boolean = u != -1, wait:Boolean = u > 0 || u == -2;
             BoardInk.show(o.pic, learned && o.folder != "" ? "heroes/" + o.folder + "/shared/ui/textures/" +
                 (o.folder.toLowerCase() == "artist" ? "artistMaster" : o.folder) + "_r_active_full.dds" : "", p.ult + 2, 22, 40);
-            key = [o.left, learned, wait, u == 0, quiet].join("|");
+            key = [o.left, o.ally, learned, wait, u == 0, quiet].join("|");
             if (o.markKey != key) {
                 o.markKey = key;
                 var g:Graphics = o.mark.graphics, cx:Number = p.ult + 22;
                 g.clear();
+                if (learned && !quiet && !o.ally) { // an enemy's: muted by a layer, not by a filter each frame
+                    g.beginFill(VEIL, 0.5);
+                    g.drawCircle(cx, 42, 20.5);
+                    g.endFill();
+                }
                 if (learned && quiet) {
                     g.beginFill(back, 0.45);
                     g.drawCircle(cx, 42, 20.5);
                     g.endFill();
                 }
                 BoardInk.hoop(g, u == 0 ? 0xE9BD55 : learned ? 0x000000 : 0x2C3432, 1, cx, 42, 22, 2);
-                tone(o, "ult", o.pic.l, wait || quiet ? 0 : o.ally ? 1 : 0.45, wait || quiet ? 0.45 : o.ally ? 1 : 0.62);
+                tone(o, "ult", o.pic.l, wait || quiet ? 0 : 1, wait || quiet ? 0.45 : 1);
             }
             BoardInk.put(o.ut, u > 0 ? BoardInk.wait(u) : "", p.ult + 22, 41.6, 0.5, dead ? OFF : u > 30 ? FAR : 0xFFFFFF, u > 99 ? 16 : 22);
 
@@ -884,7 +944,7 @@ package {
         }
 
         // A picture's saturation and brightness, 1 and 1: as it is. A filter costs a pass every frame, so only what is on
-        // cooldown, dead or an enemy's ultimate gets one, and only a change sets it again.
+        // cooldown or dead gets one, and only a change sets it again.
         private static function tone(o:Object, key:String, d:DisplayObject, sat:Number, light:Number):void {
             var k:String = sat + "|" + light;
             if (d == null || o.greys[key] == k || (o.greys[key] == null && k == "1|1")) {

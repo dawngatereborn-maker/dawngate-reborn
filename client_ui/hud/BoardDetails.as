@@ -20,7 +20,7 @@ package {
 
         private var b:HudBoard, all:Sprite, tab:Sprite, base:Shape, veil:Shape;
         private var bars:Array = [], heads:Array = [], none:Array = [], lead:Object, leadFlame:Sprite;
-        private var baseKey:String = "", tabKey:String = "";
+        private var baseKey:String = "", lastKey:String = "", same:int = 0;
         private var spots:Array = []; // what the mouse finds, in the panel's own places
 
         public function BoardDetails(board:HudBoard, into:Sprite) {
@@ -57,6 +57,11 @@ package {
             return {fill: BoardInk.art(all, new Rectangle(), 1, 1), pic: team ? null : BoardInk.pic(all)};
         }
 
+        // the board opened: its pictures are loaded anew
+        internal function again():void {
+            lastKey = "";
+        }
+
         internal function draw():void {
             var on:Boolean = b.wide;
             if (all.visible != on) {
@@ -64,6 +69,7 @@ package {
             }
             tab.y = b.height + (on ? TAB_Y : 0);
             if (!on) {
+                lastKey = "";
                 return;
             }
             all.y = b.height;
@@ -73,6 +79,19 @@ package {
                 key += "|" + p.role + p.cols;
             }
             var fresh:Boolean = key != baseKey, g:Graphics = base.graphics;
+            // the same numbers for a while (pictures and texts can need a few looks): nothing to draw
+            var now:String = key + "|" + vims + "|" + b.own;
+            for each (p in plan) {
+                now += "|" + p.by + p.most;
+                for each (var one:Object in p.us.concat(p.them)) {
+                    now += "," + one.o.url + one.v;
+                }
+            }
+            same = now == lastKey ? same + 1 : 0;
+            lastKey = now;
+            if (same > 9) {
+                return;
+            }
             baseKey = key;
             if (fresh) {
                 g.clear();

@@ -220,7 +220,7 @@ void HostControl::SetBoard(const Board& b, int64_t nowMs) {
   bool changed = !board_ || board_->seats.size() != b.seats.size();
   for (size_t i = 0; i < b.seats.size() && !changed; ++i) {
     const BoardSeat &x = b.seats[i], &y = board_->seats[i];
-    changed = x.user != y.user || x.lane != y.lane || x.streak != y.streak || x.dry != y.dry;
+    changed = x.user != y.user || x.noun != y.noun || x.lane != y.lane || x.streak != y.streak || x.dry != y.dry;
   }
   board_ = b;
   if (changed && client_.Connected() && hasGame_) Heartbeat(nowMs);

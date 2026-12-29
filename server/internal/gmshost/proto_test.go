@@ -73,11 +73,11 @@ func TestEncodeValues(t *testing.T) {
 		// HUDBOARD: the scoreboard's facts after the wells (control_tests.cpp pins the same line)
 		{GMSUpdate{Phase: PhaseInGame, ElapsedMs: 5, Players: []int64{7}, Shapers: []ShaperLocked{{User: 7, Noun: 0x12345678}},
 			Board: &Board{Vim: []int64{5010, 5035}, Lanes: [][]int64{{2001, 2011}, {}, {1004, 1009}},
-				Seats: []BoardSeat{{User: 7, Team: 1, Lane: 1, Streak: 3}, {User: 4, Team: 2, Dry: 2, Harass: 140}}}, Started: true},
+				Seats: []BoardSeat{{User: 7, Team: 1, Lane: 1, Streak: 3}, {User: 4, Team: 2, Dry: 2, Harass: 140, Noun: 77}}}, Started: true},
 			`{"t":"reportGMSUpdate","phase":"inGame","elapsedMs":5,"players":[7],"shapers":[{"user":7,"noun":305419896}],` +
 				`"board":{"vim":[5010,5035],"lanes":[[2001,2011],[],[1004,1009]],"seats":[` +
 				`{"user":7,"team":1,"lane":1,"streak":3,"dry":0,"harass":0},` +
-				`{"user":4,"team":2,"lane":0,"streak":0,"dry":2,"harass":140}]},"started":true}`},
+				`{"user":4,"team":2,"lane":0,"streak":0,"dry":2,"harass":140,"noun":77}]},"started":true}`},
 		// SEATAUTH: the host's question and the answer
 		{VerifyHello{Addr: "127.0.1.10:50123", User: 2000000001}, `{"t":"verifyHello","addr":"127.0.1.10:50123","user":2000000001}`},
 		{HelloVerdict{Addr: "127.0.1.10:50123", User: 2000000001, OK: true},

@@ -2102,15 +2102,16 @@ func hudWells(h *hudstate.Hub, log *logging.Log) func([]int64, []gmshost.WellLoc
 }
 
 // hudBoard turns a hosted game's scoreboard facts (reportGMSUpdate's board) into hud.board for its players. The
-// scoreboard knows its rows by name: a human's persona name, "BOT n" for a bot (its user id is n, 1 to 10).
-func hudBoard(h *hudstate.Hub, log *logging.Log) func([]int64, gmshost.Board, map[int64]string) {
+// scoreboard knows its rows by name, and by Shaper: a bot's row has its Shaper's name ("Vex BOT"), or "BOT n" (its user
+// id is n, 1 to 10).
+func hudBoard(h *hudstate.Hub, log *logging.Log) func(users []int64, b gmshost.Board, names, shapers map[int64]string) {
 	pair := func(p []int64) []int64 {
 		if len(p) != 2 {
 			return nil // JSON null: the scoreboard shows no number
 		}
 		return p
 	}
-	return func(users []int64, b gmshost.Board, names map[int64]string) {
+	return func(users []int64, b gmshost.Board, names, shapers map[int64]string) {
 		body := hudstate.Board{Vim: pair(b.Vim)}
 		for _, l := range b.Lanes {
 			body.Lanes = append(body.Lanes, pair(l))
@@ -2127,7 +2128,7 @@ func hudBoard(h *hudstate.Hub, log *logging.Log) func([]int64, gmshost.Board, ma
 			if s.Team == 2 {
 				side = "red"
 			}
-			body.Players = append(body.Players, hudstate.BoardPlayer{Name: name, Side: side, Lane: s.Lane, Streak: s.Streak,
+			body.Players = append(body.Players, hudstate.BoardPlayer{Name: name, Shaper: shapers[s.User], Side: side, Lane: s.Lane, Streak: s.Streak,
 				Dry: s.Dry, Harass: s.Harass})
 		}
 		if err := h.Publish(users, body); err != nil {

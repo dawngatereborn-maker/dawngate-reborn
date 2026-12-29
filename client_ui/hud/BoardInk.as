@@ -241,6 +241,8 @@ package {
         }
 
         // Shows the picture at url in a square of w. Called at every look: a picture's size can read 0 as it loads.
+        internal static var waiting:Boolean = false; // a picture is on its way
+
         internal static function show(o:Object, url:String, x:Number, y:Number, w:Number):void {
             var l:Loader = o.l;
             if (url == "") {
@@ -250,6 +252,7 @@ package {
             if (o.url != url) {
                 // never a second picture while the first is on its way: the client mixes them up or drops both
                 if (o.busy != 0 && getTimer() - o.busy < 3000) {
+                    waiting = true;
                     if (l.visible) l.visible = false;
                     return;
                 }
@@ -272,6 +275,7 @@ package {
             }
             var own:Number = l.scaleX > 0 ? l.width / l.scaleX : 0;
             if (own < 2) {
+                waiting = true;
                 return;
             }
             o.at = key;

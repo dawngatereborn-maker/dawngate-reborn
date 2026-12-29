@@ -949,7 +949,13 @@ func (hg *hostedGame) noteBoard(b *gmshost.Board) {
 	}
 	hg.mu.Unlock()
 	if !same && len(users) > 0 {
-		send(users, *b, names)
+		shapers := map[int64]string{}
+		for _, seat := range b.Seats {
+			if class, ok := hg.s.Content.ClassOfNoun(uint32(seat.Noun)); ok {
+				shapers[seat.User] = class
+			}
+		}
+		send(users, *b, names, shapers)
 	}
 }
 
