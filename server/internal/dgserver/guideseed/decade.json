@@ -5815,5 +5815,837 @@
    "Wither"
   ],
   "desc": "Take W first, then max Q, then E. Loadout: Power Armor 16/16."
+ },
+ {
+  "shaper": "Shepherd",
+  "role": "Tactician",
+  "title": "Initiator",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Life"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Legendary_Prosperity"
+     }
+    ],
+    "tip": "Greed: rush it before 12 minutes"
+   },
+   {
+    "t": "Early Tier 2",
+    "items": [
+     {
+      "id": "Advanced_Discipline"
+     },
+     {
+      "id": "Advanced_Resolve"
+     }
+    ],
+    "tip": "Against a bad lane matchup, by damage type"
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Devotion"
+     },
+     {
+      "id": "Legendary_Adamance"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     },
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Faith"
+     }
+    ],
+    "tip": "Devotion first, then tank items"
+   },
+   {
+    "t": "Aura Items",
+    "items": [
+     {
+      "id": "Legendary_Influence"
+     },
+     {
+      "id": "Legendary_Devotion"
+     },
+     {
+      "id": "Legendary_Pestilence"
+     },
+     {
+      "id": "Legendary_Harmony"
+     }
+    ]
+   },
+   {
+    "t": "Defense Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Adamance"
+     }
+    ]
+   },
+   {
+    "t": "Defense Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     }
+    ]
+   },
+   {
+    "t": "Defense: Other",
+    "items": [
+     {
+      "id": "Legendary_Hope",
+      "note": "Split damage"
+     },
+     {
+      "id": "Advanced_Resolve",
+      "note": "Mixed defense"
+     },
+     {
+      "id": "Legendary_Rebirth",
+      "note": "Sustain"
+     },
+     {
+      "id": "Legendary_Stability",
+      "note": "CC"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal debuff"
+     }
+    ]
+   },
+   {
+    "t": "Debuffs",
+    "items": [
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
+    ],
+    "tip": "One per team"
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
+  "skill": [
+   "W",
+   "Q",
+   "E"
+  ],
+  "spells": [
+   "Drain",
+   "Wither",
+   "Tailwind",
+   "Blitz",
+   "Blink"
+  ],
+  "desc": "W first. Level 2: Q to avoid poke, E for kill pressure. Loadout: Split Damage Warden."
+ },
+ {
+  "shaper": "Planeswalker",
+  "role": "Gladiator",
+  "title": "Anti-tank mage",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Life"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Advanced_Aggression"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
+      "id": "Legendary_Potency"
+     },
+     {
+      "id": "Legendary_Chaos"
+     },
+     {
+      "id": "Legendary_Decay"
+     }
+    ],
+    "tip": "Potency or Chaos. Decay pairs well with her passive"
+   },
+   {
+    "t": "Damage Options",
+    "items": [
+     {
+      "id": "Legendary_Wisdom"
+     },
+     {
+      "id": "Legendary_Divinity"
+     },
+     {
+      "id": "Legendary_Justice"
+     },
+     {
+      "id": "Legendary_Supremacy"
+     }
+    ]
+   },
+   {
+    "t": "Penetration",
+    "items": [
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
+      "id": "Legendary_Rage"
+     }
+    ],
+    "tip": "Rage into tanks"
+   },
+   {
+    "t": "Defense Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Preservation"
+     }
+    ]
+   },
+   {
+    "t": "Defense Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Valor"
+     }
+    ]
+   },
+   {
+    "t": "CC and Heal Debuff",
+    "items": [
+     {
+      "id": "Legendary_Momentum",
+      "note": "CC immunity"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal debuff"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal debuff: if not stacking spell overload"
+     }
+    ]
+   },
+   {
+    "t": "Debuffs",
+    "items": [
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
+    ],
+    "tip": "One per team"
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Flat Armor Pen 12/12",
+    "code": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK"
+   }
+  ],
+  "loadout": "4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK",
+  "skill": [
+   "E",
+   "Q",
+   "W"
+  ],
+  "spells": [
+   "Blink",
+   "Blitz",
+   "Dispel",
+   "Stasis"
+  ],
+  "desc": "E first to help clear waves. Loadout: Flat Armor Pen 12/12."
+ },
+ {
+  "shaper": "HighHuntress",
+  "role": "Gladiator",
+  "title": "AD carry",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Hunger"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Advanced_Might"
+     },
+     {
+      "id": "Advanced_Desire"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Strife"
+     },
+     {
+      "id": "Legendary_Ambition"
+     },
+     {
+      "id": "Legendary_Conquest"
+     }
+    ]
+   },
+   {
+    "t": "Mastery Items",
+    "items": [
+     {
+      "id": "Legendary_Pain"
+     },
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Justice"
+     },
+     {
+      "id": "Legendary_Divinity"
+     },
+     {
+      "id": "Legendary_Hostility"
+     }
+    ]
+   },
+   {
+    "t": "Power Options",
+    "items": [
+     {
+      "id": "Legendary_Supremacy"
+     },
+     {
+      "id": "Legendary_Wisdom"
+     },
+     {
+      "id": "Legendary_Justice"
+     }
+    ]
+   },
+   {
+    "t": "Penetration",
+    "items": [
+     {
+      "id": "Legendary_Judgement"
+     },
+     {
+      "id": "Legendary_Rage"
+     },
+     {
+      "id": "Legendary_Destruction"
+     }
+    ]
+   },
+   {
+    "t": "Defense Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Preservation"
+     }
+    ]
+   },
+   {
+    "t": "Defense Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Valor"
+     }
+    ]
+   },
+   {
+    "t": "Other Options",
+    "items": [
+     {
+      "id": "Legendary_Ruin",
+      "note": "On-hit"
+     },
+     {
+      "id": "Legendary_Pursuit",
+      "note": "Movement speed debuff"
+     },
+     {
+      "id": "Legendary_Momentum",
+      "note": "CC immunity"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal debuff"
+     }
+    ]
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
+  "skill": [
+   "Q",
+   "W",
+   "E"
+  ],
+  "spells": [
+   "Dispel",
+   "Blink",
+   "Blitz",
+   "Bastion",
+   "Stasis"
+  ],
+  "desc": "Loadout: Power Armor 16/16."
+ },
+ {
+  "shaper": "Guardian",
+  "role": "Tactician",
+  "title": "Frontline guardian",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Life"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Legendary_Prosperity"
+     }
+    ],
+    "tip": "Greed"
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Devotion"
+     },
+     {
+      "id": "Legendary_Pestilence"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
+    ],
+    "tip": "Devotion or Pestilence, then Subjugation"
+   },
+   {
+    "t": "Aura Items",
+    "items": [
+     {
+      "id": "Legendary_Influence"
+     },
+     {
+      "id": "Legendary_Pestilence"
+     },
+     {
+      "id": "Legendary_Devotion"
+     }
+    ]
+   },
+   {
+    "t": "Defense Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Adamance"
+     },
+     {
+      "id": "Legendary_Glory"
+     }
+    ]
+   },
+   {
+    "t": "Defense Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Retribution"
+     }
+    ]
+   },
+   {
+    "t": "Defense: Other",
+    "items": [
+     {
+      "id": "Legendary_Hope",
+      "note": "Mixed defense"
+     },
+     {
+      "id": "Advanced_Resolve",
+      "note": "Mixed defense"
+     },
+     {
+      "id": "Legendary_Rebirth",
+      "note": "Sustain"
+     },
+     {
+      "id": "Legendary_Stability",
+      "note": "CC"
+     },
+     {
+      "id": "Legendary_Corruption",
+      "note": "Heal debuff"
+     }
+    ]
+   },
+   {
+    "t": "Debuffs",
+    "items": [
+     {
+      "id": "Legendary_Equilibrium"
+     },
+     {
+      "id": "Legendary_Subjugation"
+     }
+    ],
+    "tip": "One per team"
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Split Damage Warden",
+    "code": "ezoE8xRohaQ5vwxtXPOHBTCudUbw"
+   }
+  ],
+  "loadout": "ezoE8xRohaQ5vwxtXPOHBTCudUbw",
+  "skill": [
+   "E",
+   "Q",
+   "W"
+  ],
+  "spells": [
+   "Blitz",
+   "Tailwind",
+   "Wither",
+   "Drain"
+  ],
+  "desc": "Max Q first into Cerulean or a burst mage Faris. Loadout: Split Damage Warden."
+ },
+ {
+  "shaper": "Weaver",
+  "role": "Hunter",
+  "title": "Magic assassin",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Resilience"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Advanced_Aggression"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Judgement"
+     },
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
+      "id": "Legendary_Conquest"
+     },
+     {
+      "id": "Legendary_Divinity"
+     },
+     {
+      "id": "Legendary_Wisdom"
+     }
+    ]
+   },
+   {
+    "t": "Penetration",
+    "items": [
+     {
+      "id": "Legendary_Judgement"
+     },
+     {
+      "id": "Legendary_Destruction"
+     },
+     {
+      "id": "Legendary_Rage"
+     }
+    ]
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
+  "skill": [
+   "E",
+   "W",
+   "Q"
+  ],
+  "spells": [
+   "Vanquish",
+   "Blitz",
+   "Blink",
+   "Stasis",
+   "Wither"
+  ],
+  "desc": "Damage items only. Loadout: Power Armor 16/16."
+ },
+ {
+  "shaper": "Outlaw",
+  "role": "Gladiator",
+  "title": "Attack carry",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Hunger"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Advanced_Desire"
+     },
+     {
+      "id": "Advanced_Force"
+     }
+    ]
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Conquest"
+     },
+     {
+      "id": "Legendary_Justice"
+     },
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Pain"
+     }
+    ],
+    "tip": "Conquest, Justice, then Dominance or Pain"
+   },
+   {
+    "t": "Mastery Options",
+    "items": [
+     {
+      "id": "Legendary_Resonance"
+     },
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Pain"
+     },
+     {
+      "id": "Legendary_Justice"
+     },
+     {
+      "id": "Advanced_Force"
+     },
+     {
+      "id": "Advanced_Force"
+     }
+    ],
+    "tip": "For a faster spike, two Force instead of Pain"
+   },
+   {
+    "t": "Penetration",
+    "items": [
+     {
+      "id": "Legendary_Rage"
+     }
+    ]
+   },
+   {
+    "t": "Defense Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Preservation"
+     }
+    ]
+   },
+   {
+    "t": "Defense Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Betrayal"
+     }
+    ]
+   },
+   {
+    "t": "CC and Heal Debuff",
+    "items": [
+     {
+      "id": "Legendary_Momentum",
+      "note": "CC immunity"
+     },
+     {
+      "id": "Legendary_Pain",
+      "note": "Heal debuff"
+     }
+    ]
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Power Armor 16/16",
+    "code": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt"
+   }
+  ],
+  "loadout": "szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt",
+  "skill": [
+   "Q",
+   "E",
+   "W"
+  ],
+  "spells": [
+   "Dispel",
+   "Blink",
+   "Blitz"
+  ],
+  "desc": "Loadout: Power Armor 16/16."
  }
 ]

@@ -626,3 +626,97 @@ desc Take W first, then max Q, then E. Loadout: Power Armor 16/16.
 - Defensive Armor = Order, Preservation | Against divers and auto-attack carries. Armor buys you time when a Gladiator or Hunter jumps on you
 - CC Immunity = Momentum | You have few escapes: stops you from being chained down and picked by heavy CC teams
 - Debuff = Equilibrium, Subjugation | One per team, these don't stack. Check with your team before you build it
+
+@ kel Tactician | Initiator
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Split Damage Regen = t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX
+loadout Armor Regen = t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL
+loadout Magic Resist Regen = t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88
+skill W Q E
+spells Drain, Wither, Tailwind, Blitz, Blink
+desc W first. Level 2: Q to avoid poke, E for kill pressure. Loadout: Split Damage Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Prosperity | Greed: rush it before 12 minutes
+- Early Tier 2 = Discipline, Resolve | Against a bad lane matchup, by damage type
+- Core Items = Devotion, Adamance, Subjugation, Equilibrium, Faith | Devotion first, then tank items
+- Aura Items = Influence, Devotion, Pestilence, Harmony
+- Defense Armor = Order, Adamance
+- Defense Magic Resist = Faith
+- Defense: Other = Hope [Split damage], Resolve [Mixed defense], Rebirth [Sustain], Stability [CC], Corruption [Heal debuff]
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ lillin Gladiator | Anti-tank mage
+loadout Flat Armor Pen 12/12 = 4JbhyJMI2bXEdsloEMvw3XhxUQ9VVOt1Hr5Tpr6PJK
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+skill E Q W
+spells Blink, Blitz, Dispel, Stasis
+desc E first to help clear waves. Loadout: Flat Armor Pen 12/12.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Destruction, Potency, Chaos, Decay | Potency or Chaos. Decay pairs well with her passive
+- Damage Options = Wisdom, Divinity, Justice, Supremacy
+- Penetration = Destruction, Rage | Rage into tanks
+- Defense Armor = Order, Preservation
+- Defense Magic Resist = Faith, Valor
+- CC and Heal Debuff = Momentum [CC immunity], Pain [Heal debuff], Corruption [Heal debuff: if not stacking spell overload]
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ nissa Gladiator | AD carry
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
+skill Q W E
+spells Dispel, Blink, Blitz, Bastion, Stasis
+desc Loadout: Power Armor 16/16.
+- Starting Items = Hunger, Vitality Potion
+- 1st Buyback = Might, Desire
+- Core Items = Strife, Ambition, Conquest
+- Mastery Items = Pain, Dominance, Justice, Divinity, Hostility
+- Power Options = Supremacy, Wisdom, Justice
+- Penetration = Judgement, Rage, Destruction
+- Defense Armor = Order, Preservation
+- Defense Magic Resist = Faith, Valor
+- Other Options = Ruin [On-hit], Pursuit [Movement speed debuff], Momentum [CC immunity], Pain [Heal debuff]
+
+@ raina Tactician | Frontline guardian
+loadout Split Damage Warden = ezoE8xRohaQ5vwxtXPOHBTCudUbw
+loadout Armor Regen Warden = ekyCQ4r7FNTg4DFkwSx587etzNzB
+loadout Split Damage Regen = t11lJoasG5eM6ccacsZG5nyApDFf7W8c0MjX
+loadout Armor Regen = t11lJoasG5eM6ccacsZG45uYVjYvcUdtD7dL
+loadout Magic Resist Regen = t11lPV7IfLnXGOU37MN7OSihqQahJW8AiS88
+skill E Q W
+spells Blitz, Tailwind, Wither, Drain
+desc Max Q first into Cerulean or a burst mage Faris. Loadout: Split Damage Warden.
+- Starting Items = Life, 3x Vitality Potion
+- 1st Buyback = Prosperity | Greed
+- Core Items = Devotion, Pestilence, Subjugation | Devotion or Pestilence, then Subjugation
+- Aura Items = Influence, Pestilence, Devotion
+- Defense Armor = Order, Adamance, Glory
+- Defense Magic Resist = Faith, Retribution
+- Defense: Other = Hope [Mixed defense], Resolve [Mixed defense], Rebirth [Sustain], Stability [CC], Corruption [Heal debuff]
+- Debuffs = Equilibrium, Subjugation | One per team
+
+@ rezen Hunter | Magic assassin
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+loadout Standard Duelist = 8Y3Zq4zn27J1uDfQsdvOMNy
+skill E W Q
+spells Vanquish, Blitz, Blink, Stasis, Wither
+desc Damage items only. Loadout: Power Armor 16/16.
+- Starting Items = Resilience, 3x Vitality Potion
+- 1st Buyback = Aggression
+- Core Items = Dominance, Judgement, Destruction, Conquest, Divinity, Wisdom
+- Penetration = Judgement, Destruction, Rage
+
+@ ronan Gladiator | Attack carry
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
+skill Q E W
+spells Dispel, Blink, Blitz
+desc Loadout: Power Armor 16/16.
+- Starting Items = Hunger, Vitality Potion
+- 1st Buyback = Desire, Force
+- Core Items = Conquest, Justice, Dominance, Pain | Conquest, Justice, then Dominance or Pain
+- Mastery Options = Resonance, Dominance, Pain, Justice, 2x Force | For a faster spike, two Force instead of Pain
+- Penetration = Rage
+- Defense Armor = Order, Preservation
+- Defense Magic Resist = Faith, Betrayal
+- CC and Heal Debuff = Momentum [CC immunity], Pain [Heal debuff]
