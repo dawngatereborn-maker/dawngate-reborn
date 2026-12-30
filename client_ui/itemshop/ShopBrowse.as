@@ -53,6 +53,7 @@ package {
     import flash.filters.ColorMatrixFilter;
     import flash.filters.GlowFilter;
     import flash.geom.Matrix;
+    import flash.geom.Point;
     import flash.geom.Rectangle;
     import flash.net.URLRequest;
     import flash.text.TextField;
@@ -422,6 +423,7 @@ package {
         // ---- every frame ----
 
         private function tick():void {
+            checkTip();
             if (shop.visible != true) {
                 wasOpen = false;
                 // Preload all 95 item rows & lightning flag while closed so first shop open has zero blank items
@@ -977,8 +979,9 @@ package {
         private function clearSearch():void {
             var box:DisplayObjectContainer = shop.getChildByName(SEARCH_BOX) as DisplayObjectContainer;
             if (box != null && box.numChildren > 2 && box.getChildAt(2).visible) {
-                // ShopInfoPing's own clear button puts its lists and placeholder back
-                box.getChildAt(2).dispatchEvent(new MouseEvent(MouseEvent.CLICK, true));
+                // ShopInfoPing's own clear button puts its lists and placeholder back; it listens for the press, so a
+                // CLICK did nothing and the results came back over the tab that was picked
+                box.getChildAt(2).dispatchEvent(new MouseEvent(MouseEvent.MOUSE_DOWN, false));
             }
             query = "";
         }
@@ -1616,7 +1619,7 @@ package {
                 st.name = "st";
                 t.addChild(st);
                 return t;
-            }, k);
+            }, k, 42, 42);
             var p:Object = price(k);
             var own:Boolean = hNow[k] > 0;
             var cant:Boolean = !p.ok && !own;
@@ -1699,7 +1702,7 @@ package {
                 st.name = "st";
                 t.addChild(st);
                 return t;
-            }, k);
+            }, k, w, 80);
             var p:Object = price(k);
             var own:Boolean = hNow[k] > 0;
             var cant:Boolean = !p.ok && !own;
@@ -1853,6 +1856,7 @@ package {
                 classicSel = k; // picked here: not followed again
                 select(k, false);
             }, function ():void { select(k, true); });
+            hoverTip(s, k, w, 34);
             return s;
         }
 
@@ -1891,7 +1895,7 @@ package {
 
         // Kept tiles hold their parts by reference (tileParts), made once: in the client, getChildByName gave null for a
         // kept card used again after its tray was dropped (Error #1009, build 14). A tile missing a part is made anew.
-        private function keep(id:String, make:Function, k:String):Sprite {
+        private function keep(id:String, make:Function, k:String, w:Number, h:Number):Sprite {
             var s:Sprite = tiles[id] as Sprite;
             var pt:Object = tileParts[id];
             if (s != null && (pt == null || pt.st == null || pt.gl == null)) {
@@ -1904,6 +1908,7 @@ package {
                 s = make() as Sprite;
                 tagItem(s, k);
                 button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
+                hoverTip(s, k, w, h);
                 tiles[id] = s;
                 pt = {};
                 for (var i:int = 0; i < s.numChildren; i++) {
@@ -2031,6 +2036,7 @@ package {
             s.addChild(ic);
             tagItem(s, k);
             button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
+            hoverTip(s, k, 32, 32);
             return s;
         }
 
@@ -2140,6 +2146,7 @@ package {
             g.endFill();
             tagItem(s, k);
             button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
+            hoverTip(s, k, w + 1, 25);
             return s;
         }
 
@@ -2354,6 +2361,7 @@ package {
         // nothing of the shop lives on in the client after the game.
         private function onGone(e:Event):void {
             removeEventListener(Event.ENTER_FRAME, onFrame);
+            hideTip();
             releaseIcons();
         }
 
@@ -2519,6 +2527,98 @@ package {
                 }
             });
             return s;
+        }
+
+        // ---- the item tooltip on hover ----
+        // The game's own lists show an item's tooltip while the mouse is over it (ItemShopUI._OnItemRollOver). They are
+        // hidden here, so the tiles ask for the same tooltip. One at a time; w and h are the tile's drawn size, since a
+        // clip with a masked picture reports the whole atlas.
+        private static const TIP_NAME:String = "dgShopHover";
+        private static const TIP_TOP:int = 22; // the game keeps a tooltip this far from the screen's edge
+        private var tipTile:Sprite = null, tipW:Number = 0, tipH:Number = 0;
+
+        private function hoverTip(s:Sprite, k:String, w:Number, h:Number):void {
+            s.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void {
+                try {
+                    showTip(s, k, w, h);
+                } catch (err:Error) {
+                    oops("tip", err);
+                }
+            }, false, 0, false);
+            s.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void {
+                if (tipTile == s) {
+                    hideTip();
+                }
+            }, false, 0, false);
+        }
+
+        private function container():Object {
+            return Object(getDefinitionByName("maxis.constants.Common")).GetContainer();
+        }
+
+        private function tileRect(s:Sprite, w:Number, h:Number):Object {
+            var a:Point = s.localToGlobal(new Point(0, 0));
+            var b:Point = s.localToGlobal(new Point(w, h));
+            return {x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y};
+        }
+
+        private function showTip(s:Sprite, k:String, w:Number, h:Number):void {
+            hideTip();
+            var box:Object = container();
+            if (box == null || stage == null || rows[k] == null) {
+                return;
+            }
+            var common:Object = getDefinitionByName("maxis.constants.Common");
+            var data:Object = Object(getDefinitionByName("maxis.ToolTipHelpers")).BuildItemShopItemTooltip(assetOf(k));
+            var r:Object = tileRect(s, w, h);
+            tipTile = s;
+            tipW = w;
+            tipH = h;
+            var tip:Object = box.ShowToolTip(s, data, TIP_NAME, TIP_NAME, common.kToolTipAlign_TopCenter, null, r);
+            if (tip != null && r.y - tip.height - 5 < TIP_TOP) { // no room above: below, else beside the tile
+                var at:uint = common.kToolTipAlign_BottomCenter;
+                if (r.y + r.height + tip.height + 5 > stage.stageHeight) {
+                    at = r.x + r.width + tip.width + 5 < stage.stageWidth ? common.kToolTipAlign_Right :
+                                                                             common.kToolTipAlign_Left;
+                }
+                box.HideToolTip(TIP_NAME); // shown afresh: the game's fade would pull a moved one back
+                tip = box.ShowToolTip(s, data, TIP_NAME, TIP_NAME, at, null, r);
+            }
+            if (tip is InteractiveObject) {
+                noHit(InteractiveObject(tip));
+            }
+        }
+
+        private function hideTip():void {
+            if (tipTile == null) {
+                return;
+            }
+            tipTile = null;
+            try {
+                container().HideToolTip(TIP_NAME);
+            } catch (err:Error) {
+                oops("tip off", err);
+            }
+        }
+
+        // A tile taken away under the mouse (a click draws the page anew, the list is scrolled, the shop closes) sends no
+        // roll out: the tooltip goes when its tile is gone, hidden or no longer under the mouse.
+        private function checkTip():void {
+            if (tipTile == null) {
+                return;
+            }
+            var on:Boolean = shop.visible == true && stage != null && tipTile.stage != null;
+            for (var o:DisplayObject = tipTile; on && o != null; o = o.parent) {
+                on = o.visible;
+            }
+            if (on) {
+                var r:Object = tileRect(tipTile, tipW, tipH);
+                on = stage.mouseX >= r.x - 1 && stage.mouseX <= r.x + r.width + 1 &&
+                     stage.mouseY >= r.y - 1 && stage.mouseY <= r.y + r.height + 1;
+            }
+            if (!on) {
+                hideTip();
+            }
         }
 
         private static function isRightButton(e:MouseEvent):Boolean {

@@ -13,6 +13,7 @@
 package {
     import flash.display.DisplayObject;
     import flash.display.DisplayObjectContainer;
+    import flash.display.InteractiveObject;
     import flash.display.MovieClip;
     import flash.display.Shape;
     import flash.display.Sprite;
@@ -165,6 +166,11 @@ package {
         private var stripCatcher:Sprite = null;
         private var proxyAreas:Array = [];  // its click areas (Shape), kept and moved
         private var proxyUsed:int = 0;
+        private var proxyOwners:Array = []; // per click area: the game's button below it whose tooltip it covers, or null
+        private var proxyOwner:InteractiveObject = null; // the button of the area being placed
+        private var hoverBtn:InteractiveObject = null;   // the button that shows its tooltip through the catcher
+        private var onCatcher:Boolean = false;           // the pointer is on the catcher
+        private var passing:Boolean = false;             // the roll event under way is ours, not the game's
         private var barArea:Rectangle = null; // while the bar's buttons are gone through: the box around them so far
         private var inBar:Boolean = false;
         private var modKeysHeld:Boolean = false;
@@ -261,6 +267,10 @@ package {
         private var pauseLastSW:Number = -1;
         private var pauseLastSH:Number = -1;
         private var wasInMatchHud:Boolean = false;
+
+        // The Death Recap window closes when the player is back
+        private var ownDead:Boolean = false;
+        private var recapAsks:int = 0;
 
         public function HudInfoPing() {
             super();
@@ -417,6 +427,9 @@ package {
                 lastProxySync = now;
                 syncBuffHitProxy(true);
             }
+            if (onCatcher) {
+                hoverThrough(); // the button may have moved or gone (an item sold, a buff over)
+            }
 
             // Minimap jungle camp timers: Tab-toggled for both players and spectators; spectators update live on vision mode changes
             var showCamps:Boolean = isOnScreen(scoreboard);
@@ -462,6 +475,8 @@ package {
 
             // Broadcast own Spell/R cooldown changes silently to teammates via ~DS
             checkOwnCooldownSync(now, bus);
+
+            closeRecapOnRespawn();
 
             // Cache max HP/Resource while alive so Ctrl/Alt-clicking Health or Resource still works while dead
             cacheOwnHpResCaps();
@@ -641,6 +656,8 @@ package {
             pingTimes = [];
             spamLockUntil = 0;
             isSpectating = false;
+            ownDead = false;
+            recapAsks = 0;
             lastSpecCheck = -10000;
             lastFowDropIdx = -1;
             cachedMaxHp = 0;
@@ -732,9 +749,109 @@ package {
             syncBuffHitProxy(false);
         }
 
+        // Tooltips while Alt or Ctrl is held. The catcher lies over the HUD's buttons, so the game told the button under
+        // the pointer that the mouse had left, and its tooltip closed. The catcher now passes the hover on: the button
+        // gets the same roll over and roll out the game would send. Q W E R are left out, HudBar draws their tooltip by
+        // the pointer's place and never lost it.
+        private function onProxyMove(e:MouseEvent):void {
+            onCatcher = true;
+            hoverThrough();
+        }
+
+        private function onProxyOut(e:MouseEvent):void {
+            onCatcher = false;
+            endHover();
+        }
+
+        private function hoverThrough():void {
+            var found:InteractiveObject = null;
+            if (buffHitProxy != null && buffHitProxy.visible && hudRoot != null) {
+                var mx:Number = hudRoot.mouseX;
+                var my:Number = hudRoot.mouseY;
+                for (var i:int = 0; i < proxyUsed && found == null; i++) {
+                    var a:Shape = proxyAreas[i];
+                    if (proxyOwners[i] != null && mx >= a.x && my >= a.y &&
+                        mx <= a.x + 100 * a.scaleX && my <= a.y + 100 * a.scaleY) {
+                        found = proxyOwners[i];
+                    }
+                }
+            }
+            if (found === hoverBtn) {
+                return;
+            }
+            endHover();
+            if (found != null && found.stage != null) {
+                roll(found, MouseEvent.ROLL_OUT); // whatever it still shows goes first: it keeps only one tooltip
+                hoverBtn = found;
+                roll(found, MouseEvent.ROLL_OVER);
+                found.addEventListener(MouseEvent.ROLL_OUT, onGameRoll, false, 999999, false);
+                found.addEventListener(MouseEvent.ROLL_OVER, onGameRoll, false, 999999, false);
+            }
+        }
+
+        // The game's own roll event reaches the button while it shows its tooltip for us. Its roll out can come after the
+        // catcher's roll over: the tooltip closes, and the next frame shows it again. Its roll over opens a second
+        // tooltip, so ours goes first.
+        private function onGameRoll(e:MouseEvent):void {
+            if (passing) {
+                return;
+            }
+            var b:InteractiveObject = hoverBtn;
+            dropHover();
+            if (e.type == MouseEvent.ROLL_OVER && b != null) {
+                roll(b, MouseEvent.ROLL_OUT);
+            }
+        }
+
+        private function dropHover():void {
+            if (hoverBtn != null) {
+                hoverBtn.removeEventListener(MouseEvent.ROLL_OUT, onGameRoll, false);
+                hoverBtn.removeEventListener(MouseEvent.ROLL_OVER, onGameRoll, false);
+                hoverBtn = null;
+            }
+        }
+
+        private function endHover():void {
+            var b:InteractiveObject = hoverBtn;
+            dropHover();
+            if (b != null) {
+                roll(b, MouseEvent.ROLL_OUT);
+            }
+        }
+
+        private function roll(b:InteractiveObject, type:String):void {
+            passing = true;
+            try {
+                b.dispatchEvent(new MouseEvent(type, false, false));
+            } catch (e:Error) {
+            }
+            passing = false;
+        }
+
+        /** The button that listens for the hover: the clip itself, or the one inside our group around it. */
+        private static function hoverOwner(obj:Object):InteractiveObject {
+            var o:InteractiveObject = obj as InteractiveObject;
+            if (o == null || o.hasEventListener(MouseEvent.ROLL_OVER)) {
+                return o;
+            }
+            var box:DisplayObjectContainer = obj as DisplayObjectContainer;
+            for (var i:int = 0; box != null && i < box.numChildren; i++) {
+                var c:InteractiveObject = box.getChildAt(i) as InteractiveObject;
+                if (c != null && c.hasEventListener(MouseEvent.ROLL_OVER)) {
+                    return c;
+                }
+            }
+            return null;
+        }
+
         private function disposeBuffHitProxy():void {
+            onCatcher = false;
+            endHover();
             if (buffHitProxy != null) {
                 try {
+                    buffHitProxy.removeEventListener(MouseEvent.MOUSE_MOVE, onProxyMove, false);
+                    buffHitProxy.removeEventListener(MouseEvent.ROLL_OVER, onProxyMove, false);
+                    buffHitProxy.removeEventListener(MouseEvent.ROLL_OUT, onProxyOut, false);
                     buffHitProxy.removeEventListener(MouseEvent.MOUSE_DOWN, onBuffBtnMouseDown, false);
                     if (buffHitProxy.parent != null) {
                         buffHitProxy.parent.removeChild(buffHitProxy);
@@ -744,6 +861,7 @@ package {
                 buffHitProxy = null;
             }
             proxyAreas = [];
+            proxyOwners = [];
             proxyUsed = 0;
         }
 
@@ -844,6 +962,7 @@ package {
                 proxyAreas.push(area);
                 buffHitProxy.addChild(area);
             }
+            proxyOwners[proxyUsed] = proxyOwner;
             proxyUsed++;
             area.x = tl.x;
             area.y = tl.y;
@@ -894,13 +1013,15 @@ package {
             for (var i:int = 0; i < count; i++) {
                 var btn:Object = (arr != null && i < arr.length && arr[i] != null) ? arr[i] : getProp(panel, "mcB" + i);
                 if (btn is DisplayObject && DisplayObject(btn).visible && DisplayObject(btn).alpha > 0.01) {
+                    proxyOwner = hoverOwner(btn);
                     drew += addProxyArea(DisplayObject(btn).getBounds(stageRef), 2);
+                    proxyOwner = null;
                 }
             }
             return drew;
         }
 
-        private function drawProxyObj(obj:Object, pad:Number, preferIcon:Boolean):int {
+        private function drawProxyObj(obj:Object, pad:Number, preferIcon:Boolean, passHover:Boolean = true):int {
             if (!(obj is DisplayObject) || !isOnScreen(DisplayObject(obj))) return 0;
             var target:DisplayObject = DisplayObject(obj);
             if (preferIcon) {
@@ -912,7 +1033,10 @@ package {
                     }
                 }
             }
-            return addProxyArea(target.getBounds(stageRef), pad);
+            proxyOwner = passHover ? hoverOwner(obj) : null;
+            var drew:int = addProxyArea(target.getBounds(stageRef), pad);
+            proxyOwner = null;
+            return drew;
         }
 
         /**
@@ -927,6 +1051,8 @@ package {
             if (!show || isSpectating || hudRoot == null || hudRoot.stage == null ||
                 isChatInputFocused() || isOnScreen(itemShop) || isOnScreen(scoreboard)) {
                 syncTopBar(false);
+                onCatcher = false;
+                endHover();
                 if (buffHitProxy != null) {
                     buffHitProxy.visible = false;
                     buffHitProxy.mouseEnabled = false;
@@ -945,6 +1071,9 @@ package {
                 buffHitProxy.mouseChildren = false;
                 buffHitProxy.buttonMode = true;
                 buffHitProxy.addEventListener(MouseEvent.MOUSE_DOWN, onBuffBtnMouseDown, false, 999999, false);
+                buffHitProxy.addEventListener(MouseEvent.MOUSE_MOVE, onProxyMove, false, 0, false);
+                buffHitProxy.addEventListener(MouseEvent.ROLL_OVER, onProxyMove, false, 0, false);
+                buffHitProxy.addEventListener(MouseEvent.ROLL_OUT, onProxyOut, false, 0, false);
                 hudRoot.addChild(buffHitProxy);
             } else if (hudRoot.getChildIndex(buffHitProxy) != hudRoot.numChildren - 1) {
                 hudRoot.setChildIndex(buffHitProxy, hudRoot.numChildren - 1);
@@ -964,7 +1093,7 @@ package {
                 var i:int;
                 drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcPassive"), 2, true);
                 for (i = 0; i < 4; i++) {
-                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcAbility" + i), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcAbility" + i), 2, true, false);
                 }
                 for (i = 0; i < 3; i++) {
                     drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcSpell" + i), 2, true);
@@ -1364,6 +1493,9 @@ package {
                     var spId:String = strProp(btn, "mRollOverId");
                     var roType:int = intProp(btn, "mRollOverType");
                     if (spId == "" || roType == 8) {
+                        if (isSpellSlotOpen(i)) {
+                            return sendPing("SP", "Spell " + String(i + 1), "No spell chosen yet", "CD");
+                        }
                         return sendPing("SP", "Spell " + String(i + 1), "Not unlocked yet", "CD");
                     }
                     var spName:String = getSpellName(spId);
@@ -2768,6 +2900,33 @@ package {
             }
         }
 
+        // The Death Recap window stayed open over the lane after the respawn until its X was clicked. When the own
+        // portrait's respawn seconds run out it closes, the way its X does it. Looked at again on the next polls,
+        // three times at most; a recap opened later in life is left alone.
+        private function closeRecapOnRespawn():void {
+            if (shaperPanel == null || shaperPanel.stage == null) {
+                return;
+            }
+            var dead:Boolean = readButtonCooldown(unwrapHudBtn(shaperPanel, "mcIcon")) > 0;
+            if (dead != ownDead) {
+                ownDead = dead;
+                recapAsks = dead ? 0 : 3;
+            }
+            if (recapAsks <= 0) {
+                return;
+            }
+            recapAsks--;
+            var recap:DisplayObject = findByChildren(stageRef, "mcTotalDamage", "mcTitleChart0", 8);
+            if (recap == null || !isOnScreen(recap)) {
+                recapAsks = 0;
+                return;
+            }
+            try {
+                ExternalInterface.call("DeathRecap.OnCloseClicked");
+            } catch (e:Error) {
+            }
+        }
+
         private function cacheOwnHpResCaps():void {
             if (abilityPanel == null || abilityPanel.stage == null) return;
             var hpRes:Object = getProp(abilityPanel, "xmcHpResource");
@@ -3819,6 +3978,13 @@ package {
                 }
             }
             return 0;
+        }
+
+        /** An empty slot the player can fill: the game shows its plus. */
+        private function isSpellSlotOpen(i:int):Boolean {
+            var all:DisplayObject = getProp(abilityPanel, "mcSpellUnlock") as DisplayObject;
+            var plus:DisplayObject = getProp(abilityPanel, "mcSpellRank" + i) as DisplayObject;
+            return all != null && all.visible && plus != null && plus.visible;
         }
 
         private function readButtonCooldown(btn:Object):int {
