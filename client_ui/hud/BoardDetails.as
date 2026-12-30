@@ -147,10 +147,8 @@ package {
 
         // the roles somebody plays: {role, by, cols, us, them}, both sides sorted by what the role is measured by
         private function groups():Array {
-            var out:Array = [], bonus:Boolean = false, o:Object;
-            for each (o in b.rows) {
-                bonus = bonus || (o.used && b.tactician(o) > 0);
-            }
+            // the bonus from the start on, also at 0: another measure in the middle of a match would only confuse
+            var out:Array = [], bonus:Boolean = b.server != null && b.server.vim != null, o:Object;
             for each (var r:String in ROLES) {
                 var g:Object = {role: r, by: r == "Predator" ? "kills joined" : r != "Tactician" ? "last hits" : bonus ? "harass bonus" : "assists", us: [], them: [], most: 1};
                 for each (o in b.rows) {
@@ -177,7 +175,7 @@ package {
                 leadFlame.visible = false;
                 return;
             }
-            var d:Number = v[0] - v[1], even:Boolean = Math.abs(d) < 300, most:Number = Math.max(1, v[0], v[1]);
+            var d:Number = v[0] - v[1], even:Boolean = Math.abs(d) < 50, most:Number = Math.max(1, v[0], v[1]);
             BoardInk.move(leadFlame, VIM_X, 21);
             BoardInk.put(lead, even ? "Even" : BoardInk.thousands(d) + (d > 0 ? " vim ahead" : " vim behind"), VIM_X + 24.4, 33.6, 0,
                 even ? 0xF4F2EC : d > 0 ? 0x4DB2F7 : 0xFF5746);
@@ -189,7 +187,7 @@ package {
                 q.on = true;
                 var ink:uint = v[i] < most ? 0xB8B8B8 : 0xFFFFFF;
                 var w:Number = fill(q, i, VIM_X + 1, y, 248, 32, v[i] / most, v[i] < most);
-                var ww:Number = BoardInk.put(q.word, b.own == "" ? (i == 0 ? "Left team" : "Right team") : i == 0 ? "Your team" : "Enemy team", VIM_X + 11, y + 15.2, 0, ink);
+                var ww:Number = BoardInk.put(q.word, b.team(i == 0) + " team", VIM_X + 11, y + 15.2, 0, ink);
                 var says:String = v[i] < 1000 ? String(Math.round(v[i])) : BoardInk.thousands(v[i]);
                 var at:Number = Math.max(VIM_X + 2 + w - 10, VIM_X + 11 + ww + 26 + q.num.w); // a short bar: beside the word
                 var nw:Number = BoardInk.put(q.num, says, at, y + 16.2, 1, ink);

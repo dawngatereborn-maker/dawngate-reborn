@@ -200,7 +200,7 @@ package {
                         ", for the camp's two pigs, to the last hit on each. Grows with the match, up to 213."]);
                 }
             } else {
-                out.push(["f", !z.sides ? (z.ours ? "Left team's jungle" : "Right team's jungle") : z.ours ? "Your team's jungle" : "Enemy team's jungle"],
+                out.push(["f", b.team(z.ours) + " team's jungle"],
                     ["p", z.name + " Buff: " + z.says]);
             }
             out.push(["p", z.left > 0 ? "Back in " + BoardInk.clock(z.left) + "." : "No time known. It starts when your team sees the last creature of the camp die, or gets the kill."]);

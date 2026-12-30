@@ -619,6 +619,10 @@ package {
             return o.streak > 0 ? 300 + 50 * Math.min(4, o.streak) : PAYS_DRY[Math.min(8, o.dry)];
         }
 
+        internal function team(ours:Boolean):String {
+            return head.team(ours);
+        }
+
         // the game's own heading of a side
         internal function heading(side:String):String {
             var h:DisplayObjectContainer = board.getChildByName(side + "Header") as DisplayObjectContainer;

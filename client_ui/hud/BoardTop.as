@@ -134,7 +134,12 @@ package {
         }
 
         private function title(ours:Boolean):String {
-            return b.own != "" ? (ours ? "Your Team" : "Enemy Team") : spirit(b.leftSide == "mcRed" ? !ours : ours) ? "Spirit Team" : "Mortal Team";
+            return team(ours) + " Team";
+        }
+
+        // Your and Enemy, for a spectator the teams' own names
+        internal function team(ours:Boolean):String {
+            return b.own != "" ? (ours ? "Your" : "Enemy") : spirit(b.leftSide == "mcRed" ? !ours : ours) ? "Spirit" : "Mortal";
         }
 
         // the blue rows are the mortal team's, unless the game's own heading says otherwise
