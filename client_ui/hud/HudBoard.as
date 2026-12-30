@@ -968,33 +968,72 @@ package {
             // its inner part fades into the row
             BoardInk.fade(g, [back, back], o.left ? [0, 1] : [1, 0], [0, 255], o.left ? 57.8 : 1635, 0, 31.2, ROW_H, false);
             BoardInk.rect(g, team, 0.7, p.edge, 0, 2, ROW_H);
+            g.beginFill(quiet ? mix(SLASH, back, 0.55) : SLASH, 1);
             for (var s:int = 1; s < 4; s += 2) { // the slashes of kills, deaths and assists
                 x = p.nums[s];
-                g.beginFill(quiet ? mix(SLASH, back, 0.55) : SLASH, 1);
                 g.moveTo(x + 2.2, 34);
                 g.lineTo(x + 3.8, 34);
                 g.lineTo(x - 2.2, 51);
                 g.lineTo(x - 3.8, 51);
-                g.endFill();
+                g.lineTo(x + 2.2, 34);
             }
-            for (var k:int = 0; k < 11; k++) {
-                x = slotX(p, k);
-                if (!o.has[k]) {
-                    BoardInk.rect(g, back, 1, x - 3.5, 34.5, CELL + 7, CELL + 7);
-                    BoardInk.rect(g, 0xFFFFFF, 0.02, x, 38, CELL, CELL);
-                    BoardInk.ring(g, 0x2B3331, 1, x, 38, CELL, CELL, 1);
-                    continue;
+            g.endFill();
+            // The cells, one fill for each color (BoardInk.edges). First the row's color around them, over the pictures'
+            // bright rims, and in the empty ones.
+            var k:int;
+            g.beginFill(back, 1);
+            for each (var run:Array in RUNS) {
+                x = Math.min(slotX(p, run[0]), slotX(p, run[1]));
+                var wide:Number = Math.abs(slotX(p, run[1]) - slotX(p, run[0])) + CELL;
+                g.drawRect(x - 3.5, 34.5, wide + 7, 3.5);
+                g.drawRect(x - 3.5, 38 + CELL, wide + 7, 3.5);
+                g.drawRect(x - 3.5, 38, 3.5, CELL);
+                g.drawRect(x + wide, 38, 3.5, CELL);
+                for (k = run[0]; k < run[1]; k++) {
+                    g.drawRect(Math.min(slotX(p, k), slotX(p, k + 1)) + CELL, 38, 3, CELL);
                 }
-                BoardInk.ring(g, back, 1, x - 3.2, 34.8, CELL + 6.4, CELL + 6.4, 3.2);
-                BoardInk.rect(g, 0x000000, k >= 8 && !o.left ? 0.14 : 0.08, x, 38, CELL, CELL);
-                BoardInk.ring(g, 0x020303, 1, x, 38, CELL, CELL, 1);
-                BoardInk.ring(g, 0x56615C, 1, x + 1, 39, CELL - 2, CELL - 2, 1);
             }
+            for (k = 0; k < 11; k++) {
+                if (!o.has[k]) {
+                    g.drawRect(slotX(p, k), 38, CELL, CELL);
+                }
+            }
+            g.endFill();
+            tint(g, o, true, 0, 11, 0x000000, 0.08); // as the mock dims its pictures
+            tint(g, o, true, o.left ? 11 : 8, 11, 0x000000, 0.065); // the enemies' spells a little more
+            tint(g, o, false, 0, 11, 0xFFFFFF, 0.02);
+            cells(g, o, true, 0x020303, 0);
+            cells(g, o, true, 0x56615C, 1);
+            cells(g, o, false, 0x2B3331, 0);
             if (quiet) { // everything the player has goes back into the row
                 x = Math.min(slotX(p, 0), slotX(p, 10));
                 BoardInk.rect(g, back, 0.45, x - 1, 37, Math.abs(slotX(p, 10) - slotX(p, 0)) + CELL + 2, CELL + 2);
                 BoardInk.rect(g, back, 0.45, p.role - 1, 6, 26, 26);
             }
+        }
+
+        private static const RUNS:Array = [[0, 5], [6, 7], [8, 10]]; // items, consumables, spells
+
+        // one color over every full or every empty cell from a to b
+        private static function tint(g:Graphics, o:Object, full:Boolean, a:int, b:int, rgb:uint, alpha:Number):void {
+            g.beginFill(rgb, alpha);
+            for (var k:int = a; k < b; k++) {
+                if (o.has[k] == full) {
+                    g.drawRect(slotX(o.at, k), 38, CELL, CELL);
+                }
+            }
+            g.endFill();
+        }
+
+        // a line of one color in every full or every empty cell
+        private static function cells(g:Graphics, o:Object, full:Boolean, rgb:uint, inset:Number):void {
+            g.beginFill(rgb, 1);
+            for (var k:int = 0; k < 11; k++) {
+                if (o.has[k] == full) {
+                    BoardInk.edges(g, slotX(o.at, k) + inset, 38 + inset, CELL - 2 * inset, CELL - 2 * inset, 1);
+                }
+            }
+            g.endFill();
         }
 
         // A picture's saturation and brightness, 1 and 1: as it is. A filter costs a pass every frame, so only what is on

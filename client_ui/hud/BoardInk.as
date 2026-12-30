@@ -172,10 +172,18 @@ package {
         }
 
         internal static function ring(g:Graphics, rgb:uint, a:Number, x:Number, y:Number, w:Number, h:Number, t:Number):void {
-            rect(g, rgb, a, x, y, w, t);
-            rect(g, rgb, a, x, y + h - t, w, t);
-            rect(g, rgb, a, x, y + t, t, h - 2 * t);
-            rect(g, rgb, a, x + w - t, y + t, t, h - 2 * t);
+            g.beginFill(rgb, a);
+            edges(g, x, y, w, h, t);
+            g.endFill();
+        }
+
+        // A ring's four sides in the open fill: every fill is a piece of its own to draw each frame, so what has one
+        // color goes into one. Boxes of the same fill must not overlap, that would be a hole.
+        internal static function edges(g:Graphics, x:Number, y:Number, w:Number, h:Number, t:Number):void {
+            g.drawRect(x, y, w, t);
+            g.drawRect(x, y + h - t, w, t);
+            g.drawRect(x, y + t, t, h - 2 * t);
+            g.drawRect(x + w - t, y + t, t, h - 2 * t);
         }
 
         // a round band, r its outer radius
