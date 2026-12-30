@@ -205,9 +205,16 @@ package {
             var first:Object = g.us.length > 0 ? g.us[0] : g.them[0];
             BoardInk.show(h.pic, HudBoard.path(first.o.roleUrl), x, 22, 24);
             var at:Number = x + (tight ? 30 : 32), nw:Number = BoardInk.put(h.name, g.role + "s", at, 34.1, 0, 0xF4F2EC, tight ? 15.5 : 17);
-            var by:Boolean = w > (tight ? 166 : 176) + (g.vim ? 24 : 0);
             at += nw + (tight ? 6 : 8);
-            at += (by ? BoardInk.put(h.by, g.by, at, 33.8, 0, 0x9AA39E, tight ? 12.5 : 13.5) + 8 : BoardInk.put(h.by, "", 0, 0, 0, 0));
+            // what is counted, as long as it fits before the next role's line
+            var room:Number = x + w + 6 - at - (g.vim && few ? 24 : 0), long:Number = 0;
+            for each (var by:String in g.vim ? [g.by, "harass", ""] : [g.by, ""]) {
+                long = BoardInk.put(h.by, by, at, 33.8, 0, 0x9AA39E, tight ? 12.5 : 13.5);
+                if (long <= room) {
+                    break;
+                }
+            }
+            at += long + 8;
             if (g.vim && few) {
                 BoardInk.move(h.flame, at, 25);
             } else {

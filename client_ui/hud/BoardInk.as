@@ -182,8 +182,8 @@ package {
         internal static const TOP_RGB:uint = 0x0E1415, LOW_RGB:uint = 0x090D0E;
 
         internal static function frame(g:Graphics, x:Number, y:Number, w:Number, h:Number):void {
-            rect(g, 0x050807, 1, x - 1, y - 1, w + 2, h + 2);
-            rect(g, 0x2A302D, 1, x, y, w, h);
+            // bands only: a full rectangle under each line would paint the whole board six times
+            ring(g, 0x050807, 1, x - 1, y - 1, w + 2, h + 2, 1);
             rect(g, 0x363D3A, 1, x, y, w, 7);
             rect(g, 0x2D332F, 1, x, y, 7, h);
             rect(g, 0x272C29, 1, x + w - 7, y, 7, h);
@@ -192,9 +192,9 @@ package {
             rect(g, 0x58625E, 1, x, y, 1, h);
             rect(g, 0x3A413D, 1, x + w - 1, y, 1, h);
             rect(g, 0x343A37, 1, x, y + h - 1, w, 1);
-            rect(g, 0x021416, 1, x + 7, y + 7, w - 14, h - 14);
-            rect(g, 0x3F8186, 1, x + 8, y + 8, w - 16, h - 16);
-            rect(g, 0x04191B, 1, x + 10, y + 10, w - 20, h - 20);
+            ring(g, 0x021416, 1, x + 7, y + 7, w - 14, h - 14, 1);
+            ring(g, 0x3F8186, 1, x + 8, y + 8, w - 16, h - 16, 2);
+            ring(g, 0x04191B, 1, x + 10, y + 10, w - 20, h - 20, 1);
             fade(g, [TOP_RGB, LOW_RGB], [1, 1], [0, 255], x + EDGE, y + EDGE, w - 2 * EDGE, h - 2 * EDGE, true);
         }
 
@@ -213,16 +213,11 @@ package {
 
         private static var pics:Array = [];
 
-        // A picture of the game's by its path: {l, url, round}. round: cut to a circle.
-        internal static function pic(into:Sprite, round:Boolean = false):Object {
-            var o:Object = {l: HudKit.keep(new Loader()), url: "", at: "", m: null, bad: false, busy: 0};
+        // A picture of the game's by its path.
+        internal static function pic(into:Sprite):Object {
+            var o:Object = {l: HudKit.keep(new Loader()), url: "", at: "", bad: false, busy: 0};
             HudKit.noHit(o.l);
             into.addChild(o.l);
-            if (round) {
-                o.m = new Shape();
-                into.addChild(o.m);
-                o.l.mask = o.m;
-            }
             o.l.contentLoaderInfo.addEventListener(Event.COMPLETE, function (e:Event):void {
                 o.at = "";
                 o.busy = 0;
@@ -282,12 +277,6 @@ package {
             l.x = x;
             l.y = y;
             l.scaleX = l.scaleY = w / own;
-            if (o.m != null) {
-                o.m.graphics.clear();
-                o.m.graphics.beginFill(0);
-                o.m.graphics.drawCircle(x + w * 0.5, y + w * 0.5, w * 0.5);
-                o.m.graphics.endFill();
-            }
         }
 
         // Pieces of our own picture (ART): each has a holder, filled when it is first shown.

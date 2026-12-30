@@ -310,7 +310,7 @@ package {
             o.band = BoardInk.shape(o.under);
             o.over = BoardInk.layer(over);
             o.cover = BoardInk.shape(o.over);
-            o.pic = BoardInk.pic(o.over, true);
+            o.pic = BoardInk.pic(o.over);
             o.mark = BoardInk.shape(o.over);
             var s:Sprite = o.over;
             o.name = BoardInk.text(s, 21);
@@ -318,16 +318,16 @@ package {
             o.pay = BoardInk.text(s, 18, BoardInk.NUMBER);
             o.flame = BoardInk.flame(s, 18);
             o.lv = BoardInk.text(s, 16, BoardInk.NUMBER, true);
-            o.rs = BoardInk.text(s, 25, BoardInk.NUMBER, true);
-            o.ut = BoardInk.text(s, 22, BoardInk.NUMBER, true);
+            o.rs = BoardInk.text(s, 25, BoardInk.NUMBER);
+            o.ut = BoardInk.text(s, 22, BoardInk.NUMBER);
             o.kda = [];
-            for each (var size:Number in [24, 20, 20, 20, 20, 18]) {
+            for each (var size:Number in [24, 20, 20, 18]) {
                 o.kda.push(BoardInk.text(s, size, BoardInk.NUMBER));
             }
             o.cd = [];
             o.lock = [];
             for (var k:int = 0; k < 3; k++) {
-                o.cd.push(BoardInk.text(s, 20, BoardInk.NUMBER, true));
+                o.cd.push(BoardInk.text(s, 20, BoardInk.NUMBER));
                 o.lock.push(BoardInk.text(s, 14, BoardInk.NUMBER));
             }
             o.count = [BoardInk.text(s, 16, BoardInk.NUMBER, true), BoardInk.text(s, 16, BoardInk.NUMBER, true)];
@@ -838,11 +838,17 @@ package {
             var u:int = o.ult.left, learned:Boolean = u != -1, wait:Boolean = u > 0 || u == -2;
             BoardInk.show(o.pic, learned && o.folder != "" ? "heroes/" + o.folder + "/shared/ui/textures/" +
                 (o.folder.toLowerCase() == "artist" ? "artistMaster" : o.folder) + "_r_active_full.dds" : "", p.ult + 2, 22, 40);
-            key = [o.left, o.ally, learned, wait, u == 0, quiet].join("|");
+            key = [o.left, o.ally, learned, wait, u == 0, quiet, back].join("|");
             if (o.markKey != key) {
                 o.markKey = key;
                 var g:Graphics = o.mark.graphics, cx:Number = p.ult + 22;
                 g.clear();
+                if (learned) { // the picture's corners go back into the row: cheaper than a round mask on each
+                    g.beginFill(back, 1);
+                    g.drawRect(cx - 21, 21, 42, 42);
+                    g.drawCircle(cx, 42, 20.5);
+                    g.endFill();
+                }
                 if (learned && !quiet && !o.ally) { // an enemy's: muted by a layer, not by a filter each frame
                     g.beginFill(VEIL, 0.5);
                     g.drawCircle(cx, 42, 20.5);
@@ -882,11 +888,10 @@ package {
             toneIcon(o, "mcPlayer", quiet ? 0 : 1, quiet ? 0.4 : 1);
 
             // how
-            var says:Array = [String(o.nums[0]), "/", String(o.nums[1]), "/", String(o.nums[2])];
-            for (k = 0; k < 5; k++) {
-                BoardInk.put(o.kda[k], says[k], p.nums[k], 42.6, 0.5, dim(k == 0 ? KILLS : k % 2 ? SLASH : NUM));
+            for (k = 0; k < 3; k++) { // the lines between them are drawn (drawCover)
+                BoardInk.put(o.kda[k], String(o.nums[k]), p.nums[k * 2], 42.6, 0.5, dim(k == 0 ? KILLS : NUM));
             }
-            BoardInk.put(o.kda[5], String(o.nums[3]), p.hits, 41.7, 0.5, NUM);
+            BoardInk.put(o.kda[3], String(o.nums[3]), p.hits, 41.7, 0.5, NUM);
 
             // the seconds and counts on the icons
             for (k = 0; k < 3; k++) {
@@ -923,6 +928,15 @@ package {
             // its inner part fades into the row
             BoardInk.fade(g, [back, back], o.left ? [0, 1] : [1, 0], [0, 255], o.left ? 57.8 : 1635, 0, 31.2, ROW_H, false);
             BoardInk.rect(g, team, 0.7, p.edge, 0, 2, ROW_H);
+            for (var s:int = 1; s < 4; s += 2) { // the slashes of kills, deaths and assists
+                x = p.nums[s];
+                g.beginFill(quiet ? mix(SLASH, back, 0.55) : SLASH, 1);
+                g.moveTo(x + 2.2, 34);
+                g.lineTo(x + 3.8, 34);
+                g.lineTo(x - 2.2, 51);
+                g.lineTo(x - 3.8, 51);
+                g.endFill();
+            }
             for (var k:int = 0; k < 11; k++) {
                 x = slotX(p, k);
                 if (!o.has[k]) {
