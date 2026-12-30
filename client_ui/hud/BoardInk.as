@@ -55,7 +55,8 @@ package {
         // ---- seconds ----
 
         // Remembers when a time that the game gives in whole seconds runs out. It is read a few times a second only, so
-        // its steps would come late and uneven; the end found from the readings moves closer with each.
+        // its steps would come late and uneven; the end found from the readings moves closer with each. Returns the seconds
+        // to show: a reading can come a moment late, and then it must not set the shown second back.
         internal static function even(ends:Object, key:String, secs:int):int {
             var now:int = getTimer(), was:Number = ends[key];
             if (secs <= 0) {
@@ -63,10 +64,11 @@ package {
                 return secs;
             }
             var shown:int = was > 0 ? Math.ceil((was - now) / 1000) : -9;
-            if (secs < shown || secs > shown + 1) {
+            if (secs < shown || secs > shown + 2 || was <= 0) {
                 ends[key] = now + secs * 1000;
             } else if (secs > shown) {
-                ends[key] = now + (secs - 1) * 1000 + 40;
+                ends[key] = now + shown * 1000;
+                return Math.max(1, shown);
             }
             return secs;
         }
@@ -239,7 +241,7 @@ package {
 
         // A picture of the game's by its path.
         internal static function pic(into:Sprite):Object {
-            var o:Object = {l: HudKit.keep(new Loader()), url: "", at: "", bad: false, busy: 0};
+            var o:Object = {l: HudKit.keep(new Loader()), url: "", at: "", bad: false, busy: 0, last: null, want: false};
             HudKit.noHit(o.l);
             into.addChild(o.l);
             o.l.contentLoaderInfo.addEventListener(Event.COMPLETE, function (e:Event):void {
@@ -249,6 +251,8 @@ package {
                     (o.l.content as Bitmap).smoothing = true;
                 } catch (err:Error) { // the client's own picture type
                 }
+                o.want = o.last != null; // its size can be another now
+                again(o);
             });
             o.l.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, function (e:Event):void {
                 o.bad = true;
@@ -259,19 +263,37 @@ package {
             return o;
         }
 
-        // Shows the picture at url in a square of w. Called at every look: a picture's size can read 0 as it loads.
-        internal static var waiting:Boolean = false; // a picture is on its way
+        // The pictures that are still on their way, looked at again: each comes in as soon as it is there.
+        internal static function late():void {
+            for each (var o:Object in pics) {
+                again(o);
+            }
+        }
 
+        private static function again(o:Object):void {
+            var n:Object = o.last;
+            if (o.want && n != null) {
+                show(o, n.url, n.x, n.y, n.w);
+            }
+        }
+
+        // Shows the picture at url in a square of w. last: what was asked for; want: it doesn't stand yet (a picture's
+        // size can read 0 as it loads).
         internal static function show(o:Object, url:String, x:Number, y:Number, w:Number):void {
             var l:Loader = o.l;
+            o.want = false;
             if (url == "") {
+                o.last = null;
                 if (l.visible) l.visible = false;
                 return;
+            }
+            if (o.last == null || o.last.url != url || o.last.x != x || o.last.y != y || o.last.w != w) {
+                o.last = {url: url, x: x, y: y, w: w};
             }
             if (o.url != url) {
                 // never a second picture while the first is on its way: the client mixes them up or drops both
                 if (o.busy != 0 && getTimer() - o.busy < 3000) {
-                    waiting = true;
+                    o.want = true;
                     if (l.visible) l.visible = false;
                     return;
                 }
@@ -294,13 +316,14 @@ package {
             }
             var own:Number = l.scaleX > 0 ? l.width / l.scaleX : 0;
             if (own < 2) {
-                waiting = true;
+                o.want = true;
                 return;
             }
             o.at = key;
             l.x = x;
             l.y = y;
             l.scaleX = l.scaleY = w / own;
+            if (!l.visible) l.visible = true;
         }
 
         // Pieces of our own picture (ART): each has a holder, filled when it is first shown.

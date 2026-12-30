@@ -147,7 +147,7 @@ package {
                 settle(board);
                 // the game arranged its rows again (the board opened, a player joined): back to our places at once
                 var now:int = getTimer();
-                if (frameKey == "" || moved() || (BoardInk.waiting && tick % 3 == 0 && now - openedAt < 4000)) { // pictures come in at once
+                if (frameKey == "" || moved()) {
                     drawAll(host, ownUltRank, cfg);
                 } else if (now - stepAt >= STEP_MS || now < stepAt) {
                     fit(cfg); // the HUD Scale, the minimap and the window can change with the board open
@@ -168,6 +168,7 @@ package {
                         }
                     }
                 }
+                BoardInk.late();
                 count();
                 // what is under the mouse: at once when it moved, else ten times a second
                 if (tick % 3 == 0 && (stage.mouseX != mouseX || stage.mouseY != mouseY || now - hoverAt > 100 || now < hoverAt)) {
@@ -184,7 +185,6 @@ package {
 
         // everything at once: the board opened, a row moved, the details opened
         private function drawAll(host:Object, ownUltRank:Function, cfg:Object):void {
-            BoardInk.waiting = false;
             read(host, ownUltRank);
             sortLanes();
             place(cfg);
@@ -359,7 +359,6 @@ package {
                 o.lock.push(BoardInk.text(s, 14, BoardInk.NUMBER));
             }
             o.count = [BoardInk.text(s, 16, BoardInk.NUMBER, true), BoardInk.text(s, 16, BoardInk.NUMBER, true)];
-            o.texts = [o.name, o.sub, o.pay, o.lv, o.rs, o.ut].concat(o.kda, o.cd, o.lock, o.count);
             for (var c:int = 0; clip != null && c < clip.numChildren; c++) {
                 var d:DisplayObject = clip.getChildAt(c);
                 if (d.name.indexOf("mc") != 0 && d.name.indexOf("__dg") != 0) {
@@ -572,7 +571,7 @@ package {
             }
             runs(o);
             o.ult = o.ally && !o.off ? ultOf(o, host, ownUltRank) : {left: -3};
-            BoardInk.even(o.ends, "ult", o.ult.left);
+            o.ult.left = BoardInk.even(o.ends, "ult", o.ult.left);
             for (k = 0; k < 3; k++) {
                 o.cds[k] = BoardInk.even(o.ends, "cd" + k, o.has[8 + k] && o.ally && !o.off ? spellLeft(o, k, host) : 0);
             }
