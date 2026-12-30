@@ -914,15 +914,14 @@ package {
             }
             nameText.width = XP[2] * 0.6 * s;
             xpText.width = XP[2] * 0.55 * s - 3 * s;
-            fitName(name != null ? name.text : "", (XP[2] - 9) * s - xpText.textWidth);
+            fitName(name != null ? name.text : "", (XP[2] - 9) * s - xpText.textWidth, size);
         }
 
         private var fitRaw:String = null, fitFor:Number = 0, fitSize:Number = 0, fitted:String = "";
 
         // On a small screen the letters stop shrinking at 8 px but the bar doesn't: a long name is cut before the XP.
-        private function fitName(raw:String, w:Number):void {
+        private function fitName(raw:String, w:Number, size:Number):void {
             w = Math.round(w / 2) * 2;
-            var size:Number = Number(nameText.defaultTextFormat.size);
             if (raw != fitRaw || w != fitFor || size != fitSize) {
                 fitRaw = raw;
                 fitFor = w;
