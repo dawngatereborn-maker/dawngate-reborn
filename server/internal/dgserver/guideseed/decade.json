@@ -5849,18 +5849,6 @@
     "tip": "Greed: rush it before 12 minutes"
    },
    {
-    "t": "Early Tier 2",
-    "items": [
-     {
-      "id": "Advanced_Discipline"
-     },
-     {
-      "id": "Advanced_Resolve"
-     }
-    ],
-    "tip": "Against a bad lane matchup, by damage type"
-   },
-   {
     "t": "Core Items",
     "items": [
      {
@@ -5882,6 +5870,33 @@
     "tip": "Devotion first, then tank items"
    },
    {
+    "t": "Defensive Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Adamance"
+     }
+    ]
+   },
+   {
+    "t": "Defensive Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     }
+    ]
+   },
+   {
+    "t": "Mixed Defense",
+    "items": [
+     {
+      "id": "Legendary_Hope"
+     }
+    ]
+   },
+   {
     "t": "Aura Items",
     "items": [
      {
@@ -5899,51 +5914,43 @@
     ]
    },
    {
-    "t": "Defense Armor",
+    "t": "CC Immunity",
     "items": [
      {
-      "id": "Legendary_Order"
-     },
-     {
-      "id": "Legendary_Adamance"
+      "id": "Legendary_Stability"
      }
     ]
    },
    {
-    "t": "Defense Magic Resist",
+    "t": "Defensive Sustain",
     "items": [
      {
-      "id": "Legendary_Faith"
+      "id": "Legendary_Rebirth"
      }
     ]
    },
    {
-    "t": "Defense: Other",
+    "t": "Early Tier 2",
     "items": [
      {
-      "id": "Legendary_Hope",
-      "note": "Split damage"
+      "id": "Advanced_Discipline"
      },
      {
-      "id": "Advanced_Resolve",
-      "note": "Mixed defense"
-     },
+      "id": "Advanced_Resolve"
+     }
+    ],
+    "tip": "Bad lane matchup, by damage type"
+   },
+   {
+    "t": "Heal Debuff",
+    "items": [
      {
-      "id": "Legendary_Rebirth",
-      "note": "Sustain"
-     },
-     {
-      "id": "Legendary_Stability",
-      "note": "CC"
-     },
-     {
-      "id": "Legendary_Corruption",
-      "note": "Heal debuff"
+      "id": "Legendary_Corruption"
      }
     ]
    },
    {
-    "t": "Debuffs",
+    "t": "Debuff Items",
     "items": [
      {
       "id": "Legendary_Equilibrium"
@@ -5952,7 +5959,7 @@
       "id": "Legendary_Subjugation"
      }
     ],
-    "tip": "One per team"
+    "tip": "One Per Team"
    }
   ],
   "loadouts": [
@@ -6026,24 +6033,7 @@
     "tip": "Potency or Chaos. Decay pairs well with her passive"
    },
    {
-    "t": "Damage Options",
-    "items": [
-     {
-      "id": "Legendary_Wisdom"
-     },
-     {
-      "id": "Legendary_Divinity"
-     },
-     {
-      "id": "Legendary_Justice"
-     },
-     {
-      "id": "Legendary_Supremacy"
-     }
-    ]
-   },
-   {
-    "t": "Penetration",
+    "t": "Penetration Items",
     "items": [
      {
       "id": "Legendary_Destruction"
@@ -6052,10 +6042,32 @@
       "id": "Legendary_Rage"
      }
     ],
-    "tip": "Rage into tanks"
+    "tip": "Rage for Tank Shred"
    },
    {
-    "t": "Defense Armor",
+    "t": "Power Items",
+    "items": [
+     {
+      "id": "Legendary_Supremacy"
+     },
+     {
+      "id": "Legendary_Wisdom"
+     },
+     {
+      "id": "Legendary_Justice"
+     }
+    ]
+   },
+   {
+    "t": "Mastery Items",
+    "items": [
+     {
+      "id": "Legendary_Divinity"
+     }
+    ]
+   },
+   {
+    "t": "Defensive Armor",
     "items": [
      {
       "id": "Legendary_Order"
@@ -6066,7 +6078,7 @@
     ]
    },
    {
-    "t": "Defense Magic Resist",
+    "t": "Defensive Magic Resist",
     "items": [
      {
       "id": "Legendary_Faith"
@@ -6077,24 +6089,27 @@
     ]
    },
    {
-    "t": "CC and Heal Debuff",
+    "t": "Heal Debuff",
     "items": [
      {
-      "id": "Legendary_Momentum",
-      "note": "CC immunity"
+      "id": "Legendary_Pain"
      },
      {
-      "id": "Legendary_Pain",
-      "note": "Heal debuff"
-     },
+      "id": "Legendary_Corruption"
+     }
+    ],
+    "tip": "Corruption if not stacking Spell Overload"
+   },
+   {
+    "t": "CC Immunity",
+    "items": [
      {
-      "id": "Legendary_Corruption",
-      "note": "Heal debuff: if not stacking spell overload"
+      "id": "Legendary_Momentum"
      }
     ]
    },
    {
-    "t": "Debuffs",
+    "t": "Debuff Items",
     "items": [
      {
       "id": "Legendary_Equilibrium"
@@ -6103,7 +6118,7 @@
       "id": "Legendary_Subjugation"
      }
     ],
-    "tip": "One per team"
+    "tip": "One Per Team"
    }
   ],
   "loadouts": [
@@ -6169,6 +6184,20 @@
     ]
    },
    {
+    "t": "Penetration Items",
+    "items": [
+     {
+      "id": "Legendary_Judgement"
+     },
+     {
+      "id": "Legendary_Rage"
+     },
+     {
+      "id": "Legendary_Destruction"
+     }
+    ]
+   },
+   {
     "t": "Mastery Items",
     "items": [
      {
@@ -6189,7 +6218,7 @@
     ]
    },
    {
-    "t": "Power Options",
+    "t": "Power Items",
     "items": [
      {
       "id": "Legendary_Supremacy"
@@ -6203,21 +6232,7 @@
     ]
    },
    {
-    "t": "Penetration",
-    "items": [
-     {
-      "id": "Legendary_Judgement"
-     },
-     {
-      "id": "Legendary_Rage"
-     },
-     {
-      "id": "Legendary_Destruction"
-     }
-    ]
-   },
-   {
-    "t": "Defense Armor",
+    "t": "Defensive Armor",
     "items": [
      {
       "id": "Legendary_Order"
@@ -6228,7 +6243,7 @@
     ]
    },
    {
-    "t": "Defense Magic Resist",
+    "t": "Defensive Magic Resist",
     "items": [
      {
       "id": "Legendary_Faith"
@@ -6239,23 +6254,35 @@
     ]
    },
    {
-    "t": "Other Options",
+    "t": "CC Immunity",
     "items": [
      {
-      "id": "Legendary_Ruin",
-      "note": "On-hit"
-     },
+      "id": "Legendary_Momentum"
+     }
+    ]
+   },
+   {
+    "t": "Heal Debuff",
+    "items": [
      {
-      "id": "Legendary_Pursuit",
-      "note": "Movement speed debuff"
-     },
+      "id": "Legendary_Pain"
+     }
+    ],
+    "tip": "Uses her Power and Mastery scaling"
+   },
+   {
+    "t": "Slow Debuff",
+    "items": [
      {
-      "id": "Legendary_Momentum",
-      "note": "CC immunity"
-     },
+      "id": "Legendary_Pursuit"
+     }
+    ]
+   },
+   {
+    "t": "On-Hit Options",
+    "items": [
      {
-      "id": "Legendary_Pain",
-      "note": "Heal debuff"
+      "id": "Legendary_Ruin"
      }
     ]
    }
@@ -6329,6 +6356,39 @@
     "tip": "Devotion or Pestilence, then Subjugation"
    },
    {
+    "t": "Defensive Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Adamance"
+     },
+     {
+      "id": "Legendary_Glory"
+     }
+    ]
+   },
+   {
+    "t": "Defensive Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Retribution"
+     }
+    ]
+   },
+   {
+    "t": "Mixed Defense",
+    "items": [
+     {
+      "id": "Legendary_Hope"
+     }
+    ]
+   },
+   {
     "t": "Aura Items",
     "items": [
      {
@@ -6343,57 +6403,31 @@
     ]
    },
    {
-    "t": "Defense Armor",
+    "t": "CC Immunity",
     "items": [
      {
-      "id": "Legendary_Order"
-     },
-     {
-      "id": "Legendary_Adamance"
-     },
-     {
-      "id": "Legendary_Glory"
+      "id": "Legendary_Stability"
      }
     ]
    },
    {
-    "t": "Defense Magic Resist",
+    "t": "Defensive Sustain",
     "items": [
      {
-      "id": "Legendary_Faith"
-     },
-     {
-      "id": "Legendary_Retribution"
+      "id": "Legendary_Rebirth"
      }
     ]
    },
    {
-    "t": "Defense: Other",
+    "t": "Heal Debuff",
     "items": [
      {
-      "id": "Legendary_Hope",
-      "note": "Mixed defense"
-     },
-     {
-      "id": "Advanced_Resolve",
-      "note": "Mixed defense"
-     },
-     {
-      "id": "Legendary_Rebirth",
-      "note": "Sustain"
-     },
-     {
-      "id": "Legendary_Stability",
-      "note": "CC"
-     },
-     {
-      "id": "Legendary_Corruption",
-      "note": "Heal debuff"
+      "id": "Legendary_Corruption"
      }
     ]
    },
    {
-    "t": "Debuffs",
+    "t": "Debuff Items",
     "items": [
      {
       "id": "Legendary_Equilibrium"
@@ -6402,7 +6436,7 @@
       "id": "Legendary_Subjugation"
      }
     ],
-    "tip": "One per team"
+    "tip": "One Per Team"
    }
   ],
   "loadouts": [
@@ -6480,7 +6514,7 @@
     ]
    },
    {
-    "t": "Penetration",
+    "t": "Penetration Items",
     "items": [
      {
       "id": "Legendary_Judgement"
@@ -6490,6 +6524,36 @@
      },
      {
       "id": "Legendary_Rage"
+     }
+    ]
+   },
+   {
+    "t": "Power Items",
+    "items": [
+     {
+      "id": "Legendary_Wisdom"
+     },
+     {
+      "id": "Legendary_Conquest"
+     }
+    ]
+   },
+   {
+    "t": "Mastery Items",
+    "items": [
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Divinity"
+     }
+    ]
+   },
+   {
+    "t": "CC Immunity",
+    "items": [
+     {
+      "id": "Legendary_Momentum"
      }
     ]
    }
@@ -6562,7 +6626,15 @@
     "tip": "Conquest, Justice, then Dominance or Pain"
    },
    {
-    "t": "Mastery Options",
+    "t": "Penetration Items",
+    "items": [
+     {
+      "id": "Legendary_Rage"
+     }
+    ]
+   },
+   {
+    "t": "Mastery Items",
     "items": [
      {
       "id": "Legendary_Resonance"
@@ -6575,7 +6647,12 @@
      },
      {
       "id": "Legendary_Justice"
-     },
+     }
+    ]
+   },
+   {
+    "t": "Early Spike",
+    "items": [
      {
       "id": "Advanced_Force"
      },
@@ -6583,18 +6660,10 @@
       "id": "Advanced_Force"
      }
     ],
-    "tip": "For a faster spike, two Force instead of Pain"
+    "tip": "Two Force early, instead of rushing Dominance or Pain first"
    },
    {
-    "t": "Penetration",
-    "items": [
-     {
-      "id": "Legendary_Rage"
-     }
-    ]
-   },
-   {
-    "t": "Defense Armor",
+    "t": "Defensive Armor",
     "items": [
      {
       "id": "Legendary_Order"
@@ -6605,7 +6674,7 @@
     ]
    },
    {
-    "t": "Defense Magic Resist",
+    "t": "Defensive Magic Resist",
     "items": [
      {
       "id": "Legendary_Faith"
@@ -6616,15 +6685,18 @@
     ]
    },
    {
-    "t": "CC and Heal Debuff",
+    "t": "CC Immunity",
     "items": [
      {
-      "id": "Legendary_Momentum",
-      "note": "CC immunity"
-     },
+      "id": "Legendary_Momentum"
+     }
+    ]
+   },
+   {
+    "t": "Heal Debuff",
+    "items": [
      {
-      "id": "Legendary_Pain",
-      "note": "Heal debuff"
+      "id": "Legendary_Pain"
      }
     ]
    }
@@ -6644,7 +6716,9 @@
   "spells": [
    "Dispel",
    "Blink",
-   "Blitz"
+   "Blitz",
+   "Stasis",
+   "Bastion"
   ],
   "desc": "Loadout: Power Armor 16/16."
  }
