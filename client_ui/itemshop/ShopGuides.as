@@ -980,7 +980,7 @@ package {
                         k = ups[0];
                         var pr:Object = bus.price(k);
                         head = "Next in this guide";
-                        line = priceLine(pr);
+                        line = buyLine(k, pr);
                         label = "Buy next";
                         ok = pr.ok;
                         act = function ():void { bus.select(k, true); };
@@ -1000,7 +1000,7 @@ package {
                 }
                 if (k != "" && bus.row(k) != null) {
                     var p2:Object = bus.price(k);
-                    line = priceLine(p2);
+                    line = buyLine(k, p2);
                     label = "Purchase";
                     ok = p2.ok && (!shown || (btn != null && btn.enabled == true));
                     act = function ():void { bus.select(k, true); };
@@ -1100,6 +1100,11 @@ package {
                 }
                 bar.addChild(b);
             }
+        }
+
+        // the vim line, or why Purchase does nothing: the game refuses without a word when every item slot is taken
+        private function buyLine(k:String, p:Object):String {
+            return p.ok && bus.bagFull != null && bus.bagFull(k) ? "Bag full, sell an item first" : priceLine(p);
         }
 
         private function priceLine(p:Object):String {

@@ -321,6 +321,7 @@ package {
             bus.row = function (k:String):Object { return rows[k]; };
             bus.price = price;
             bus.held = held;
+            bus.bagFull = bagFull;
             bus.select = select;
             bus.selected = selectedKey;
             bus.keyOfIcon = keyOfIcon;
@@ -714,6 +715,38 @@ package {
                 }
             }
             return h;
+        }
+
+        // whether buying k needs a free item slot and there is none: all six are taken and none holds a part of k.
+        // A slot whose item isn't known counts as free, so the shop never says "full" wrongly.
+        private function bagFull(k:String):Boolean {
+            if (items[k] == null || items[k].t >= 3) {
+                return false; // potions and flasks have their own slots
+            }
+            for each (var n:String in INV) {
+                var o:String = "";
+                try {
+                    o = keyOfIcon(String(shop[n].mcIcon.Resource));
+                } catch (err:Error) {
+                }
+                if (o == "" || partOf(o, k, 0)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // whether a is one of the items k is built from, at any depth
+        private function partOf(a:String, k:String, depth:int):Boolean {
+            if (items[k] == null || depth > 3) {
+                return false;
+            }
+            for each (var f:String in items[k].frm as Array) {
+                if (f == a || partOf(a, f, depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // an icon as the game names it (a resource name or a path) -> our key
@@ -1677,7 +1710,13 @@ package {
                 fr.addChild(crop(A_FRAME, 46, 46));
                 fr.addChild(bar);
                 t.addChild(fr);
+                // a name too long for the card ("Flask of Foresight") gets smaller letters before it is cut
                 var nm:TextField = txt(12.5, WHITE, w - 4, "center");
+                nm.text = nameOf(k);
+                for (var fs:Number = 11.5; nm.textWidth > w - 6 && fs >= 10; fs -= 0.75) {
+                    nm = txt(fs, WHITE, w - 4, "center");
+                    nm.text = nameOf(k);
+                }
                 nm.name = "nm";
                 nm.text = clipTo(nameOf(k), nm, w - 6);
                 nm.x = 2;
@@ -1972,8 +2011,14 @@ package {
             }
             var nx:Object = bus.next;
             if (tab == "items" && nx != null && items[nx.k] != null) {
-                y = chipRow(chips, "Pinned guide: " + clip(String(nx.author), 20) + ", next buy", [nx.k],
-                    y + (y > 0 ? 4 : 0), small);
+                // the author's name gives way, so the line always ends in "next buy"
+                var m:TextField = txt(13, LABEL);
+                var n:int = 21;
+                do {
+                    n--;
+                    m.text = "Pinned guide: " + clip(String(nx.author), n) + ", next buy";
+                } while (n > 4 && m.textWidth > SIDE_W - 4);
+                y = chipRow(chips, m.text, [nx.k], y + (y > 0 ? 4 : 0), small);
             }
             chips.name = String(y); // its height
             return chips;
