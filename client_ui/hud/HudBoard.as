@@ -71,7 +71,8 @@ package {
         private var dragged:Object = {};   // side -> true once the player moved a row
         private var laneKey:Object = {};
         private static const STEP_MS:int = 55;
-        private var tick:int = 0, step:int = 0, stepAt:int = 0, openedAt:int = 0;
+        private var tick:int = 0, step:int = 0, stepAt:int = 0, openedAt:int = 0, hoverAt:int = 0;
+        private var mouseX:Number = -1, mouseY:Number = -1;
         private var shown:Boolean = false, failed:Boolean = false;
         internal var height:Number = 578;
         private var scaleNow:Number = 1;
@@ -149,6 +150,7 @@ package {
                 if (frameKey == "" || moved() || (BoardInk.waiting && tick % 3 == 0 && now - openedAt < 4000)) { // pictures come in at once
                     drawAll(host, ownUltRank, cfg);
                 } else if (now - stepAt >= STEP_MS || now < stepAt) {
+                    fit(cfg); // the HUD Scale, the minimap and the window can change with the board open
                     stepAt = now;
                     step = (step + 1) % 6;
                     if (step < 5) {
@@ -161,13 +163,17 @@ package {
                         if (before != String(order.mcBlue) + "|" + order.mcRed + "|" + own) {
                             drawAll(host, ownUltRank, cfg);
                         } else {
-                            fit(cfg);
                             head.draw();
                             details.draw();
                         }
                     }
                 }
-                if (tick % 3 == 0) {
+                count();
+                // what is under the mouse: at once when it moved, else ten times a second
+                if (tick % 3 == 0 && (stage.mouseX != mouseX || stage.mouseY != mouseY || now - hoverAt > 100 || now < hoverAt)) {
+                    mouseX = stage.mouseX;
+                    mouseY = stage.mouseY;
+                    hoverAt = now;
                     hover();
                 }
             } catch (err:Error) {
@@ -193,6 +199,28 @@ package {
                 placeRow(o);
                 drawRow(o);
             }
+        }
+
+        // The seconds go on by themselves between two rounds, each at its own time: a row is drawn again when one changed.
+        private function count():void {
+            for each (var o:Object in rows) {
+                if (!o.used) {
+                    continue;
+                }
+                var back:int = BoardInk.left(o.ends, "back", o.back), ult:int = BoardInk.left(o.ends, "ult", o.ult.left);
+                var fresh:Boolean = back != o.back || ult != o.ult.left;
+                o.back = back;
+                o.ult.left = ult;
+                for (var k:int = 0; k < 3; k++) {
+                    var cd:int = BoardInk.left(o.ends, "cd" + k, o.cds[k]);
+                    fresh = fresh || cd != o.cds[k];
+                    o.cds[k] = cd;
+                }
+                if (fresh) {
+                    drawRow(o);
+                }
+            }
+            head.count();
         }
 
         // on the screen, with every parent
@@ -305,7 +333,7 @@ package {
             var clip:DisplayObjectContainer = board.getChildByName(side + i) as DisplayObjectContainer;
             var o:Object = {side: side, i: i, clip: clip, used: false, place: i, left: true, at: LEFT, y: 0, greys: {}, state: "", who: "",
                 url: "", shaper: "", role: "", roleUrl: "", level: 0, back: 0, off: false, me: false, nums: [0, 0, 0, 0], has: [], counts: [0, 0], cds: [0, 0, 0],
-                ult: {left: -3}, streak: 0, dry: 0, known: false, last: null, frames: [], coverKey: "", markKey: "", spans: {}};
+                ends: {}, ult: {left: -3}, streak: 0, dry: 0, known: false, last: null, frames: [], coverKey: "", markKey: "", spans: {}};
             o.under = BoardInk.layer(under);
             o.band = BoardInk.shape(o.under);
             o.over = BoardInk.layer(over);
@@ -526,7 +554,7 @@ package {
             var n:Object = HudKit.SHAPER_NAMES[o.folder.toLowerCase()];
             o.shaper = n != null ? String(n) : "";
             o.off = plug != null && plug.visible;
-            o.back = o.off ? 0 : secondsOn(face);
+            o.back = BoardInk.even(o.ends, "back", o.off ? 0 : secondsOn(face));
             o.state = (o.off ? "o" : o.back > 0 ? "d" : "") + (o.me ? "m" : "");
             o.level = digits(field(c, "mcLevel"));
             o.roleUrl = picture(c.getChildByName("mcRole"));
@@ -544,8 +572,9 @@ package {
             }
             runs(o);
             o.ult = o.ally && !o.off ? ultOf(o, host, ownUltRank) : {left: -3};
+            BoardInk.even(o.ends, "ult", o.ult.left);
             for (k = 0; k < 3; k++) {
-                o.cds[k] = o.has[8 + k] && o.ally && !o.off ? spellLeft(o, k, host) : 0;
+                o.cds[k] = BoardInk.even(o.ends, "cd" + k, o.has[8 + k] && o.ally && !o.off ? spellLeft(o, k, host) : 0);
             }
         }
 
@@ -652,7 +681,15 @@ package {
             }
         }
 
-        // read by other classes, so never hidden: only seen through
+        // the game's own piece, never shown: seen through at alpha 0 it would still be drawn each frame
+        private static function gone(o:DisplayObject):void {
+            clear(o); // the game can show it again
+            if (o != null && o.visible) {
+                o.visible = false;
+            }
+        }
+
+        // whether it is visible is read, here or by other classes: only seen through
         private static function clear(o:DisplayObject):void {
             if (o != null && o.alpha != 0) {
                 o.alpha = 0;
@@ -675,7 +712,7 @@ package {
             }
             height = ROWS_Y + ROW_STEP * Math.max(1, n) + 11;
             for each (var hide:String in ["mcBounds", "mcFooter", "mcHeader", "mcBlueHeader", "mcRedHeader"]) {
-                clear(board.getChildByName(hide));
+                gone(board.getChildByName(hide));
             }
             at(board.getChildByName("mcBounds"), 0, 0, 1, 1);
             at(board.getChildByName("mcCloseButton"), 1684, 18, 1, 1);
@@ -755,10 +792,10 @@ package {
             }
             at(c, 0, o.y, 1, 1);
             for each (var hide:String in ["mcBg", "mcGold", "mcGoldIcon", "mcName", "mcLevel", "mcKills", "mcDeaths", "mcAssists", "mcCreeps"]) {
-                clear(c.getChildByName(hide));
+                gone(c.getChildByName(hide));
             }
             for each (var f:DisplayObject in o.frames) {
-                clear(f);
+                gone(f);
             }
             // where the old row check of the pings looks for them
             at(c.getChildByName("mcName"), p.dir > 0 ? 187 : 1300, 8, 1, 1);

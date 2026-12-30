@@ -52,6 +52,30 @@ package {
             return s;
         }
 
+        // ---- seconds ----
+
+        // Remembers when a time that the game gives in whole seconds runs out. It is read a few times a second only, so
+        // its steps would come late and uneven; the end found from the readings moves closer with each.
+        internal static function even(ends:Object, key:String, secs:int):int {
+            var now:int = getTimer(), was:Number = ends[key];
+            if (secs <= 0) {
+                ends[key] = 0;
+                return secs;
+            }
+            var shown:int = was > 0 ? Math.ceil((was - now) / 1000) : -9;
+            if (secs < shown || secs > shown + 1) {
+                ends[key] = now + secs * 1000;
+            } else if (secs > shown) {
+                ends[key] = now + (secs - 1) * 1000 + 40;
+            }
+            return secs;
+        }
+
+        // what is left of it now; was: the last reading, kept when nothing runs. Only a reading ends it.
+        internal static function left(ends:Object, key:String, was:int):int {
+            return was > 0 && ends[key] > 0 ? Math.max(1, Math.ceil((ends[key] - getTimer()) / 1000)) : was;
+        }
+
         // ---- texts ----
 
         // A text: {t, back, face, size, key, w}. on: it stands on a picture, so it gets a dark copy one pixel lower

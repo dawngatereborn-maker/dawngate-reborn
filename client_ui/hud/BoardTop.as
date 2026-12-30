@@ -113,9 +113,24 @@ package {
                 if (o.veil.visible != o.left > 0) {
                     o.veil.visible = o.left > 0;
                 }
-                BoardInk.put(o.time, o.left > 0 ? BoardInk.clock(o.left) : "", o.x + o.w * 0.5, o.y + o.w * 0.5 - 0.3, 0.5, o.parasite ? 0xBFC4BF : 0xE6EAE6);
+                time(o);
             }
             middle();
+        }
+
+        private static function time(o:Object):void {
+            BoardInk.put(o.time, o.left > 0 ? BoardInk.clock(o.left) : "", o.x + o.w * 0.5, o.y + o.w * 0.5 - 0.3, 0.5, o.parasite ? 0xBFC4BF : 0xE6EAE6);
+        }
+
+        // between two readings
+        internal function count():void {
+            for each (var o:Object in camps) {
+                var left:int = BoardInk.left(o, "end", o.left);
+                if (left != o.left) {
+                    o.left = left;
+                    time(o);
+                }
+            }
         }
 
         private function title(ours:Boolean):String {
@@ -141,9 +156,9 @@ package {
             var mortalLeft:Boolean = !spirit(b.leftSide == "mcBlue");
             for each (var o:Object in camps) {
                 if (o.parasite) {
-                    o.left = after(describe("modifier_DG_ParasiteTimer"), "dgpara ");
+                    o.left = BoardInk.even(o, "end", after(describe("modifier_DG_ParasiteTimer"), "dgpara "));
                 } else {
-                    o.left = secs[o.c == null ? o.index : o.c.at + (o.ours == mortalLeft ? 0 : 1)];
+                    o.left = BoardInk.even(o, "end", secs[o.c == null ? o.index : o.c.at + (o.ours == mortalLeft ? 0 : 1)]);
                 }
             }
         }
