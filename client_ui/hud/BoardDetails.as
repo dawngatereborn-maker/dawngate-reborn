@@ -18,16 +18,16 @@ package {
         private static const ROLES:Array = ["Gladiator", "Predator", "Hunter", "Tactician"];
         private static const VIM_X:Number = 223, VIM_W:Number = 250, FIRST:Number = 499, END:Number = 1501;
 
-        private var b:HudBoard, all:Sprite, tab:Sprite, base:Shape, veil:Shape;
+        private var b:HudBoard, all:Sprite, tab:Sprite, base:Sprite, veil:Shape;
         private var bars:Array = [], heads:Array = [], none:Array = [], lead:Object, leadFlame:Sprite;
         private var baseKey:String = "", lastKey:String = "", same:int = 0;
         private var spots:Array = []; // what the mouse finds, in the panel's own places
 
-        public function BoardDetails(board:HudBoard, into:Sprite) {
+        public function BoardDetails(board:HudBoard, into:Sprite, ground:Sprite) {
             b = board;
             all = BoardInk.layer(into);
             all.visible = false;
-            base = BoardInk.shape(all);
+            base = ground; // it takes the mouse; HudBoard places it
             var i:int;
             for (i = 0; i < 12; i++) { // 0 and 1 the teams, then one a player
                 bars.push(bar(i < 2));
@@ -95,7 +95,7 @@ package {
             baseKey = key;
             if (fresh) {
                 g.clear();
-                BoardInk.frame(g, X, GAP, W, H);
+                BoardInk.frame(g, 0, 0, W, H); // from its own 0,0 on: a piece takes the mouse from there
             }
             veil.graphics.clear();
             spots = [];
@@ -121,7 +121,7 @@ package {
                 p = plan[i];
                 var w:Number = (END - first - 26 * (plan.length - 1)) / sum * p.part;
                 if (fresh && (i > 0 || vims != null)) {
-                    BoardInk.rect(g, 0x2C5F62, 0.4, x - 14, 23, 1, 104);
+                    BoardInk.rect(g, 0x2C5F62, 0.4, x - 14 - X, 23 - GAP, 1, 104);
                 }
                 next = block(p, i, x, w, tight, next, fresh);
                 x += w + 26;
@@ -228,8 +228,8 @@ package {
                     var p:Object = list[i], q:Object = bars[next++], cx:Number = x + i * (cell + gap);
                     q.on = true;
                     if (fresh) {
-                        BoardInk.ring(base.graphics, 0x35423F, 1, cx, y - 5, 38, 38, 1);
-                        BoardInk.rect(base.graphics, 0x000000, 1, cx + 1, y - 4, 36, 36);
+                        BoardInk.ring(base.graphics, 0x35423F, 1, cx - X, y - 5 - GAP, 38, 38, 1);
+                        BoardInk.rect(base.graphics, 0x000000, 1, cx + 1 - X, y - 4 - GAP, 36, 36);
                     }
                     BoardInk.show(q.pic, HudBoard.path(p.o.url), cx + 2, y - 3, 34);
                     if (fresh) {
@@ -253,8 +253,8 @@ package {
 
         private function track(x:Number, y:Number, w:Number, h:Number):void {
             var g:Graphics = base.graphics;
-            BoardInk.rect(g, 0x35423F, 1, x - 1, y - 1, w + 2, h + 2);
-            BoardInk.rect(g, 0x000000, 1, x, y, w, h);
+            BoardInk.rect(g, 0x35423F, 1, x - 1 - X, y - 1 - GAP, w + 2, h + 2);
+            BoardInk.rect(g, 0x000000, 1, x - X, y - GAP, w, h);
         }
 
         // Fill number which (ours, theirs, the player's), part 0 to 1 of the track, never shorter than its text; none for 0. Returns its width.

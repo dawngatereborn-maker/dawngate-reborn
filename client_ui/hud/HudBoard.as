@@ -64,7 +64,7 @@ package {
         private var board:DisplayObjectContainer = null;
         internal var stage:Stage = null;
         private var bus:Object = null;
-        private var under:Sprite, over:Sprite, base:Shape, hot:Shape, dots:Shape;
+        private var under:Sprite, over:Sprite, kinds:Array = [], hot:Shape, dots:Shape;
         private var hits:Array = [];       // the rectangles that take the mouse: board, details, details button
         internal var rows:Array = [];      // of row(): blue 0-4, then red 0-4
         private var order:Object = {mcBlue: [0, 1, 2, 3, 4], mcRed: [0, 1, 2, 3, 4]}; // place -> row
@@ -198,6 +198,7 @@ package {
                 readRow(o, host, ownUltRank);
                 placeRow(o);
                 drawRow(o);
+                ground();
             }
         }
 
@@ -218,6 +219,7 @@ package {
                 }
                 if (fresh) {
                     drawRow(o);
+                    ground();
                 }
             }
             head.count();
@@ -245,6 +247,11 @@ package {
             // the game can put the same board back for the next match, and then ours is already gone from it
             for each (var o:Object in under != null && under.parent != null ? rows : []) {
                 toneIcon(o, "mcPlayer", 1, 1);
+                for (var c:int = 0; c < 11; c++) {
+                    if (o.hid[c] === true) {
+                        o.clip.getChildByName(slotName(c)).visible = true;
+                    }
+                }
                 var face:DisplayObject = o.clip.getChildByName("mcPlayer");
                 if (face != null) {
                     face.removeEventListener(MouseEvent.ROLL_OVER, noNameBox, false);
@@ -264,6 +271,7 @@ package {
             bus = null;
             under = over = null;
             hits = [];
+            kinds = [];
             rows = [];
             order = {mcBlue: [0, 1, 2, 3, 4], mcRed: [0, 1, 2, 3, 4]};
             dragged = {};
@@ -296,15 +304,19 @@ package {
             for (var i:int = 0; i < 3; i++) {
                 var h:Sprite = new Sprite();
                 h.name = HIT;
-                h.graphics.beginFill(0x090D0E, 1);
-                h.graphics.drawRect(0, 0, 100, 100);
-                h.graphics.endFill();
+                if (i == 2) { // the board's and the details' are their own backgrounds (ground(), BoardDetails)
+                    BoardInk.rect(h.graphics, 0x090D0E, 1, 0, 0, 100, 100);
+                }
                 b.addChildAt(h, at0++);
                 hits.push(h);
             }
             b.addChildAt(under, at0);
             b.addChild(over);
-            base = BoardInk.shape(under);
+            // One layer for each kind of piece, not one for each row: what is alike is drawn together.
+            kinds = [];
+            for (i = 0; i < 4; i++) {
+                kinds.push(BoardInk.layer(over));
+            }
             rows = [];
             for each (var side:String in SIDES) {
                 for (i = 0; i < 5; i++) {
@@ -322,7 +334,7 @@ package {
                 BoardInk.rect(dots.graphics, 0xA79F93, 1, i % 2 * 5, 10 + int(i / 2) * 5.5, 2, 2);
             }
             head = new BoardTop(this, over);
-            details = new BoardDetails(this, over);
+            details = new BoardDetails(this, over, hits[1]);
             tip = new BoardTip(this, over);
             bus = HudKit.shared(st);
             if (bus != null) {
@@ -343,23 +355,24 @@ package {
             var clip:DisplayObjectContainer = board.getChildByName(side + i) as DisplayObjectContainer;
             var o:Object = {side: side, i: i, clip: clip, used: false, place: i, lane: 0, left: true, at: LEFT, y: 0, greys: {}, state: "", who: "",
                 url: "", shaper: "", role: "", roleUrl: "", level: 0, back: 0, off: false, me: false, nums: [0, 0, 0, 0], has: [], counts: [0, 0], cds: [0, 0, 0],
-                ends: {}, ult: {left: -3}, streak: 0, dry: 0, known: false, last: null, frames: [], coverKey: "", markKey: "", spans: {}};
+                ends: {}, ult: {left: -3}, streak: 0, dry: 0, known: false, last: null, frames: [], hid: {}, band: "", back0: 0, coverKey: "", markKey: "", spans: {}};
             // ours says who it is: the game's name box would lie over it. First on the button, so the game's doesn't run
             var face:DisplayObject = clip != null ? clip.getChildByName("mcPlayer") : null;
             if (face != null) {
                 face.addEventListener(MouseEvent.ROLL_OVER, noNameBox, false, 100);
             }
-            o.under = BoardInk.layer(under);
-            o.band = BoardInk.shape(o.under);
-            o.over = BoardInk.layer(over);
-            o.cover = BoardInk.shape(o.over);
-            o.pic = BoardInk.pic(o.over);
-            o.mark = BoardInk.shape(o.over);
-            var s:Sprite = o.over;
+            o.parts = [];
+            for (var n:int = 0; n < 4; n++) { // cells, pictures, marks on them, texts
+                o.parts.push(BoardInk.layer(kinds[n]));
+            }
+            o.cover = BoardInk.shape(o.parts[0]);
+            o.pic = BoardInk.pic(o.parts[1]);
+            o.mark = BoardInk.shape(o.parts[2]);
+            var s:Sprite = o.parts[3];
             o.name = BoardInk.text(s, 21);
             o.sub = BoardInk.text(s, 14);
             o.pay = BoardInk.text(s, 18, BoardInk.NUMBER);
-            o.flame = BoardInk.flame(s, 18);
+            o.flame = BoardInk.flame(o.parts[1], 18);
             o.lv = BoardInk.text(s, 16, BoardInk.NUMBER, true);
             o.rs = BoardInk.text(s, 25, BoardInk.NUMBER);
             o.ut = BoardInk.text(s, 22, BoardInk.NUMBER);
@@ -759,8 +772,8 @@ package {
             at(board.getChildByName("mcBounds"), 0, 0, 1, 1);
             at(board.getChildByName("mcCloseButton"), 1684, 18, 1, 1);
             var tab:Number = height + (wide ? BoardDetails.TAB_Y : 0);
-            box(hits[0], 0, 0, W, height, true);
-            box(hits[1], BoardDetails.X, height + BoardDetails.GAP, BoardDetails.W, BoardDetails.H, wide);
+            box(hits[0], 0, 0, 100, 100, true);
+            box(hits[1], BoardDetails.X, height + BoardDetails.GAP, 100, 100, wide);
             box(hits[2], BoardDetails.TAB_X, tab, BoardDetails.TAB_W, BoardDetails.TAB_H, true);
             fit(cfg);
         }
@@ -848,6 +861,14 @@ package {
                 var btn:DisplayObjectContainer = c.getChildByName(slotName(k)) as DisplayObjectContainer;
                 at(btn, slotX(p, k) - out - 2 * z, 38 - out - 2 * z, z, z);
                 if (btn != null) {
+                    // an empty slot of the game's lies fully under ours
+                    if (btn.visible && !o.has[k]) {
+                        btn.visible = false;
+                        o.hid[k] = true;
+                    } else if (o.has[k] && o.hid[k] === true) {
+                        btn.visible = true;
+                        o.hid[k] = false;
+                    }
                     clear(btn.getChildByName("mcTimeLeft"));
                     clear(btn.getChildByName("mcActive"));
                     clear(btn.getChildByName(OVERLAY));
@@ -870,18 +891,33 @@ package {
         // ---- drawing ----
 
         private function draw():void {
-            var key:String = String(height);
-            if (key != frameKey) {
-                frameKey = key;
-                base.graphics.clear();
-                BoardInk.frame(base.graphics, 0, 0, W, height);
-                head.back(base.graphics);
-            }
             for each (var o:Object in rows) {
                 drawRow(o);
             }
+            ground();
             head.draw();
             details.draw();
+        }
+
+        // The board's background with the rows' bands, in the sprite that takes the mouse: one piece, drawn once.
+        private function ground():void {
+            var key:String = String(height), o:Object;
+            for each (o in rows) {
+                key += "|" + o.band;
+            }
+            if (key == frameKey) {
+                return;
+            }
+            frameKey = key;
+            var g:Graphics = (hits[0] as Sprite).graphics;
+            g.clear();
+            BoardInk.frame(g, 0, 0, W, height);
+            head.back(g);
+            for each (o in rows) {
+                if (o.band != "") {
+                    BoardInk.rect(g, o.back0, 1, o.left ? IN : RIGHT_X, o.y, HALF_W, ROW_H);
+                }
+            }
         }
 
         private static function mix(rgb:uint, over:uint, a:Number):uint {
@@ -893,17 +929,20 @@ package {
         }
 
         private function drawRow(o:Object):void {
-            var on:Boolean = o.used;
-            if (o.over.visible != on) {
-                o.over.visible = o.under.visible = on;
+            for each (var part:Sprite in o.parts) {
+                if (part.visible != o.used) {
+                    part.visible = o.used;
+                }
+                at(part, 0, o.y, 1, 1);
             }
-            if (!on) {
+            if (!o.used) {
+                o.band = "";
                 return;
             }
-            at(o.over, 0, o.y, 1, 1);
-            at(o.under, 0, o.y, 1, 1);
             var p:Object = o.at, dead:Boolean = o.back > 0, quiet:Boolean = dead || o.off, k:int, x:Number;
             var back:uint = BoardInk.surface((o.y + 42) / height, dead ? 0.02 : o.me ? 0.08 : 0.04);
+            o.back0 = back;
+            o.band = [o.left, o.y, back].join();
             var dim:Function = function (rgb:uint):uint { return quiet ? mix(rgb, back, 0.55) : rgb; };
 
             // the cells' frames, over the game's pictures
@@ -993,11 +1032,8 @@ package {
         }
 
         private function drawCover(o:Object, back:uint, quiet:Boolean):void {
-            var p:Object = o.at, g:Graphics = o.band.graphics, x0:Number = o.left ? IN : RIGHT_X, x:Number;
+            var p:Object = o.at, g:Graphics = o.cover.graphics, x:Number;
             var team:uint = o.left ? BoardInk.US : BoardInk.THEM;
-            g.clear();
-            BoardInk.rect(g, back, 1, x0, 0, HALF_W, ROW_H);
-            g = o.cover.graphics;
             g.clear();
             // the portrait is 84 wide in a 78 wide place: the board's frame and the row over its two edges
             var e:Number = o.left ? 8 : 1713;

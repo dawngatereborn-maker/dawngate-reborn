@@ -31,7 +31,7 @@ package {
         private static const HEADS_2:Array = [["Last hits", 961.5], ["K / D / A", 1052], ["Spell Book", 1172], ["Consumables", 1282.5], ["Items", 1453.5], ["Ult", 1602]];
         private static const MID:Number = 862;
 
-        private var b:HudBoard;
+        private var b:HudBoard, pictures:Sprite, veils:Sprite;
         private var camps:Array = [];
         private var names:Array, kills:Array;
         private var midHead:Object, lanes:Array = [], marks:Shape, marksKey:String = "";
@@ -40,7 +40,10 @@ package {
 
         public function BoardTop(board:HudBoard, into:Sprite) {
             b = board;
-            var s:Sprite = BoardInk.layer(into), i:int, o:Object;
+            var top:Sprite = BoardInk.layer(into), i:int, o:Object;
+            pictures = BoardInk.layer(top); // each kind of piece together, as in the rows (HudBoard.take)
+            veils = BoardInk.layer(top);
+            var s:Sprite = BoardInk.layer(top);
             for each (var c:Object in BUFFS) {
                 camp(s, c, true, c.x, 29, 44, 16);
                 camp(s, c, false, c.x2, 29, 44, 16);
@@ -65,11 +68,11 @@ package {
         private function camp(into:Sprite, c:Object, ours:Boolean, x:Number, y:Number, w:Number, size:Number):Object {
             var o:Object = {c: c, ours: ours, x: x, y: y, w: w, index: 0, parasite: false, left: 0, key: ""};
             if (c != null || w == 48) {
-                o.pic = BoardInk.pic(into);
+                o.pic = BoardInk.pic(pictures);
             } else {
-                o.art = BoardInk.art(into, BoardInk.PIGS_AT, w, w);
+                o.art = BoardInk.art(pictures, BoardInk.PIGS_AT, w, w);
             }
-            o.veil = BoardInk.shape(into);
+            o.veil = BoardInk.shape(veils);
             o.veil.visible = false;
             BoardInk.rect(o.veil.graphics, 0x000000, 0.64, x, y, w, w);
             o.time = BoardInk.text(into, size, BoardInk.NUMBER, true);
