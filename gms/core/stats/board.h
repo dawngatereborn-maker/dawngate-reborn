@@ -26,7 +26,7 @@ constexpr int kBoardRoleTactician = 1, kBoardRoleHunter = 2;  // mRole
 
 constexpr double kLaneFrom = 60.0;    // the first wave leaves the base
 constexpr double kLaneSettle = 150.0; // from here on a clear lane counts
-constexpr double kLaneUntil = 300.0;  // and at this time the lane they stood in most
+constexpr double kLaneUntil = 300.0;  // and at this time the lane they stood in most; who comes later needs a clear lane
 constexpr int kLaneClear = 30;        // seconds in one lane that make it clear
 constexpr int kLaneLeast = 5;         // fewer say nothing
 constexpr float kLaneNear = 25.f;     // units from the lane's path
@@ -78,16 +78,17 @@ class BoardBook {
       }
       if (l.lane == kLaneHunter) l.lane = kLaneNone;  // the role changed before the start
       if (l.lane != kLaneNone || t < kLaneFrom) continue;
-      if (t <= kLaneUntil && s.alive && s.top >= 0.f && s.bottom >= 0.f) {
+      if (s.alive && s.top >= 0.f && s.bottom >= 0.f) {
         if (s.top <= kLaneNear && s.bottom - s.top >= kLaneApart) ++l.top;
         if (s.bottom <= kLaneNear && s.top - s.bottom >= kLaneApart) ++l.bottom;
       }
       const int lead = l.top - l.bottom, most = lead > 0 ? l.top : l.bottom;
-      if (lead == 0) continue;
-      if ((t >= kLaneSettle && std::abs(lead) >= kLaneClear) || (t >= kLaneUntil && most >= kLaneLeast))
+      const bool closing = t >= kLaneUntil && !l.asked;
+      l.asked = t >= kLaneUntil;
+      if ((t >= kLaneSettle && std::abs(lead) >= kLaneClear) || (closing && lead != 0 && most >= kLaneLeast))
         l.lane = lead > 0 ? kLaneTop : kLaneBottom;
     }
-    Gather(seen);
+    Gather(t, seen);
   }
 
   const BoardFacts& Facts() const { return facts_; }
@@ -97,9 +98,10 @@ class BoardBook {
   struct Lane {
     int top = 0, bottom = 0;  // seconds
     int lane = kLaneNone;     // once known it stays
+    bool asked = false;       // kLaneUntil was looked at
   };
 
-  void Gather(const std::array<BoardSeen, kBoardSeats>& seen) {
+  void Gather(double t, const std::array<BoardSeen, kBoardSeats>& seen) {
     BoardFacts f;
     double team[3] = {}, lane[3][3] = {};
     int count[3][3] = {};
@@ -130,9 +132,10 @@ class BoardBook {
       return;
     }
     f.vim = {true, std::llround(team[1]), std::llround(team[2])};
-    // a lane's numbers need every player's lane, and as many players on both sides of it
+    // a lane's numbers need as many players on both sides of it, and until kLaneUntil every player's lane: after that
+    // somebody without one (away from the game) only takes the number of the lane that is short of a player
     for (int k = 0; k < 3; ++k)
-      if (all && count[k][1] > 0 && count[k][1] == count[k][2])
+      if ((all || t >= kLaneUntil) && count[k][1] > 0 && count[k][1] == count[k][2])
         f.lanes[static_cast<std::size_t>(k)] = {true, std::llround(lane[k][1]), std::llround(lane[k][2])};
     facts_ = f;
   }

@@ -245,6 +245,10 @@ package {
             // the game can put the same board back for the next match, and then ours is already gone from it
             for each (var o:Object in under != null && under.parent != null ? rows : []) {
                 toneIcon(o, "mcPlayer", 1, 1);
+                var face:DisplayObject = o.clip.getChildByName("mcPlayer");
+                if (face != null) {
+                    face.removeEventListener(MouseEvent.ROLL_OVER, noNameBox, false);
+                }
                 for (var k:int = 0; k < 3; k++) {
                     toneIcon(o, "mcSpell" + k, 1, 1);
                 }
@@ -329,11 +333,22 @@ package {
             HudKit.log("HUDPROBE board taken: " + b.name + " of " + (b.loaderInfo != null ? b.loaderInfo.url : "?"));
         }
 
+        private function noNameBox(e:MouseEvent):void {
+            if (!failed) {
+                e.stopImmediatePropagation();
+            }
+        }
+
         private function row(side:String, i:int):Object {
             var clip:DisplayObjectContainer = board.getChildByName(side + i) as DisplayObjectContainer;
-            var o:Object = {side: side, i: i, clip: clip, used: false, place: i, left: true, at: LEFT, y: 0, greys: {}, state: "", who: "",
+            var o:Object = {side: side, i: i, clip: clip, used: false, place: i, lane: 0, left: true, at: LEFT, y: 0, greys: {}, state: "", who: "",
                 url: "", shaper: "", role: "", roleUrl: "", level: 0, back: 0, off: false, me: false, nums: [0, 0, 0, 0], has: [], counts: [0, 0], cds: [0, 0, 0],
                 ends: {}, ult: {left: -3}, streak: 0, dry: 0, known: false, last: null, frames: [], coverKey: "", markKey: "", spans: {}};
+            // ours says who it is: the game's name box would lie over it. First on the button, so the game's doesn't run
+            var face:DisplayObject = clip != null ? clip.getChildByName("mcPlayer") : null;
+            if (face != null) {
+                face.addEventListener(MouseEvent.ROLL_OVER, noNameBox, false, 100);
+            }
             o.under = BoardInk.layer(under);
             o.band = BoardInk.shape(o.under);
             o.over = BoardInk.layer(over);
@@ -422,14 +437,38 @@ package {
             return w != null || o.shaper == "" ? w : server.shapers[o.side + o.shaper]; // a bot's row is named "Vex BOT"
         }
 
+        private static const LANES_FROM:int = 302; // the match server has given every lane it can by then (board.h)
+
+        // Every row's lane by the server. Later in the match somebody without one (away from the game) gets the open place,
+        // so that the others stand beside their lane; the lane's number stays off (the server leaves it out).
+        private function lanes():void {
+            var late:Boolean = clockSeconds() >= LANES_FROM;
+            for (var from:int = 0; from < 10 && from < rows.length; from += 5) {
+                var n:Array = [0, 0, 0, 0], i:int, o:Object;
+                for (i = from; i < from + 5; i++) {
+                    o = rows[i];
+                    var w:Object = o.used ? word(o) : null;
+                    o.lane = w != null ? w.lane : 0;
+                    n[o.lane] += o.used ? 1 : 0;
+                }
+                for (i = from; late && n[1] + n[2] + n[3] > 0 && i < from + 5; i++) {
+                    o = rows[i];
+                    if (o.used && o.lane == 0) {
+                        o.lane = o.role == "Hunter" || (n[1] > 1 && n[2] > 1 && n[3] == 0) ? 3 : n[1] <= n[2] ? 1 : 2;
+                        n[o.lane]++;
+                    }
+                }
+            }
+        }
+
         // Rows in lane order: top, bottom, Hunters. Once per side when the server knows the lanes, never again after the
         // player moved a row.
         private function sortLanes():void {
+            lanes();
             for each (var side:String in SIDES) {
                 var from:int = side == "mcRed" ? 5 : 0, key:String = "", all:Boolean = true, list:Array = [];
                 for (var i:int = 0; i < 5; i++) {
-                    var o:Object = rows[from + i], w:Object = o.used ? word(o) : null;
-                    var lane:int = w != null ? w.lane : 0;
+                    var o:Object = rows[from + i], lane:int = o.used ? o.lane : 0;
                     all = all && (!o.used || lane > 0);
                     key += o.used ? o.who + lane + "," : "";
                     list.push({i: i, k: (o.used ? lane : 9) * 10 + order[side].indexOf(i)});

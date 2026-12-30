@@ -69,6 +69,23 @@ GMS_TEST(Board_LanesVimBounty) {
     CHECK_EQ(b.Facts().seats[3].lane, kLaneBottom);
     CHECK(!b.Facts().lanes[0].known && !b.Facts().lanes[1].known);
   }
+  {  // one player away from the game: only their lane has no number, and not before five minutes
+    BoardBook b;
+    Seen s = FiveOnFive();
+    s[0].top = s[0].bottom = 200.f;
+    Run(b, s, 0, 299);
+    CHECK(!b.Facts().lanes[0].known && !b.Facts().lanes[1].known && !b.Facts().lanes[2].known);
+    Run(b, s, 300, 400);
+    CHECK_EQ(b.Facts().seats[0].lane, kLaneNone);
+    CHECK(!b.Facts().lanes[0].known && Is(b.Facts().lanes[1], 2005, 2015) && Is(b.Facts().lanes[2], 1004, 1009));
+    s[0].bottom = 5.f;  // passing through says nothing
+    Run(b, s, 401, 420);
+    CHECK_EQ(b.Facts().seats[0].lane, kLaneNone);
+    s[0].top = 5.f, s[0].bottom = 200.f;  // back, and in the top lane
+    Run(b, s, 421, 480);
+    CHECK_EQ(b.Facts().seats[0].lane, kLaneTop);
+    CHECK(Is(b.Facts().lanes[0], 2001, 2011));
+  }
   {  // someone who kept changing lanes: the one they stood in most, at five minutes
     BoardBook b;
     Seen s = FiveOnFive();

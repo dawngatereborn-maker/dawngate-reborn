@@ -241,8 +241,7 @@ package {
             var n:Array = [[0, 0, 0, 0], [0, 0, 0, 0]], most:int = 0, o:Object;
             for each (o in b.rows) {
                 if (o.used) {
-                    var w:Object = b.word(o);
-                    n[o.left ? 0 : 1][w != null ? w.lane : 0]++;
+                    n[o.left ? 0 : 1][o.lane]++;
                     most = Math.max(most, o.place + 1);
                 }
             }
