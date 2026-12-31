@@ -914,11 +914,36 @@ func play(o IO, l setup.Layout, park bool, args string, presence func(pid int) f
 	select {
 	case code := <-done:
 		fmt.Fprintf(o.Out, "The game exited (code %d).\n", int32(code))
+		if crashWindow(g.Pid) { // the report goes through this program (front_crash.go), so it stays for it
+			fmt.Fprintln(o.Out, "The game's crash window is open; this window closes with it.")
+			waitCrashWindow(func() bool { return crashWindow(g.Pid) }, interrupt, crashWindowWait)
+		}
 		return 0
 	case <-interrupt:
 		fmt.Fprintln(o.Out, "Closing the game ...")
 		closeGame(g, false)
 		return 0
+	}
+}
+
+// crashWindowWait is how long Start-Client stays for the crash window at most: it keeps its ports meanwhile, so another
+// Start-Client can't start a game.
+const crashWindowWait = 5 * time.Minute
+
+// waitCrashWindow waits until open says no, Ctrl+C or the time is up.
+func waitCrashWindow(open func() bool, interrupt <-chan os.Signal, most time.Duration) {
+	end := time.NewTimer(most)
+	defer end.Stop()
+	tick := time.NewTicker(250 * time.Millisecond)
+	defer tick.Stop()
+	for open() {
+		select {
+		case <-interrupt:
+			return
+		case <-end.C:
+			return
+		case <-tick.C:
+		}
 	}
 }
 

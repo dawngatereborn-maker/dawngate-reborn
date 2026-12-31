@@ -26,12 +26,13 @@ const (
 	Lobby  Event = "lobby"  // the live messages of public custom games (no ping)
 	Result Event = "result" // a finished match's result
 	Server Event = "server" // the server's status: online, going down, back after a crash
+	Crash  Event = "crash"  // a crash report a player sent
 )
 
 // URLs are the configured webhook URLs ("" = none): Default serves the queue and the results unless they have their
-// own; the server's status and the lobbies post only to their own (opt-in).
+// own; the server's status, the lobbies and the crash reports post only to their own (opt-in).
 type URLs struct {
-	Default, Queue, Result, Server, Lobby string
+	Default, Queue, Result, Server, Lobby, Crash string
 }
 
 // For is the URL an event posts to ("" = it doesn't post).
@@ -51,6 +52,8 @@ func (u URLs) For(e Event) string {
 		return strings.TrimSpace(u.Server)
 	case Lobby:
 		return strings.TrimSpace(u.Lobby)
+	case Crash:
+		return strings.TrimSpace(u.Crash)
 	}
 	return ""
 }
@@ -176,7 +179,8 @@ func ParseModes(s string) ([]string, error) {
 func (s Settings) Check() error {
 	for _, u := range []struct{ name, url string }{{"discord-webhook", s.URLs.Default}, {"discord-webhook-queue", s.URLs.Queue},
 		{"discord-webhook-result", s.URLs.Result}, {"discord-webhook-server", s.URLs.Server},
-		{"discord-webhook-lobby", s.URLs.Lobby}} {
+		{"discord-webhook-lobby", s.URLs.Lobby},
+		{"discord-webhook-crash", s.URLs.Crash}} {
 		if strings.TrimSpace(u.url) == "" {
 			continue
 		}
@@ -222,7 +226,7 @@ func Open(s Settings, o Options) (*Hooks, error) {
 	o.AllowLocal = s.AllowLocal
 	hs := &Hooks{Settings: s, byEvent: map[Event]*Hook{}}
 	byURL := map[string]*Hook{}
-	for _, e := range []Event{Queue, Result, Server, Lobby} {
+	for _, e := range []Event{Queue, Result, Server, Lobby, Crash} {
 		u := s.URLs.For(e)
 		if u == "" {
 			continue
@@ -277,14 +281,14 @@ func (hs *Hooks) Describe() string {
 		s = hs.Settings
 	}
 	var parts []string
-	for _, e := range []Event{Queue, Result, Server, Lobby} {
+	for _, e := range []Event{Queue, Result, Server, Lobby, Crash} {
 		h := hs.Hook(e)
 		if h == nil {
 			parts = append(parts, string(e)+" off")
 			continue
 		}
 		note := ""
-		if e == Server || e == Lobby {
+		if e == Server || e == Lobby || e == Crash {
 			note = ", only its own webhook"
 		}
 		parts = append(parts, fmt.Sprintf("%s on (%s%s)", e, h.Label(), note))
