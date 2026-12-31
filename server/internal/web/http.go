@@ -340,7 +340,7 @@ func (h *HTTP) ServeConn(c net.Conn) {
 		h.Log.Log(who, "-> 302 Found, to "+to)
 		return
 	}
-	if d := h.Download; d != nil && urlPath(target) == d.Path {
+	if d := h.Download; d != nil && unquote(urlPath(target)) == d.Path { // the file name has a space: %20 in the request
 		h.serveDownload(c, peer, len(parts) > 0 && parts[0] == "HEAD")
 		return
 	}
