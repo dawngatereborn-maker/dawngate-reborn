@@ -38,7 +38,7 @@ func TestConfigFiles(t *testing.T) {
 		"discord_ping_cooldown": "15m", "discord_ping_min_wait": "30s", "discord_queue_edit": "on", "discord_names": "on",
 		"discord_result_modes": "pvp,custom", "discord_result_style": "text", "online_count": "on", "online_count_every": "30s",
 		"chat_rooms": "General, Looking for group, Matchmaking:queue:open", "match_history_names": "on",
-		"match_record": "off", "rating_leaderboard": "on", "show_rating": "on", "fair_teams": "off", ServeMapsKey: "on", "issues": "off",
+		"match_record": "off", "rating_leaderboard": "on", "show_rating": "on", "fair_teams": "off", "fair_teams_markers": "", "fair_teams_trusted": "", ServeMapsKey: "on", "issues": "off",
 		RegionKey: "", HostMachinesKey: "", RegionNamesKey: "", "rule_presets": "", "default_rules": ""}
 	if !reflect.DeepEqual(c, want) {
 		t.Errorf("defaults %v", c)

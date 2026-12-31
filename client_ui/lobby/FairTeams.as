@@ -3,8 +3,9 @@
 //
 // Fair teams in the custom game lobby. LobbyReady owns it, draws it on its overlay and hands it the server's events
 // (server/internal/blaze/balance.go):
-//     lobby.state {fair, players: [{name, fix?}]}
+//     lobby.state {fair, mark?, players: [{name, fix?}]}
 //         fair: the server makes the fair teams (without it this class does nothing and the game's own button works)
+//         mark: this host may correct players (a list on the server); without it no menu and no arrows
 //         fix: the host's own corrections, in the host's copy only
 //     lobby.balanced {teams: [[name], [name]], fair?, more}            <- the server, to the host
 //     lobby.balance, lobby.correct {name, step}                        -> the server, from the host
@@ -63,6 +64,7 @@ package {
 
         // the server's state
         private var on:Boolean = false;
+        private var mayMark:Boolean = false; // the server lets this host correct players
         private var fixes:Object = {};       // a player's name -> the host's correction
 
         // the lobby as LobbyReady reads it, set at each draw
@@ -92,6 +94,7 @@ package {
 
         public function setState(data:Object):void {
             on = data.fair === true;
+            mayMark = data.mark === true;
             var next:Object = {};
             for each (var p:Object in data.players) {
                 var n:int = int(p.fix);
@@ -344,7 +347,7 @@ package {
         // entries below the two of ours. For anyone but the host, and on a spectator, the game's menu stays.
         public function onRightClick(tile:Object, e:MouseEvent):void {
             try {
-                if (!on || !isAdmin || drafting || view == null || nb == null || !channel.isOpen ||
+                if (!on || !mayMark || !isAdmin || drafting || view == null || nb == null || !channel.isOpen ||
                     tile.playerViewData == null || tile.parentContainer == null) {
                     return;
                 }

@@ -4,8 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"math"
 	"math/rand"
 	"slices"
+	"strings"
 	"time"
 
 	"dawngate/server/internal/rating"
@@ -101,7 +104,7 @@ func (s *Server) balanceLobby(user int64) error {
 	// by id, so the same players are the same lobby whatever order they joined in
 	slices.SortFunc(ps, func(x, y rating.TeamPlayer) int { return int(min(max(x.ID-y.ID, -1), 1)) })
 	ids := make([]int64, len(ps))
-	fixes := s.corrections(user)
+	fixes := s.fairFixes(user)
 	for i := range ps {
 		ids[i] = ps[i].ID
 		var h store.History
@@ -161,9 +164,48 @@ func (s *Server) balanceLobby(user int64) error {
 
 var errFairTeamsOff = errors.New("fair teams are off")
 
-// corrections are host's corrections by player (none when they can't be read).
-func (s *Server) corrections(host int64) map[int64]int {
+// fairTrusted and mayMark say whether id's corrections count in every lobby, and whether they may make any.
+func (s *Server) fairTrusted(id int64) bool { return named(s.FairTrusted, s.PersonaName(id)) }
+
+func (s *Server) mayMark(id int64) bool {
+	return named(s.FairMarkers, s.PersonaName(id)) || s.fairTrusted(id)
+}
+
+func named(names []string, name string) bool {
+	return name != "" && slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, name) })
+}
+
+// fairFixes are the corrections that count in host's lobby: the trusted players' (the average of those who corrected
+// that player), and the host's own on top.
+func (s *Server) fairFixes(host int64) map[int64]int {
+	out := map[int64]int{}
+	if !s.fairTrusted(host) {
+		maps.Copy(out, s.corrections(host))
+	}
 	if s.Store == nil {
+		return out
+	}
+	sum, n := map[int64]int{}, map[int64]int{}
+	for _, name := range s.FairTrusted {
+		id, ok := s.PersonaID(name)
+		if !ok {
+			continue
+		}
+		for p, v := range s.corrections(id) {
+			sum[p] += v
+			n[p]++
+		}
+	}
+	for p, v := range sum {
+		avg := int(math.Round(float64(v) / float64(n[p])))
+		out[p] = max(-rating.MaxCorrection, min(out[p]+avg, rating.MaxCorrection))
+	}
+	return out
+}
+
+// corrections are host's own corrections by player (none when they may not make any or they can't be read).
+func (s *Server) corrections(host int64) map[int64]int {
+	if s.Store == nil || !s.mayMark(host) {
 		return nil
 	}
 	m, err := s.Store.Corrections(host)
@@ -247,6 +289,9 @@ func (s *Server) correctPlayer(user int64, args json.RawMessage) error {
 	}
 	if err := json.Unmarshal(args, &a); err != nil || a.Step != 1 && a.Step != -1 {
 		return errors.New("bad arguments")
+	}
+	if !s.mayMark(user) {
+		return errors.New("not one of the players who may correct others")
 	}
 	hg := s.lobbyOf(user)
 	if hg == nil {

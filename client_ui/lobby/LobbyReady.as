@@ -12,7 +12,7 @@
 //     lobby.enter, lobby.setReady {ready}                  -> the server
 //     lobby.state {players: [{name, ready?, rating?}], rules?,
 //                  region: {id, name, want?, wantName?, got?, why?}},
-//                  fair?},
+//                  fair?, mark?},
 //     lobby.startRefused {findings?}, lobby.rulesCatalog, lobby.balanced   <- the server
 // The match rules (the state's rules, the catalog, the admin's lobby.setRules) are RulesPanel's, which this class draws
 // on its overlay and whose findings hold START as an unready player does. A draft (the rules' pick "draft": the

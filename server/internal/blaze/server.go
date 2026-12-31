@@ -135,6 +135,10 @@ type Server struct {
 	// --fair-teams), with a question to players the matches don't know and the host's corrections. Off (the default):
 	// the client's own BALANCE by average rating.
 	FairTeams bool
+	// FairMarkers are the names of the players who may correct others ("Plays stronger", "Plays weaker") in the lobbies
+	// they host, FairTrusted those whose corrections count in every lobby, whoever hosts it (dgserver
+	// --fair-teams-markers, --fair-teams-trusted). Case is ignored. No other host has corrections.
+	FairMarkers, FairTrusted []string
 	// FairWordFrom is the fewest players on each side for the word on how even the teams are (dgserver --fair-word-from,
 	// a test aid); 0 = fairMinSide.
 	FairWordFrom int

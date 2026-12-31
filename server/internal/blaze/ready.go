@@ -107,6 +107,8 @@ type LobbyState struct {
 
 	// BALANCE2 (balance.go): the server makes the fair teams
 	Fair bool `json:"fair,omitempty"`
+	// Mark: the receiver is the host and may correct players (Server.FairMarkers)
+	Mark bool `json:"mark,omitempty"`
 }
 
 // AttachUI serves the lobby's calls on ui and identifies its users by their Blaze logins.
@@ -436,7 +438,8 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	for _, id := range to {
 		st := state
 		st.Rules = own[id]
-		if s.FairTeams && id == admin {
+		if s.FairTeams && id == admin && s.mayMark(id) {
+			st.Mark = true
 			if fixes := s.corrections(id); len(fixes) > 0 {
 				st.Players = slices.Clone(state.Players)
 				for i := range st.Players {

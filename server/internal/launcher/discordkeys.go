@@ -49,9 +49,11 @@ func MatchRecordFlags(cfg Config) []string { return keyFlags(cfg, []string{"matc
 // from an earlier release, keeps dgserver's default: off). It comes before server_flags; dgserver checks it.
 func HalloweenFlags(cfg Config) []string { return keyFlags(cfg, []string{"halloween"}) }
 
-// FairTeamsFlags is dgserver's --fair-teams for the fair_teams key when it is set (an empty or missing key, as in a file
+// FairTeamsFlags is dgserver's --fair-teams, --fair-teams-markers and --fair-teams-trusted for those keys when they are set (an empty or missing key, as in a file
 // from an earlier release, keeps dgserver's default: off). It comes before server_flags; dgserver checks it.
-func FairTeamsFlags(cfg Config) []string { return keyFlags(cfg, []string{"fair_teams"}) }
+func FairTeamsFlags(cfg Config) []string {
+	return keyFlags(cfg, []string{"fair_teams", "fair_teams_markers", "fair_teams_trusted"})
+}
 
 // IssuesFlags is dgserver's --issues for the issues key when it is set (an empty or missing key, as in a file from an
 // earlier release, keeps dgserver's default: off). It comes before server_flags; dgserver checks it.

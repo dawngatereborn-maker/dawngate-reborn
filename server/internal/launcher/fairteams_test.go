@@ -22,6 +22,13 @@ func TestFairTeamsKey(t *testing.T) {
 	if got := strings.Join(FairTeamsFlags(cfg), " "); got != "--fair-teams=off" {
 		t.Errorf("the template's flag: %s", got)
 	}
+	lists := FairTeamsFlags(Config{"fair_teams": "on", "fair_teams_markers": "Ann, Bo", "fair_teams_trusted": "Cy"})
+	if got := strings.Join(lists, " "); got != "--fair-teams=on --fair-teams-markers=Ann, Bo --fair-teams-trusted=Cy" {
+		t.Errorf("the lists: %s", got)
+	}
+	if code := dgserver.Run(append(lists, "--print-ports"), dgserver.Hooks{}); code != 0 {
+		t.Errorf("the lists: exit %d", code)
+	}
 	for v, want := range map[string]int{"off": 0, "on": 0, "maybe": 2} {
 		if code := dgserver.Run(append(FairTeamsFlags(Config{"fair_teams": v}), "--print-ports"), dgserver.Hooks{}); code != want {
 			t.Errorf("fair_teams = %s: exit %d", v, code)

@@ -3,6 +3,7 @@ package blaze
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -253,6 +254,9 @@ func TestLobbyExperience(t *testing.T) {
 	}
 
 	// the host's corrections: in the host's copy only, at most three steps, for no one but the host to make
+	host.call(CallLobbyCorrect, fmt.Sprintf(`{"name":%q,"step":1}`, cs[3].name)) // not on the list
+	host.quiet()
+	ts.s.FairMarkers = []string{strings.ToUpper(cs[0].name), cs[1].name}
 	fix := func(name string, step int) {
 		host.call(CallLobbyCorrect, fmt.Sprintf(`{"name":%q,"step":%d}`, name, step))
 	}
@@ -293,12 +297,48 @@ func TestLobbyExperience(t *testing.T) {
 		t.Errorf("bravo and delta together: %v", b.Data.Teams)
 	}
 
+	// whose corrections count: the host's own here, a trusted player's in every lobby, nobody's who is on no list
+	set := func(who, player int64, n int) {
+		t.Helper()
+		if err := ts.s.Store.SetCorrection(who, player, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h, b2, c2, d2 := cs[0].id, cs[1].id, cs[2].id, cs[3].id
+	set(b2, c2, 2)
+	set(b2, d2, -1)
+	set(c2, d2, -3)
+	check := func(what string, host int64, want map[int64]int) {
+		t.Helper()
+		if got := ts.s.fairFixes(host); !maps.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", what, got, want)
+		}
+	}
+	check("own only", h, map[int64]int{d2: 3})
+	check("a host on no list", c2, map[int64]int{})
+	ts.s.FairTrusted = []string{cs[1].name, "nobody by that name"}
+	check("with a trusted player's", h, map[int64]int{c2: 2, d2: 2})
+	check("a trusted player's in anyone's lobby", c2, map[int64]int{c2: 2, d2: -1})
+	check("the trusted player hosts", b2, map[int64]int{c2: 2, d2: -1})
+	ts.s.FairTrusted = []string{cs[1].name, cs[2].name}
+	check("two trusted: their average", h, map[int64]int{c2: 2, d2: 1})
+	host.drain()
+	bravo.call(CallLobbySetReady, `{"ready":false}`)
+	if st := host.fairState(); !st.Mark || fixOf(st, cs[2].name) != 0 {
+		t.Errorf("the host's copy: mark %v, another's correction shown: %d", st.Mark, fixOf(st, cs[2].name))
+	}
+	ts.s.FairMarkers = nil
+	bravo.call(CallLobbySetReady, `{"ready":true}`)
+	if st := host.fairState(); st.Mark || fixOf(st, cs[3].name) != 0 {
+		t.Error("taken off the list, but still marking")
+	}
+
 	ts.s.FairTeams = false // the switch: the client keeps its own button and nobody is asked
 	host.drain()
 	host.call(CallLobbyBalance, "")
 	host.quiet()
 	bravo.call(CallLobbySetReady, `{"ready":false}`)
-	if st := host.fairState(); st.Fair || fixOf(st, cs[3].name) != 0 {
+	if st := host.fairState(); st.Fair || st.Mark || fixOf(st, cs[3].name) != 0 {
 		t.Errorf("off, but %+v", st)
 	}
 }
