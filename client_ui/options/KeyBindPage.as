@@ -197,13 +197,20 @@ package {
                 "Player Names", "Healthbars: Toggle Player Names");
         }
 
+        // a code from the lists above; the client's own uint() spoils numbers from 0x80000000 on
+        private static function whole(n:Number):uint {
+            var high:int = int(Math.floor(n / 65536)), low:int = int(n - high * 65536);
+            return uint(high << 16 | low);
+        }
+
         private function plan():void {
             var i:int, set:int;
             for (set = 0; set < 2; set++) {
                 var src:Array = set == 0 ? PLAY : SPEC;
                 for (i = 0; i < src.length; i += 2) {
-                    codes[set][src[i]] = uint(src[i + 1]);
-                    names[set][String(uint(src[i + 1]))] = src[i];
+                    var code:uint = whole(src[i + 1]);
+                    codes[set][src[i]] = code;
+                    names[set][String(code)] = src[i];
                 }
             }
             var abil:Array = [], spell:Array = [], ally:Array = [], mortal:Array = [], spirit:Array = [];
@@ -366,12 +373,14 @@ package {
                 }
                 for each (var r:Object in rows) {
                     n = names[set][String(uint(r.code))];
-                    if (n == null) { // a command this page doesn't know: it goes to the end of All Keys
+                    if (n == null) {
                         n = String(r.command);
-                        codes[set][n] = uint(r.code);
+                        if (codes[set][n] === undefined) { // a command this page doesn't know: only All Keys shows it
+                            lost(set, n);
+                        }
                         names[set][String(uint(r.code))] = n;
-                        lost(set, n);
                     }
+                    codes[set][n] = uint(r.code);
                     k[n] = [parse(r.key0), parse(r.key1)];
                 }
                 keys[set] = k;
@@ -380,11 +389,16 @@ package {
 
         private function lost(set:int, n:String):void {
             var f:Array = folds[folds.length - 1];
-            if (f[0] != "Other" || f[1] != set) {
-                f = ["Other", set, ["", []]];
-                folds.push(f);
+            if (n.substr(0, 13) == "Select Spell:") { // one for each spell of the game, beside Select Spell 1 to 3
+                f = folds[0];
+                f[f.length - 1][1].push(n);
+            } else {
+                if (f[0] != "Other" || f[1] != set) {
+                    f = ["Other", set, ["", []]];
+                    folds.push(f);
+                }
+                f[2][1].push(n);
             }
-            f[2][1].push(n);
             var a:Object = act(n, n);
             a.set = set;
             a.page = "All Keys";
