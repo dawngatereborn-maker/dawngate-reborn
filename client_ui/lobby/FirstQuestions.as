@@ -14,8 +14,9 @@
 // free, and it goes with Home. One click answers a question; the second answer is sent. The connection is up only while
 // Home shows and the server hasn't said no: a player who has answered costs one short connection per start.
 //
-// The look is the Shaper select pop-ups' (panel, PLAY's own flame and the dark button at their own size), whose pictures
-// are UI/Scaleform/Battlegrounds/dg/dark.dds and play.dds in our archive. Without them the buttons are plain.
+// The answers are cards with Shapers of the 2014 press kit before the login screen's landscape (art/fq_*.dds, 276 x 440,
+// DXT5), their names on the front end's own buttons (PLAY's flame and the dark one, art/play.dds and dark.dds).
+// All of it is in our archive under UI/Scaleform/Battlegrounds/dg/. Without the pictures the cards are plain.
 //
 // LobbyReady makes the one instance: it is the class of ours that lives in the front end from the start.
 package {
@@ -42,20 +43,30 @@ package {
         private static const ART:String = "img://UI/Scaleform/Battlegrounds/dg/";
 
         // the server knows the answers by their place, from 1 on (rating.Experience)
-        private static const TITLE:String = "How much have you played?";
         private static const NOTE:String = "This helps us make fair teams. Other players never see your answers.";
         private static const PAGES:Array = [
-            {key: "moba", ask: "Have you played other MOBAs?", say: ["New to me", "For fun", "Ranked", "High rank"]},
-            {key: "dawngate", ask: "Have you played Dawngate before?", say: ["New to me", "Played before", "Know it well"]}
+            {key: "moba", ask: "Have you played other MOBAs?", say: ["New to me", "For fun", "Ranked", "High rank"],
+                art: ["fq_m1.dds", "fq_m2.dds", "fq_m3.dds", "fq_m4.dds"]},
+            {key: "dawngate", ask: "Have you played Dawngate before?", say: ["New to me", "Played before", "Know it well"],
+                art: ["fq_d1.dds", "fq_d2.dds", "fq_d3.dds"]}
         ];
         private static const LATER:String = "Ask me later";
         private static const BACK:String = "Back";
 
-        private static const W:int = 720;
-        private static const H:int = 446;
-        private static const PAD:int = 50;
-        private static const BTN_W:int = 298;    // the pictures' own size
-        private static const BTN_H:int = 64;
+        private static const W:int = 1176;
+        private static const H:int = 672;
+        private static const CARD_W:int = 276;   // the cards' own size, the Shaper's head above the frame included
+        private static const CARD_H:int = 440;
+        private static const CARD_Y:int = 116;
+        private static const GAP:int = 24;
+        private static const BTN_W:int = 242;    // the name below, on the front end's buttons (298 x 64)
+        private static const BTN_H:int = 52;
+        private static const BTN_Y:int = 398;    // from the card's top: half on its lower edge
+        private static const RED:uint = 0xD8402A;
+        private static const GREY:uint = 0x5A524C;
+        private static const COME_MS:int = 260;  // a card comes in
+        private static const STEP_MS:int = 70;   // the next one so much later
+        private static const GO_MS:int = 200;    // the answer shows before the next page
         private static const WHITE:uint = 0xFFFFFF;
         private static const CREAM:uint = 0xF3EADC;
         private static const DIM:uint = 0xB5ADA2;
@@ -79,6 +90,11 @@ package {
         private var sheet:Sprite = null;    // the current page's part of the panel
         private var page:int = 0;
         private var picks:Object = {};
+        private var cards:Array = [];       // {s, on, off, name, label, n, x, k (hover 0..1), a (alpha)}
+        private var over:Object = null;     // the card under the pointer
+        private var pageAt:int = 0;         // when the page came
+        private var goAt:int = 0;           // an answer was clicked: when; 0: none
+        private var gone:Object = null;     // its card
         private var pics:Array = [];
         private var sizeW:Number = 0;
         private var sizeH:Number = 0;
@@ -92,11 +108,17 @@ package {
         }
 
         private function onFrame(e:Event):void {
-            if (++tick % LOOK_EVERY != 0) {
+            var due:Boolean = ++tick % LOOK_EVERY == 0;
+            if (!due && win == null) {
                 return;
             }
             try {
-                look();
+                if (due) {
+                    look();
+                }
+                if (win != null) {
+                    move();
+                }
             } catch (err:Error) {
                 known = true; // once is enough: Home itself must not suffer
                 away();
@@ -207,12 +229,14 @@ package {
         }
 
         // the window stays while the channel is down: the answer would be lost
-        private function send(args:Object):void {
+        private function send(args:Object):Boolean {
             if (channel.call("welcome.answer", args)) {
                 known = true; // the server's welcome.state follows and ends the connection
                 ask = false;
                 removeWindow();
+                return true;
             }
+            return false;
         }
 
         // ---- the window ----
@@ -226,12 +250,6 @@ package {
             }
             panel = new Sprite();
             win.addChild(panel);
-            var g:Graphics = panel.graphics;
-            rect(g, 0x332D2C, 0, 0, W, H);
-            rect(g, 0x141113, 1, 1, W - 2, H - 2);
-            rect(g, 0x332D2C, PAD, 132, W - 2 * PAD, 1);
-            put(panel, "$Header", 32, WHITE, TITLE, PAD, 40);
-            put(panel, "$Body", 20, DIM, NOTE, PAD, 90);
             drawPage();
             sizeW = sizeH = 0;
             box.addChild(win);
@@ -245,55 +263,121 @@ package {
             }
             sheet = new Sprite();
             panel.addChild(sheet);
+            cards = [];
+            over = gone = null;
+            goAt = 0;
+            pageAt = getTimer();
             var p:Object = PAGES[page];
-            put(sheet, "$Body", 26, CREAM, p.ask, PAD, 158);
-            for (var i:int = 0; i < p.say.length; i++) {
-                answer(p.say[i], i + 1, picks[p.key] == i + 1, PAD + (i % 2) * (W - 2 * PAD - BTN_W), 210 + int(i / 2) * 78);
+            middle(put(sheet, "$Header", 40, WHITE, p.ask, 0, 0));
+            middle(put(sheet, "$Body", 22, DIM, NOTE, 0, 60));
+            var n:int = p.say.length;
+            for (var i:int = 0; i < n; i++) {
+                answer(p.say[i], p.art[i], i + 1, (W - n * CARD_W - (n - 1) * GAP) / 2 + i * (CARD_W + GAP));
             }
-            link(page == 0 ? LATER : BACK, PAD, 382, page == 0 ? onLater : onBack);
-            var n:TextField = put(sheet, "$Body", 20, DIM, (page + 1) + " / " + PAGES.length, 0, 392);
-            n.x = Math.round(W - PAD - n.textWidth - 2);
+            for (i = 0; i < PAGES.length; i++) { // which question this is
+                rect(sheet.graphics, i == page ? RED : GREY, W / 2 - PAGES.length * 28 + i * 56 + 4, 598, 48, 4);
+            }
+            link(page == 0 ? LATER : BACK, 618, page == 0 ? onLater : onBack);
+            move();
         }
 
-        private function answer(label:String, n:int, picked:Boolean, x:int, y:int):void {
+        private static function middle(t:TextField):void {
+            t.x = Math.round((W - t.textWidth) / 2 - 2);
+        }
+
+        private function answer(label:String, art:String, n:int, x:int):void {
             var b:Sprite = new Sprite();
-            b.x = x;
-            b.y = y;
             b.buttonMode = true;
             b.mouseChildren = false;
-            rect(b.graphics, 0x141113, 0, 0, BTN_W, BTN_H); // also what takes the click
-            var off:Loader = pic(b, "dark.dds", 0x4A463E, 0x171516);
-            var on:Loader = pic(b, "play.dds", 0xA92F1F, 0xA92F1F);
-            off.visible = !picked;
-            on.visible = picked;
-            var t:TextField = put(b, "$Body", 24, picked ? WHITE : CREAM, label, 0, 0);
-            t.x = Math.round((BTN_W - t.textWidth) / 2 - 2);
-            t.y = Math.round((BTN_H - t.textHeight) / 2 - 3);
+            b.graphics.beginFill(0x141113); // what takes the click; also the card while its picture is missing
+            b.graphics.drawRect(0, 60, CARD_W, CARD_H - 60);
+            b.graphics.endFill();
+            pic(b, art, 0, 0, CARD_W, CARD_H);
+            var c:Object = {s: b, label: label, n: n, x: x, k: 0, a: 0};
+            c.off = plate(b, "dark.dds", 0x4A463E, 0x171516);
+            c.on = plate(b, "play.dds", 0xA92F1F, 0xA92F1F);
+            c.name = put(b, "$Header", 22, CREAM, label, 0, 0);
+            c.name.x = Math.round((CARD_W - c.name.textWidth) / 2 - 2);
+            c.name.y = Math.round(BTN_Y + (BTN_H - c.name.textHeight) / 2 - 2);
+            light(c, picks[PAGES[page].key] == n);
             b.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void {
-                on.visible = true;
-                off.visible = false;
-                write(t, "$Body", 24, WHITE, label);
-                sound(5);
+                if (goAt == 0) {
+                    over = c;
+                    b.parent.setChildIndex(b, b.parent.numChildren - 1);
+                    light(c, true);
+                    sound(5);
+                }
             }, false, 0, false);
             b.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void {
-                on.visible = picked;
-                off.visible = !picked;
-                write(t, "$Body", 24, picked ? WHITE : CREAM, label);
+                if (over == c) {
+                    over = null;
+                }
+                if (goAt == 0) {
+                    light(c, picks[PAGES[page].key] == n);
+                }
             }, false, 0, false);
             b.addEventListener(MouseEvent.CLICK, function (e:MouseEvent):void {
-                sound(2);
-                pick(n);
+                if (goAt == 0) { // a double click doesn't answer the next question too
+                    sound(2);
+                    gone = c;
+                    goAt = getTimer();
+                    light(c, true);
+                }
             }, false, 0, false);
+            cards.push(c);
             sheet.addChild(b);
         }
 
+        private function plate(to:Sprite, file:String, rim:uint, fill:uint):Sprite {
+            var s:Sprite = new Sprite();
+            s.y = BTN_Y;
+            s.x = (CARD_W - BTN_W) / 2;
+            rect(s.graphics, rim, 4, 4, BTN_W - 8, BTN_H - 8); // seen only while the picture is missing
+            rect(s.graphics, fill, 5, 5, BTN_W - 10, BTN_H - 10);
+            pic(s, file, 0, 0, BTN_W, BTN_H, s.graphics);
+            to.addChild(s);
+            return s;
+        }
+
+        private static function light(c:Object, on:Boolean):void {
+            c.on.visible = on;
+            c.off.visible = !on;
+        }
+
+        // every frame while the window is up: the cards come in one after the other, the one under the pointer rises and
+        // the others step back
+        private function move():void {
+            var now:int = getTimer();
+            if (goAt != 0 && now - goAt >= GO_MS) {
+                pick(gone.n);
+                return;
+            }
+            for (var i:int = 0; i < cards.length; i++) {
+                var c:Object = cards[i];
+                var t:Number = Math.max(0, Math.min(1, (now - pageAt - i * STEP_MS) / COME_MS));
+                t = 1 - (1 - t) * (1 - t) * (1 - t);
+                var front:Object = gone != null ? gone : over;
+                c.k += ((front == c ? 1 : 0) - c.k) * 0.3;
+                c.a += ((front == null || front == c ? 1 : gone != null ? 0.25 : 0.6) - c.a) * 0.3;
+                if (t < 1) {
+                    c.a = 1;
+                }
+                var z:Number = 1 + 0.04 * c.k;
+                c.s.scaleX = c.s.scaleY = z;
+                c.s.x = c.x - CARD_W * (z - 1) / 2;
+                c.s.y = CARD_Y + 40 * (1 - t) - 8 * c.k - CARD_H * (z - 1) / 2;
+                c.s.alpha = t * c.a;
+            }
+        }
+
         private function pick(n:int):void {
+            goAt = 0;
             picks[PAGES[page].key] = n;
             if (page < PAGES.length - 1) {
                 page++;
                 drawPage();
-            } else {
-                send({moba: picks.moba, dawngate: picks.dawngate});
+            } else if (!send({moba: picks.moba, dawngate: picks.dawngate})) {
+                gone = null; // no connection right now: the cards come back for another click
             }
         }
 
@@ -308,13 +392,13 @@ package {
             drawPage();
         }
 
-        private function link(label:String, x:int, y:int, click:Function):void {
+        private function link(label:String, y:int, click:Function):void {
             var b:Sprite = new Sprite();
-            b.x = x;
             b.y = y;
             b.buttonMode = true;
             b.mouseChildren = false;
             var t:TextField = put(b, "$Body", 20, DIM, label, 0, 10);
+            b.x = Math.round((W - t.textWidth) / 2 - 2);
             b.graphics.beginFill(0, 0.01); // the client passes no click to a fill it can't see
             b.graphics.drawRect(-10, 0, t.textWidth + 24, 40);
             b.graphics.endFill();
@@ -342,7 +426,7 @@ package {
             sizeW = w;
             sizeH = h;
             win.graphics.clear();
-            win.graphics.beginFill(0x0E0C0D, 0.75);
+            win.graphics.beginFill(0x0E0C0D, 0.95);
             win.graphics.drawRect(0, 0, w, h);
             win.graphics.endFill();
             var s:Number = Math.min(1, (w - 40) / W, (h - 40) / H);
@@ -362,6 +446,9 @@ package {
             win = null;
             panel = null;
             sheet = null;
+            cards = [];
+            over = gone = null;
+            goAt = 0;
         }
 
         private function eat(e:MouseEvent):void {
@@ -370,25 +457,30 @@ package {
 
         // ---- helpers ----
 
-        // a picture at the button's size; two plain boxes when it is missing
-        private function pic(to:Sprite, file:String, rim:uint, fill:uint):Loader {
+        // a picture at the given size, whatever size it reports; under: a stand-in that goes once it is there
+        private function pic(to:Sprite, file:String, x:int, y:int, w:int, h:int, under:Graphics = null):void {
             var ld:Loader = new Loader();
             ld.mouseEnabled = false;
             ld.mouseChildren = false;
+            ld.x = x;
+            ld.y = y;
+            if (under != null) { // a button's picture is 298 x 64; a card's is drawn at its own size
+                ld.scaleX = w / 298;
+                ld.scaleY = h / 64;
+            }
             var holder:Loader = ld;
             ld.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, function (e:Event):void {
-                if (file == "dark.dds") {
-                    rect(to.graphics, rim, 3, 3, BTN_W - 6, BTN_H - 6);
-                    rect(to.graphics, fill, 4, 4, BTN_W - 8, BTN_H - 8);
-                }
             }, false, 0, false);
             ld.contentLoaderInfo.addEventListener(Event.COMPLETE, function (e:Event):void {
                 try {
-                    var w:Number = holder.contentLoaderInfo.width; // 0 for a texture whose size isn't known yet
-                    var h:Number = holder.contentLoaderInfo.height;
-                    if (w > 1 && h > 1) {
-                        holder.scaleX = BTN_W / w;
-                        holder.scaleY = BTN_H / h;
+                    var pw:Number = holder.contentLoaderInfo.width; // 0 for a texture whose size isn't known yet
+                    var ph:Number = holder.contentLoaderInfo.height;
+                    if (pw > 1 && ph > 1) {
+                        holder.scaleX = w / pw;
+                        holder.scaleY = h / ph;
+                    }
+                    if (under != null) {
+                        under.clear();
                     }
                 } catch (err:Error) {
                 }
@@ -399,7 +491,6 @@ package {
                 ld.load(new URLRequest(ART + file), new LoaderContext());
             } catch (err:Error) {
             }
-            return ld;
         }
 
         private function dropPics():void {

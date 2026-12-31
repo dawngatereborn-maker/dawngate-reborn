@@ -73,7 +73,7 @@ PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
 # the same for the custom lobby's class (the lobby's ready check, the draft, fair teams), whose compiled form is hex
 LOBBY_TAG = b"lobbyready"
 LOBBY_ABC = os.path.join(plm.REPO, "client_ui", "lobby", "LobbyReady.abc.hex")
-# the buttons of its questions on Home (FirstQuestions.as): PLAY's flame and the dark button, cut from the game's own art
+# the pictures of its questions on Home (FirstQuestions.as): the Shaper cards, PLAY's flame and the dark button
 LOBBY_ART = os.path.join(plm.REPO, "client_ui", "lobby", "art")
 LOBBY_ART_PATH = "UI/Scaleform/Battlegrounds/dg/"
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
