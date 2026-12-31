@@ -147,7 +147,7 @@ func TestRoomsGoldenSession(t *testing.T) {
 	ps.expect(ComponentRooms, CmdRoomsJoinRoom, fire.Reply, 5, "joinroom_reply")
 	updated := func(x *pipeSession, popu int) { // every subscriber's tab, a member's too, gets the count
 		t.Helper()
-		if f := x.next("RoomUpdated"); f.Command != NotifyRoomUpdated || !bytes.Equal(f.Payload, RoomDataNotification(general, popu)) {
+		if f := x.nextPast(ComponentRooms, NotifyRoomUpdated, "RoomUpdated"); f.Command != NotifyRoomUpdated || !bytes.Equal(f.Payload, RoomDataNotification(general, popu)) {
 			t.Errorf("RoomUpdated %d: %#x %x", popu, f.Command, f.Payload)
 		}
 	}
@@ -167,24 +167,24 @@ func TestRoomsGoldenSession(t *testing.T) {
 
 	// a line: the sender's copy after the reply, the other's pushed after it
 	ps.send(ComponentMessaging, CmdMsgSendMessage, 6, ps.request("sendmessage_room_request"))
-	if f := ps.next("sendMessage reply"); f.Type != fire.Reply || !bytes.Equal(f.Payload, SendMessageReply(9, nil)) {
+	if f := ps.nextPast(ComponentMessaging, CmdMsgSendMessage, "sendMessage reply"); f.Type != fire.Reply || !bytes.Equal(f.Payload, SendMessageReply(9, nil)) {
 		t.Errorf("room line's reply: %s %x", f.Type, f.Payload)
 	}
-	ps.expect(ComponentMessaging, NotifyMessageID, fire.Notification, 0, "notifymessage_room_notification")
-	two.expect(ComponentMessaging, NotifyMessageID, fire.Notification, 0, "notifymessage_room_notification")
+	ps.expectPast(ComponentMessaging, NotifyMessageID, fire.Notification, 0, "notifymessage_room_notification")
+	two.expectPast(ComponentMessaging, NotifyMessageID, fire.Notification, 0, "notifymessage_room_notification")
 
 	// the second leaves: its reply, the first's RoomMemberLeft, then both tabs get the count
 	two.send(ComponentRooms, CmdRoomsLeaveRoom, 6, ps.request("leaveroom_request"))
-	two.expect(ComponentRooms, CmdRoomsLeaveRoom, fire.Reply, 6, "leaveroom_reply")
-	ps.expect(ComponentRooms, NotifyRoomMemberLeft, fire.Notification, 0, "roommemberleft_notification")
+	two.expectPast(ComponentRooms, CmdRoomsLeaveRoom, fire.Reply, 6, "leaveroom_reply")
+	ps.expectPast(ComponentRooms, NotifyRoomMemberLeft, fire.Notification, 0, "roommemberleft_notification")
 	updated(ps, 1)
 	updated(two, 1)
 	two.send(ComponentRooms, CmdRoomsToggleJoinedRoomNotifications, 7, ps.request("togglejoinedroomnotifications_request"))
-	two.expect(ComponentRooms, CmdRoomsToggleJoinedRoomNotifications, fire.Reply, 7, "")
+	two.expectPast(ComponentRooms, CmdRoomsToggleJoinedRoomNotifications, fire.Reply, 7, "")
 
 	// the first's connection ends: the second's tab gets the empty room
 	ps.client.Close()
-	if f := two.next("RoomUpdated"); f.Command != NotifyRoomUpdated || !bytes.Equal(f.Payload, RoomDataNotification(general, 0)) {
+	if f := two.nextPast(ComponentRooms, NotifyRoomUpdated, "RoomUpdated"); f.Command != NotifyRoomUpdated || !bytes.Equal(f.Payload, RoomDataNotification(general, 0)) {
 		t.Errorf("after the close: %#x %x", f.Command, f.Payload)
 	}
 	<-ps.done

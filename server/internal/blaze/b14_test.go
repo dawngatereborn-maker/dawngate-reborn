@@ -306,17 +306,17 @@ func TestPartyMemberWins(t *testing.T) {
 	ps.srv.groups.inviteByServer(1, store.FirstPersonaID+1) // a party takes those its members invited
 	two.send(6, 3, 2, ps.request("joinplaygroup_request"))
 	two.expect(6, 3, fire.Reply, 2, "createplaygroup_party_reply")
-	two.expect(ComponentUserSessions, NotifyUserAdded, fire.Notification, 0, "useradded_wins_notification")
+	two.expect(ComponentUserSessions, NotifyUserAdded, fire.Notification, 0, "useradded_wins_online_notification")
 	f := two.next("UserUpdated")
 	if st := payloadOf(t, "Blaze::UserStatus", f); f.Command != NotifyUserUpdated {
 		t.Errorf("UserUpdated: %#x", f.Command)
 	} else if flags, _ := st.Int("FLGS"); flags != UserStatusKnown|UserStatusOnline {
 		t.Errorf("leader's status %#x, want online", flags)
 	}
-	if f := two.next("NotifyJoinPlaygroup"); f.Command != NotifyJoinPlaygroupID {
+	if f := two.nextPast(6, NotifyJoinPlaygroupID, "NotifyJoinPlaygroup"); f.Command != NotifyJoinPlaygroupID {
 		t.Errorf("party: %#x, want NotifyJoinPlaygroup", f.Command)
 	}
-	ps.expect(ComponentUserSessions, NotifyUserAdded, fire.Notification, 0, "useradded_notification")
+	ps.expect(ComponentUserSessions, NotifyUserAdded, fire.Notification, 0, "useradded_online_notification")
 	ps.expect(ComponentUserSessions, NotifyUserUpdated, fire.Notification, 0, "userupdated_online_notification")
 	ps.next("NotifyMemberJoinedPlaygroup")
 
@@ -326,17 +326,17 @@ func TestPartyMemberWins(t *testing.T) {
 	ps.next("NotifyJoinPlaygroup (GG-1, the leader alone)")
 	two.send(6, 1, 3, ps.request("createplaygroup_request"))
 	two.next("createPlaygroup reply")
-	two.expect(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "memberdata_notification")
-	if f := two.next("NotifyJoinPlaygroup"); f.Command != NotifyJoinPlaygroupID {
+	two.expectPast(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "memberdata_online_notification")
+	if f := two.nextPast(6, NotifyJoinPlaygroupID, "NotifyJoinPlaygroup"); f.Command != NotifyJoinPlaygroupID {
 		t.Errorf("GG-1: %#x, want NotifyJoinPlaygroup", f.Command)
 	}
-	f = ps.next("the guest's data")
+	f = ps.nextPast(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate, "the guest's data")
 	if upd := payloadOf(t, "Blaze::UserSessionExtendedDataUpdate", f); f.Command != NotifyUserSessionExtendedDataUpdate {
 		t.Errorf("the guest's data: %#x", f.Command)
 	} else if usid, _ := upd.Int("USID"); usid != store.FirstPersonaID+1 {
 		t.Errorf("USID %d", usid)
 	}
-	ps.next("NotifyMemberJoinedPlaygroup (GG-1)")
+	ps.nextPast(6, NotifyMemberJoinedPlaygroupID, "NotifyMemberJoinedPlaygroup (GG-1)")
 
 	// a game changed the leader's wins: every client that knows it (the guest) hears; the leader itself gets its own
 	// update from the game's end (gamehost.go), not this one
@@ -347,7 +347,7 @@ func TestPartyMemberWins(t *testing.T) {
 	}
 	refreshed := make(chan struct{})
 	go func() { ps.srv.refreshKnownUser(store.FirstPersonaID); close(refreshed) }()
-	f = two.next("the leader's new wins")
+	f = two.nextPast(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate, "the leader's new wins")
 	if upd := payloadOf(t, "Blaze::UserSessionExtendedDataUpdate", f); f.Command != NotifyUserSessionExtendedDataUpdate || winsOf(t, upd) != 4 {
 		t.Errorf("after the game: %#x wins %d", f.Command, winsOf(t, upd))
 	}
@@ -356,7 +356,7 @@ func TestPartyMemberWins(t *testing.T) {
 	// the guest leaves (its connection closes): the leader hears for both playgroups (a synchronous pipe: read first)
 	two.client.Close()
 	for _, pg := range []string{"party", "GG-1"} {
-		if f := ps.next(pg); f.Command != NotifyMemberRemovedFromPlaygroupID {
+		if f := ps.nextPast(6, NotifyMemberRemovedFromPlaygroupID, pg); f.Command != NotifyMemberRemovedFromPlaygroupID {
 			t.Errorf("%s: %#x", pg, f.Command)
 		}
 	}

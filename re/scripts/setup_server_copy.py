@@ -145,6 +145,9 @@ laa_reserve=0
 ; NULL, as on a machine without Direct3D 9.
 d3d9=0
 test_no_d3d9=0
+; Bot AI: classic brain with Lua base-siege and movement fixes; bot minimap pings disabled (human pings still followed).
+bot_ai=classic
+bot_team_pings=0
 ; Every [host] key can be overridden for one run with DGGMS_OPTIONS="key=value;key=value" (run_session.ps1 -HostOptions).
 """
 

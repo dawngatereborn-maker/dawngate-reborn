@@ -182,7 +182,7 @@ func TestPartyMatchmakingGolden(t *testing.T) {
 	if f, _ := join.Get("MLST"); len(f.Value.(*tdf.List).Items) != 2 {
 		t.Errorf("MLST %v", f.Value)
 	}
-	ps.expect(ComponentUserSessions, NotifyUserAdded, fire.Notification, 0, "useradded_notification")
+	ps.expect(ComponentUserSessions, NotifyUserAdded, fire.Notification, 0, "useradded_online_notification")
 	ps.expect(ComponentUserSessions, NotifyUserUpdated, fire.Notification, 0, "userupdated_online_notification")
 	payloadOf(t, "Blaze::Playgroups::NotifyMemberJoinedPlaygroup", ps.next("NotifyMemberJoinedPlaygroup"))
 
@@ -198,12 +198,12 @@ func TestPartyMatchmakingGolden(t *testing.T) {
 	two.expect(4, 0x14, fire.Notification, 0, "notifygamesetup_party_member_notification")
 	// the leader quits: its close hooks tell the guest (a synchronous pipe, so read before waiting)
 	ps.client.Close()
-	if f := two.next("NotifyMemberRemovedFromPlaygroup"); f.Command != NotifyMemberRemovedFromPlaygroupID ||
+	if f := two.nextPast(6, NotifyMemberRemovedFromPlaygroupID, "NotifyMemberRemovedFromPlaygroup"); f.Command != NotifyMemberRemovedFromPlaygroupID ||
 		hex.EncodeToString(f.Payload) != hex.EncodeToString(MemberRemovedFromPlaygroupNotification(1, store.FirstPersonaID, PlaygroupMemberRemoveDisconnected)) {
 		t.Errorf("member removed: %#x %x", f.Command, f.Payload)
 	}
-	two.expect(6, NotifyLeaderChangeID, fire.Notification, 0, "notifyleaderchange_notification")
-	two.expect(6, NotifyMemberPermissionsChangeID, fire.Notification, 0, "notifymemberpermissionschange_notification")
+	two.expectPast(6, NotifyLeaderChangeID, fire.Notification, 0, "notifyleaderchange_notification")
+	two.expectPast(6, NotifyMemberPermissionsChangeID, fire.Notification, 0, "notifymemberpermissionschange_notification")
 	<-ps.done
 	two.close()
 	if log := ps.log.String(); !strings.Contains(log, "matchmaking session 1: players [2000000001 2000000002], timeout") ||

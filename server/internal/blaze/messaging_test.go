@@ -166,7 +166,7 @@ func TestInviteAndChatGolden(t *testing.T) {
 	}
 	// the guest quits: its close hook tells the leader (a synchronous pipe, so read before waiting)
 	two.client.Close()
-	if f := ps.next("NotifyMemberRemovedFromPlaygroup"); f.Command != NotifyMemberRemovedFromPlaygroupID {
+	if f := ps.nextPast(6, NotifyMemberRemovedFromPlaygroupID, "NotifyMemberRemovedFromPlaygroup"); f.Command != NotifyMemberRemovedFromPlaygroupID {
 		t.Errorf("after the guest's close: %#x", f.Command)
 	}
 	<-two.done

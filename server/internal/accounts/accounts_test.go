@@ -60,8 +60,8 @@ func TestHash(t *testing.T) {
 
 func TestRules(t *testing.T) {
 	for name, want := range map[string]uint16{
-		"abc": 0, "player@example.com": 0, "A.b_c-d@e": 0, strings.Repeat("x", 32): 0,
-		"ab": CodeTooShort, "": CodeTooShort, strings.Repeat("x", 33): CodeTooLong,
+		"abc": 0, "player@example.com": 0, "A.b_c-d@e": 0, strings.Repeat("x", 24): 0,
+		"ab": CodeTooShort, "": CodeTooShort, strings.Repeat("x", 25): CodeTooLong,
 		"Zoë": CodeInvalidName, "two words": CodeInvalidName, "a+b@x.io": CodeInvalidName, "semi;colon": CodeInvalidName,
 	} {
 		if got := CheckName(name); got != want {

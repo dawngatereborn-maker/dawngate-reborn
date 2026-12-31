@@ -38,7 +38,7 @@ func TestSitePages(t *testing.T) {
 		t.Errorf("an unknown page: %q", resp)
 	}
 	resp, _ := roundTrip(t, h, "GET /dawngate/signup HTTP/1.1\r\n\r\n")
-	if !strings.Contains(resp, "3 to 32 characters") || !strings.Contains(resp, "8 to 63") {
+	if !strings.Contains(resp, "3 to 24 characters") || !strings.Contains(resp, "8 to 63") {
 		t.Errorf("the open sign-up page lacks the rules:\n%s", resp)
 	}
 }

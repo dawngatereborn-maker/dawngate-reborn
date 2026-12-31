@@ -77,14 +77,14 @@ func TestPersonaName(t *testing.T) {
 	for in, want := range map[string]string{
 		"player@example.com":              "player",
 		"Mr.Smith+tag@example.com":        "MrSmithtag",
-		"averyveryverylongname@x":         "averyveryverylon",
+		"averyveryveryverylongname@x":     "averyveryveryverylongnam",
 		"@example.com":                    "Player",
 		"äöü@example.com":                 "Player",
 		"under_score-dash@x":              "under_score-dash",
 		"  spaced@example.com  ":          "spaced",
 		"no-at-sign":                      "no-at-sign",
 		"xäy@example.com":                 "xy",
-		"1234567890123456789@example.com": "1234567890123456",
+		"1234567890123456789012345@x.com": "123456789012345678901234",
 	} {
 		if got := PersonaName(in); got != want {
 			t.Errorf("PersonaName(%q) = %q, want %q", in, got, want)
@@ -95,9 +95,9 @@ func TestPersonaName(t *testing.T) {
 func TestUniqueNameKeepsLength(t *testing.T) {
 	s := New()
 	now := time.Unix(0, 0)
-	login(t, s, "averyveryverylongname@a", now)
-	a, _ := login(t, s, "averyveryverylongname@b", now)
-	if got := a.Personas[0].Name; got != "averyveryverylo2" {
+	login(t, s, "averyveryveryverylongname@a", now)
+	a, _ := login(t, s, "averyveryveryverylongname@b", now)
+	if got := a.Personas[0].Name; got != "averyveryveryverylongna2" {
 		t.Errorf("got %q", got)
 	}
 }
