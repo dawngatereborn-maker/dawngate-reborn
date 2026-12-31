@@ -32,6 +32,8 @@ type regionFlags struct {
 	agentPinCert string // REGION5: --agent-pin-cert, the main server's gateway_cert.pem instead of --agent-pin (test lanes)
 
 	names stringList // PREF1: --region-name ALIAS=NAME, repeatable
+
+	wake time.Duration // --region-wake: how long a game waits for a region with no machine registered (gmshost/wake.go)
 }
 
 func addRegionFlags(fs *flag.FlagSet, r *regionFlags) {
@@ -45,6 +47,8 @@ func addRegionFlags(fs *flag.FlagSet, r *regionFlags) {
 		"(gateway_cert.pem; a test lane's main server on the same PC)")
 	fs.Var(&r.names, "region-name", "ALIAS=NAME: the name players see for a region (--region's or a --host-machine's; local "+
 		"without --region), e.g. na=NA (Virginia); 1-32 characters; repeatable. Default: the alias in capitals")
+	fs.DurationVar(&r.wake, "region-wake", gmshost.DefaultRegionWake, "how long a game wanted in a region with no host machine registered "+
+		"waits for one that is just starting before it runs at home; 0: at home at once; at most 60s (the client waits 90 s)")
 }
 
 // regionNames reads --region-name: each alias with its name, checked against the server's regions (--region and the
