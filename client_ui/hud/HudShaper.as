@@ -900,7 +900,6 @@ package {
             }
             var name:TextField = host["mcName"] as TextField;
             var xp:TextField = host["mcXp"] as TextField;
-            HudKit.setText(nameText, name != null ? name.text : "");
             HudKit.setText(xpText, xp != null ? xp.text : "");
             var s:Number = HudKit.scale(stage, cfg);
             var size:Number = Math.max(8, Math.round(9 * s));
@@ -915,6 +914,27 @@ package {
             }
             nameText.width = XP[2] * 0.6 * s;
             xpText.width = XP[2] * 0.55 * s - 3 * s;
+            fitName(name != null ? name.text : "", (XP[2] - 9) * s - xpText.textWidth, size);
+        }
+
+        private var fitRaw:String = null, fitFor:Number = 0, fitSize:Number = 0, fitted:String = "";
+
+        // On a small screen the letters stop shrinking at 8 px but the bar doesn't: a long name is cut before the XP.
+        private function fitName(raw:String, w:Number, size:Number):void {
+            w = Math.round(w / 2) * 2;
+            if (raw != fitRaw || w != fitFor || size != fitSize) {
+                fitRaw = raw;
+                fitFor = w;
+                fitSize = size;
+                HudKit.setText(nameText, raw);
+                var n:int = raw.length;
+                while (n > 1 && nameText.textWidth > w) {
+                    n--;
+                    nameText.text = raw.substr(0, n) + "...";
+                }
+                fitted = nameText.text;
+            }
+            HudKit.setText(nameText, fitted);
         }
 
         private function sharedSide():String {

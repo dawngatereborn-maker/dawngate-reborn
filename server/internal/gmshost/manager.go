@@ -781,6 +781,9 @@ type Match struct {
 	// M27 (region.go): the region its host runs in, the one its game was wanted in, and why not there (FellBack*);
 	// written under the manager's lock, read with RegionPlacement
 	Region, Wanted, FellBack string
+	// wake.go: set while the match waits for its region's machine and has no host yet (its goroutine's after run starts)
+	waking    *waker
+	wakeLimit time.Duration
 
 	featMu   sync.Mutex
 	features []string // the host's hello's (Supports)
@@ -946,6 +949,9 @@ func (mt *Match) run() {
 		}
 	}()
 	setTimer := func(d time.Duration, what string) { timer.Reset(d); timerWhat = what }
+	if mt.waking != nil { // its waker ends by itself; the timer is only the net below it
+		setTimer(mt.wakeLimit+cfg.HelloTimeout, "still waiting for its region")
+	}
 	// send writes msg to the host; false when it wasn't sent. CTLLINE: never a line over the host's LineLimit, which
 	// the host would skip without a word (the callers check what must arrive with Match.Fits first).
 	send := func(msg Message) bool {
@@ -1234,6 +1240,14 @@ func (mt *Match) run() {
 		dropConn()
 		// H1-live: a warm host that ended without a game has no events (computed once: leaveWarm takes it out)
 		noGame = unassignedWarm || m.leaveWarm(mt)
+		// wake.go: the wait for the region's machine is over: now the host starts, there or at home
+		if mt.waking != nil && !stopped && !killed && m.afterWake(mt) {
+			launched = time.Now()
+			setTimer(cfg.HelloTimeout, fmt.Sprintf("no hello within %v", cfg.HelloTimeout))
+			exit = exitInfo{}
+			exited = waitExit(mt.proc)
+			continue
+		}
 		// M27 (region.go): a host in another region that ended before gameReady: its game starts once more at home
 		if !noGame && m.awayFault(mt, o, exit, stopped, since) {
 			o = Outcome{ExitCode: -1, Retries: o.Retries + 1}

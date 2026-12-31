@@ -45,6 +45,7 @@ func wireRegions(cfg config, hosts *gmshost.Manager, bz *blaze.Server, log *logg
 		}
 	}
 	hosts.SetRegions(r.region, machines)
+	hosts.SetRegionWake(min(r.wake, time.Minute))
 	bz.RegionRoute = regionRoute(hosts, time.Now)
 	var named []string
 	for _, id := range hosts.Regions() {
