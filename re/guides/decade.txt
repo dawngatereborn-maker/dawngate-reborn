@@ -724,6 +724,7 @@ desc Damage items only. Loadout: Power Armor 16/16.
 @ ronan Gladiator | Attack carry
 loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
 loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
+loadout Piledriver Lifedrain = egwIcqvudmaOdizKvGvuSPIJShi3
 skill Q E W
 spells Dispel, Blink, Blitz, Stasis, Bastion
 desc Loadout: Power Armor 16/16.
