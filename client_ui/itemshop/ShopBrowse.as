@@ -1677,7 +1677,13 @@ package {
                 fr.addChild(crop(A_FRAME, 46, 46));
                 fr.addChild(bar);
                 t.addChild(fr);
+                // a name too long for the card ("Flask of Foresight") gets smaller letters before it is cut
                 var nm:TextField = txt(12.5, WHITE, w - 4, "center");
+                nm.text = nameOf(k);
+                for (var fs:Number = 11.5; nm.textWidth > w - 6 && fs >= 10; fs -= 0.75) {
+                    nm = txt(fs, WHITE, w - 4, "center");
+                    nm.text = nameOf(k);
+                }
                 nm.name = "nm";
                 nm.text = clipTo(nameOf(k), nm, w - 6);
                 nm.x = 2;
@@ -1972,8 +1978,14 @@ package {
             }
             var nx:Object = bus.next;
             if (tab == "items" && nx != null && items[nx.k] != null) {
-                y = chipRow(chips, "Pinned guide: " + clip(String(nx.author), 20) + ", next buy", [nx.k],
-                    y + (y > 0 ? 4 : 0), small);
+                // the author's name gives way, so the line always ends in "next buy"
+                var m:TextField = txt(13, LABEL);
+                var n:int = 21;
+                do {
+                    n--;
+                    m.text = "Pinned guide: " + clip(String(nx.author), n) + ", next buy";
+                } while (n > 4 && m.textWidth > SIDE_W - 4);
+                y = chipRow(chips, m.text, [nx.k], y + (y > 0 ? 4 : 0), small);
             }
             chips.name = String(y); // its height
             return chips;

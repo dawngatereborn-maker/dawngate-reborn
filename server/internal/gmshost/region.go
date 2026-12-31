@@ -24,6 +24,9 @@ import (
 // launch failed or wasn't answered within RegionLaunchTimeout (failed), or its host ended before gameReady (failed, or
 // down when the machine's link was lost): then the game starts once more at home, as PORTSTUCK's retry does. After
 // gameReady there is no fallback.
+//
+// A region's machine may sleep while nobody plays and need half a minute to come up. With SetRegionWake a game wanted in
+// a region with no machine registered waits for one (wake.go) before it falls back with FellBackDown.
 
 // The reasons a game wanted in a region runs at home (Match.FellBack).
 const (
@@ -45,12 +48,14 @@ type Want struct {
 
 // regionState is the Manager's region configuration and what it heard of the machines (under Manager.mu).
 type regionState struct {
-	home     string              // the home region; "" = regions off
-	machines map[string]string   // an agent's name -> its region
-	maps     map[string][]string // an agent's name -> the maps it offers (absent: not told, every map)
-	refused  map[string]string   // an agent's name -> why its last registration was refused (FellBackVersion)
-	names    map[string]string   // PREF1: a region's display name (SetRegionNames; absent: DefaultRegionName)
-	limit    time.Duration       // RegionLaunchTimeout (tests set it shorter)
+	home     string               // the home region; "" = regions off
+	machines map[string]string    // an agent's name -> its region
+	maps     map[string][]string  // an agent's name -> the maps it offers (absent: not told, every map)
+	refused  map[string]string    // an agent's name -> why its last registration was refused (FellBackVersion)
+	names    map[string]string    // PREF1: a region's display name (SetRegionNames; absent: DefaultRegionName)
+	limit    time.Duration        // RegionLaunchTimeout (tests set it shorter)
+	wake     time.Duration        // how long a game waits for a sleeping region (SetRegionWake; 0 = not at all)
+	noWake   map[string]time.Time // a region no machine came up in within that time -> when that was (wake.go)
 }
 
 // NormRegion is a region alias as the server compares it: trimmed and lower case.
@@ -247,6 +252,11 @@ func (m *Manager) StartIn(game CreateGame, ev Events, want Want) (*Match, error)
 	if mt != nil || err != nil {
 		return mt, err
 	}
+	if why == FellBackDown {
+		if mt := m.startWaking(game, ev, region); mt != nil {
+			return mt, nil
+		}
+	}
 	mt, err = m.Start(game, ev)
 	if err != nil {
 		return nil, err
@@ -278,6 +288,7 @@ func (m *Manager) startAway(game CreateGame, ev Events, region string) (*Match, 
 		m.log.Logf(who, "game %d: no machine in region %s can take it: %s", game.GameID, region, why)
 		return nil, why, nil
 	}
+	delete(m.reg.noWake, region)
 	st, port, err := m.takePort(pick, "")
 	if err != nil {
 		m.mu.Unlock()
@@ -356,39 +367,17 @@ func offers(maps []string, level string) bool {
 // a process it starts later is killed (its hello finds no match). On failure the match is unregistered and its port
 // freed, as in launch.
 func (m *Manager) launchWithin(mt *Match, env Env, d time.Duration) error {
-	type result struct {
-		p   Process
-		err error
-	}
-	ch := make(chan result, 1)
-	l := mt.site.launcher
-	go func() {
-		p, err := l.Launch(env)
-		ch <- result{p, err}
-	}()
-	t := time.NewTimer(d)
-	defer t.Stop()
-	var r result
-	select {
-	case r = <-ch:
-	case <-t.C:
-		go func() {
-			if late := <-ch; late.p != nil {
-				late.p.Kill()
-			}
-		}()
-		r.err = fmt.Errorf("no answer to launchHost within %v", d)
-	}
-	if r.err != nil {
+	p, err := launchFor(mt.site.launcher, env, d)
+	if err != nil {
 		m.mu.Lock()
 		delete(m.matches, mt.ID)
 		m.mu.Unlock()
 		mt.site.pool.Release(mt.Port)
 		close(mt.done) // a hello that came meanwhile is turned away
 		m.wg.Done()
-		return r.err
+		return err
 	}
-	mt.proc = r.p
+	mt.proc = p
 	return nil
 }
 

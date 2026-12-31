@@ -644,6 +644,14 @@ package {
                     pw = Math.max(TOP_MIN_PX * cs, Math.min(full * DROP_K, full * (W - crestR) / need));
                 }
             }
+            if (us < 1) {
+                // the crest and the strip shrink with the HUD Scale, so the room between them grows: at 75% the row took
+                // it all and stood half as large again as at 100%. A smaller HUD never has larger portraits than 100%
+                var pw1:Number = HudKit.num(cfg, "portraitPx", PORTRAIT_PX, 40, 120) * cs;
+                var room1:Number = W * 0.5 - (CREST_W * 0.5 + STRIP_W * HudKit.STRIP_K + STRIP_GAP) * cs;
+                var need1:Number = ROW_N * (pw1 * ALLY_K + GAP * cs) + GAP * cs;
+                pw = Math.min(pw, Math.max(TOP_MIN_PX * cs, pw1 * Math.min(1, room1 / need1)));
+            }
             rowAtTop = rowY == 0;
             if (!rowAtTop) {
                 topFix = 0;

@@ -245,6 +245,7 @@ func TestCustomGameRegionFallback(t *testing.T) {
 		set  func(s *Server)
 	}{
 		{gmshost.FellBackDown, nil, nil, nil},
+		{gmshost.FellBackDown, nil, nil, func(s *Server) { s.Hosts.SetRegionWake(400 * time.Millisecond) }}, // it waits first
 		{gmshost.FellBackVersion, nil, nil, func(s *Server) { s.Hosts.MachineRefused("na1", gmshost.FellBackVersion) }},
 		{gmshost.FellBackMap, ok, gmshost.NewPool(GMSPort+20, GMSPort+20),
 			func(s *Server) { s.Hosts.SetMachineMaps("na1", []string{"MM_Map_v3"}) }},
