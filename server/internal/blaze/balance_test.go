@@ -198,20 +198,36 @@ func TestLobbyExperience(t *testing.T) {
 	}
 	host, hs := enter(cs[0])
 	bravo, bs := enter(cs[1])
-	_, ss := enter(cs[4])
-	if !hs.Fair || hs.Ask || !bs.Fair || !bs.Ask || ss.Ask {
-		t.Errorf("host %v %v, bravo %v %v, spectator %v", hs.Fair, hs.Ask, bs.Fair, bs.Ask, ss.Ask)
+	enter(cs[4])
+	if !hs.Fair || !bs.Fair {
+		t.Errorf("fair: host %v, bravo %v", hs.Fair, bs.Fair)
 	}
 	bravo.drain()
 	host.drain()
 
-	bravo.call(CallLobbyExperience, `{"moba":9,"dawngate":1}`)
+	asked := func(u *uiClient) bool {
+		t.Helper()
+		var m struct{ Data WelcomeState }
+		if err := json.Unmarshal([]byte(u.event(EventWelcomeState)), &m); err != nil {
+			t.Fatal(err)
+		}
+		return m.Data.Ask
+	}
+	host.call(CallWelcomeAsk, "")
+	if asked(host) {
+		t.Error("asked a player with twenty rated games")
+	}
+	bravo.call(CallWelcomeAsk, "")
+	if !asked(bravo) {
+		t.Error("a new player isn't asked")
+	}
+	bravo.call(CallWelcomeAnswer, `{"moba":9,"dawngate":1}`)
 	bravo.quiet()
-	bravo.call(CallLobbyExperience, `{"moba":4,"dawngate":3}`)
-	if st := bravo.fairState(); st.Ask {
+	bravo.call(CallWelcomeAnswer, `{"moba":4,"dawngate":3}`)
+	if asked(bravo) {
 		t.Error("asked again after the answer")
 	}
-	bravo.call(CallLobbyExperience, `{"moba":1,"dawngate":1}`)
+	bravo.call(CallWelcomeAnswer, `{"moba":1,"dawngate":1}`)
 	bravo.quiet()
 	host.quiet() // an answer is nobody else's to hear of
 	if e, _ := ts.s.Store.Experience(cs[1].id); e.Moba != 4 || e.Dawngate != 3 {
@@ -221,18 +237,18 @@ func TestLobbyExperience(t *testing.T) {
 	// put off: not now, not in the next lobby of the day, later again, and after three times never
 	now := time.Now()
 	for i := 1; i <= 3; i++ {
-		if !ts.s.askExperience(cs[2].id, store.ModeStandard, now) {
+		if !ts.s.askExperience(cs[2].id, now) {
 			t.Fatalf("not asked, put off %d times", i-1)
 		}
 		if err := ts.s.Store.PutOffExperience(cs[2].id, now); err != nil {
 			t.Fatal(err)
 		}
-		if ts.s.askExperience(cs[2].id, store.ModeStandard, now.Add(time.Hour)) {
+		if ts.s.askExperience(cs[2].id, now.Add(time.Hour)) {
 			t.Error("asked again within the hour")
 		}
 		now = now.Add(askAgain + time.Minute)
 	}
-	if ts.s.askExperience(cs[2].id, store.ModeStandard, now) {
+	if ts.s.askExperience(cs[2].id, now) {
 		t.Error("asked after three times")
 	}
 

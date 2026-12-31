@@ -19,8 +19,8 @@ import (
 // (TeamRostersKey, swapPlayersTeam, the ready marks) goes as after a drag. A class without this call keeps the
 // client's own button.
 //
-// What the matches don't know yet comes from the players and the host: a player on a team without enough rated games is
-// asked once about their experience (lobby.state's ask, for them alone; lobby.experience answers it), and the host's
+// What the matches don't know yet comes from the players and the host: a player without enough rated games is asked once
+// about their experience on Home, at the first login (welcome.ask, welcome.state, welcome.answer), and the host's
 // lobby.correct makes a player count for more or less, for that host's lobbies only (lobby.state's fix, in the host's
 // copy alone). Neither is ever sent to anyone else. Server.FairTeams (dgserver --fair-teams) switches all of it; the
 // class asks for nothing without lobby.state's fair.
@@ -30,15 +30,18 @@ import (
 const (
 	CallLobbyBalance   = "lobby.balance"
 	EventLobbyBalanced = "lobby.balanced"
-	// {"moba":1-4,"dawngate":1-3} (rating.Experience), or {"later":true}
-	CallLobbyExperience = "lobby.experience"
+	// Home's question about the player's experience: welcome.ask is answered by welcome.state {"ask":true}, and
+	// welcome.answer is {"moba":1-4,"dawngate":1-3} (rating.Experience) or {"later":true}, answered by the new state
+	CallWelcomeAsk    = "welcome.ask"
+	CallWelcomeAnswer = "welcome.answer"
+	EventWelcomeState = "welcome.state"
 	// {"name":"x","step":1} or -1: the host's correction of a player in their lobby, one step
 	CallLobbyCorrect = "lobby.correct"
 
 	balanceGap  = 500 * time.Millisecond
 	fairMinSide = 3
 
-	// a question put off comes again in a lobby after askAgain, and never after askTimes
+	// a question put off comes again at a login after askAgain, and never after askTimes
 	askAgain = 20 * time.Hour
 	askTimes = 3
 )
@@ -170,42 +173,40 @@ func (s *Server) corrections(host int64) map[int64]int {
 	return m
 }
 
-// askExperience reports whether id's lobby should ask about their experience now: too few rated games for the rating to
-// know them, no answer yet, and not put off lately or too often.
-func (s *Server) askExperience(id int64, mode string, now time.Time) bool {
+// WelcomeState is EventWelcomeState's data: whether Home asks the player about their experience.
+type WelcomeState struct {
+	Ask bool `json:"ask"`
+}
+
+// askExperience reports whether id should be asked about their experience now: too few rated games of any type for a
+// rating to know them, no answer yet, and not put off lately or too often.
+func (s *Server) askExperience(id int64, now time.Time) bool {
 	if !s.FairTeams || s.Store == nil {
 		return false
 	}
 	acct, _, ok := s.Store.PersonaByID(id)
-	if !ok || acct.History.Rating.Games >= rating.NewcomerGames || acct.History.RatingIn(mode).Games >= rating.NewcomerGames {
+	if !ok {
 		return false
+	}
+	for _, mode := range store.RatingModes {
+		if acct.History.RatingIn(mode).Games >= rating.NewcomerGames {
+			return false
+		}
 	}
 	e, err := s.Store.Experience(id)
 	return err == nil && !e.Answered() && e.Later < askTimes && now.Sub(e.Asked) >= askAgain
 }
 
-// askNow is askExperience for a player on a team, read once per lobby (nil: a spectator, who isn't asked).
-func (hg *hostedGame) askNow(hp *hostedPlayer, mode string) bool {
-	if hp == nil {
-		return false
+// welcomeAsk is Home's welcome.ask. With fair teams off the answer is no, so that Home's class ends its connection.
+func (s *Server) welcomeAsk(user int64, _ json.RawMessage) error {
+	if s.UI != nil {
+		s.UI.Send(user, EventWelcomeState, WelcomeState{Ask: s.askExperience(user, time.Now())})
 	}
-	hg.mu.Lock()
-	ask, read := hp.ask, hp.askRead
-	hg.mu.Unlock()
-	if !read {
-		ask = hg.s.askExperience(hp.p.ID, mode, time.Now())
-		hg.mu.Lock()
-		if hp.askRead { // answered meanwhile
-			ask = hp.ask
-		}
-		hp.ask, hp.askRead = ask, true
-		hg.mu.Unlock()
-	}
-	return ask
+	return nil
 }
 
-// setExperience is a player's lobby.experience: their answer, or "ask me later". A second answer is refused: it would
-// be a way to pick one's team.
+// setExperience is a player's welcome.answer: their answer, or "ask me later". A second answer is refused: it would be
+// a way to pick one's team.
 func (s *Server) setExperience(user int64, args json.RawMessage) error {
 	if !s.FairTeams || s.Store == nil {
 		return errFairTeamsOff
@@ -217,10 +218,6 @@ func (s *Server) setExperience(user int64, args json.RawMessage) error {
 	}
 	if err := json.Unmarshal(args, &a); err != nil {
 		return errors.New("bad arguments")
-	}
-	hg := s.lobbyOf(user)
-	if hg == nil {
-		return errors.New("no lobby")
 	}
 	e, err := s.Store.Experience(user)
 	switch {
@@ -236,14 +233,7 @@ func (s *Server) setExperience(user int64, args json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	hg.mu.Lock()
-	hg.custom.balance.seen = nil // the player may count for something else now
-	if hp := hg.playerLocked(user); hp != nil {
-		hp.askRead, hp.ask = true, false
-	}
-	hg.mu.Unlock()
-	hg.sendLobbyState(user)
-	return nil
+	return s.welcomeAsk(user, nil)
 }
 
 // correctPlayer is the host's lobby.correct: a player of their lobby counts one step more or less, kept for this host.
@@ -292,6 +282,7 @@ func (s *Server) correctPlayer(user int64, args json.RawMessage) error {
 func (s *Server) attachBalanceCall(ui *uichannel.Server) {
 	s.balanceGap = balanceGap
 	ui.Handle(CallLobbyBalance, func(user int64, _ json.RawMessage) error { return s.balanceLobby(user) })
-	ui.Handle(CallLobbyExperience, s.setExperience)
+	ui.Handle(CallWelcomeAsk, s.welcomeAsk)
+	ui.Handle(CallWelcomeAnswer, s.setExperience)
 	ui.Handle(CallLobbyCorrect, s.correctPlayer)
 }

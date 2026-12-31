@@ -73,6 +73,9 @@ PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
 # the same for the custom lobby's class (the lobby's ready check, the draft, fair teams), whose compiled form is hex
 LOBBY_TAG = b"lobbyready"
 LOBBY_ABC = os.path.join(plm.REPO, "client_ui", "lobby", "LobbyReady.abc.hex")
+# the buttons of its questions on Home (FirstQuestions.as): PLAY's flame and the dark button, cut from the game's own art
+LOBBY_ART = os.path.join(plm.REPO, "client_ui", "lobby", "art")
+LOBBY_ART_PATH = "UI/Scaleform/Battlegrounds/dg/"
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -180,6 +183,9 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
             with open(LOBBY_ABC, encoding="ascii") as f:
                 movie = replace_class(movie, LOBBY_TAG, bytes.fromhex("".join(f.read().split())))
             notes.append(f"{spec.movie_path}: HudInfoPing and LobbyReady from the repo")
+            for name in sorted(n for n in os.listdir(LOBBY_ART) if n.endswith(".dds")):
+                with open(os.path.join(LOBBY_ART, name), "rb") as f:
+                    files.append((LOBBY_ART_PATH + name, f.read()))
         files.append((spec.movie_path, movie))
         files.extend(SETTINGS.get(k, ()))
         notes.append(f"{spec.movie_path}: from {archive}, " + ", ".join(f"{p.class_name} {p.char_id}" for p in parts))

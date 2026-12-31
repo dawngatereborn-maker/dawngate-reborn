@@ -12,7 +12,7 @@
 //     lobby.enter, lobby.setReady {ready}                  -> the server
 //     lobby.state {players: [{name, ready?, rating?}], rules?,
 //                  region: {id, name, want?, wantName?, got?, why?}},
-//                  fair?, ask?},
+//                  fair?},
 //     lobby.startRefused {findings?}, lobby.rulesCatalog, lobby.balanced   <- the server
 // The match rules (the state's rules, the catalog, the admin's lobby.setRules) are RulesPanel's, which this class draws
 // on its overlay and whose findings hold START as an unready player does. A draft (the rules' pick "draft": the
@@ -54,8 +54,8 @@
 // "Rating <n>" after its wins, in the wins label's own format (EA's Label009: its font, size and grey), on the same
 // line; spectators' tiles have no wins row (EA's spectator layout), so no rating either.
 //
-// Fair teams (the question to a new player, the host's right-click and the balance button) are FairTeams', drawn on the
-// same overlay; lobby.balanced is its event.
+// Fair teams (the host's right-click and the balance button) are FairTeams', drawn on the same overlay; lobby.balanced
+// is its event. The two questions a player gets on Home are FirstQuestions', which this class only starts.
 //
 // Without the server's answer (no channel) the class shows and holds nothing.
 package {
@@ -146,7 +146,8 @@ package {
         private var said:Object = {};
         private var rules:RulesPanel = null; // the match rules' summary and the admin's editor (RulesPanel.as)
         private var draft:DraftBoard = null; // the draft's board (DraftBoard.as)
-        private var fair:FairTeams = null;   // the question, the host's corrections, the balance button (FairTeams.as)
+        private var fair:FairTeams = null;   // the host's corrections, the balance button (FairTeams.as)
+        private var first:FirstQuestions = null; // the two questions on Home (FirstQuestions.as)
         private var sound:DraftSound = null; // the draft's music, turn sounds and team chat (DraftSound.as)
 
         public function LobbyReady() {
@@ -166,6 +167,7 @@ package {
             channel.on("draft.state", onDraft);
             fair = new FairTeams(channel, say);
             channel.on("lobby.balanced", onBalanced);
+            first = new FirstQuestions(this, say);
             addEventListener(Event.ENTER_FRAME, onFirstFrame, false, 0, false);
         }
 
@@ -391,7 +393,7 @@ package {
             part("notice", drawNotice); // between the menu bar and the rules' summary: nothing of the others there
             part("draft", drawDraft); // before the rules: they go right below the board
             part("rules", drawRules);
-            part("fair teams", drawFair); // last: its window lies over everything
+            part("fair teams", drawFair);
         }
 
         private function lookFair():void {
@@ -814,7 +816,7 @@ package {
             return t;
         }
 
-        internal static function firstText(d:DisplayObject):TextField {
+        private static function firstText(d:DisplayObject):TextField {
             if (d is TextField) {
                 return d as TextField;
             }

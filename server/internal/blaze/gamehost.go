@@ -224,8 +224,6 @@ type hostedPlayer struct {
 	// (ready.go, hostedGame.tilesMode): it can't change during a lobby, and a rejoin is a new hostedPlayer
 	rating     int64
 	ratingRead bool
-	// whether lobby.state asks this player about their experience (BALANCE2, balance.go), once read
-	ask, askRead bool
 	// SHOPGUIDES: the PlayerClass short name of the player's locked-in Shaper ("WarlockKnight"), from the host's
 	// reportGMSUpdate shapers (inGame at the latest); "" before (Server.MatchShaper)
 	shaper string

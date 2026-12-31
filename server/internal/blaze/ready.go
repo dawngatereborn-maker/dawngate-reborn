@@ -105,9 +105,8 @@ type LobbyState struct {
 
 	Rules *LobbyRules `json:"rules,omitempty"`
 
-	// BALANCE2 (balance.go): the server makes the fair teams (Fair), and this receiver is asked about their experience
+	// BALANCE2 (balance.go): the server makes the fair teams
 	Fair bool `json:"fair,omitempty"`
-	Ask  bool `json:"ask,omitempty"`
 }
 
 // AttachUI serves the lobby's calls on ui and identifies its users by their Blaze logins.
@@ -391,7 +390,6 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	state.Fair = s.FairTeams          // BALANCE2
 	var admin int64
 	var ids []int64
-	onTeam := map[int64]*hostedPlayer{}
 	for _, hp := range hg.players {
 		if hp.removed {
 			continue
@@ -409,9 +407,6 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 		if hg.isAdminLocked(hp.p.ID) {
 			admin = hp.p.ID
 		}
-		if hp.p.Team == 0 || hp.p.Team == 1 {
-			onTeam[hp.p.ID] = hp
-		}
 		if hg.custom.check.Has(hp.p.ID) && (only == 0 || hp.p.ID == only) {
 			to = append(to, hp.p.ID)
 		}
@@ -427,7 +422,6 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 			own[id] = hg.lobbyRulesLocked(id, fs)
 		}
 	}
-	drafting := hg.custom.draft != nil
 	hg.mu.Unlock()
 	if len(to) == 0 {
 		return
@@ -442,9 +436,6 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	for _, id := range to {
 		st := state
 		st.Rules = own[id]
-		if s.FairTeams && !drafting {
-			st.Ask = hg.askNow(onTeam[id], mode)
-		}
 		if s.FairTeams && id == admin {
 			if fixes := s.corrections(id); len(fixes) > 0 {
 				st.Players = slices.Clone(state.Players)
