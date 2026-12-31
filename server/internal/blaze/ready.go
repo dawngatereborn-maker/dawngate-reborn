@@ -93,6 +93,7 @@ type LobbyStatePlayer struct {
 	Name   string `json:"name"`
 	Ready  *bool  `json:"ready,omitempty"`
 	Rating int64  `json:"rating,omitempty"`
+	Fix    int    `json:"fix,omitempty"` // BALANCE2: the receiving host's correction, in their copy only (balance.go)
 }
 
 // LobbyState is EventLobbyState's data. Rules (RULES1, lobbyrules.go) only in a game with rules; its CanEdit is the
@@ -103,6 +104,10 @@ type LobbyState struct {
 	Region *LobbyRegion `json:"region,omitempty"`
 
 	Rules *LobbyRules `json:"rules,omitempty"`
+
+	// BALANCE2 (balance.go): the server makes the fair teams (Fair), and this receiver is asked about their experience
+	Fair bool `json:"fair,omitempty"`
+	Ask  bool `json:"ask,omitempty"`
 }
 
 // AttachUI serves the lobby's calls on ui and identifies its users by their Blaze logins.
@@ -383,6 +388,10 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	var state LobbyState
 	mode := hg.tilesModeLocked()      // MMR2: the tiles show the rating of the lobby's current type
 	unread := map[int]*hostedPlayer{} // state.Players' index -> a player whose rating hasn't been read yet
+	state.Fair = s.FairTeams          // BALANCE2
+	var admin int64
+	var ids []int64
+	onTeam := map[int64]*hostedPlayer{}
 	for _, hp := range hg.players {
 		if hp.removed {
 			continue
@@ -396,6 +405,13 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 			unread[len(state.Players)] = hp
 		}
 		state.Players = append(state.Players, p)
+		ids = append(ids, hp.p.ID)
+		if hg.isAdminLocked(hp.p.ID) {
+			admin = hp.p.ID
+		}
+		if hp.p.Team == 0 || hp.p.Team == 1 {
+			onTeam[hp.p.ID] = hp
+		}
 		if hg.custom.check.Has(hp.p.ID) && (only == 0 || hp.p.ID == only) {
 			to = append(to, hp.p.ID)
 		}
@@ -411,6 +427,7 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 			own[id] = hg.lobbyRulesLocked(id, fs)
 		}
 	}
+	drafting := hg.custom.draft != nil
 	hg.mu.Unlock()
 	if len(to) == 0 {
 		return
@@ -425,6 +442,17 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	for _, id := range to {
 		st := state
 		st.Rules = own[id]
+		if s.FairTeams && !drafting {
+			st.Ask = hg.askNow(onTeam[id], mode)
+		}
+		if s.FairTeams && id == admin {
+			if fixes := s.corrections(id); len(fixes) > 0 {
+				st.Players = slices.Clone(state.Players)
+				for i := range st.Players {
+					st.Players[i].Fix = fixes[ids[i]]
+				}
+			}
+		}
 		s.UI.Send(id, EventLobbyState, st)
 	}
 }

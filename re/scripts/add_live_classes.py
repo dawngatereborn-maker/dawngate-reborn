@@ -10,8 +10,9 @@ sorts after every other one:
     profile   ProfilePage (the Profile page) into UI/Scaleform/CDN/swf/code/UIRuntime.gfx
     guides    CollectionGuides (a Shaper's Guides tab) into the same movie, and its textures (client_ui/collection/guides)
               to UI/Scaleform/Collection/guides/
-              Either of the two also puts the repo's HudInfoPing (client_ui/hudping, the HUD's chat pings) in place of the
-              one the movie has, so that a fix to it ships without a new zz_zzChatLevel.snap.
+              Either of the two also puts the repo's HudInfoPing (client_ui/hudping, the HUD's chat pings) and LobbyReady
+              (client_ui/lobby, the custom lobby) in place of the ones the movie has, so that a change to them ships
+              without a new zz_zzChatLevel.snap.
     shop      ShopGuides and ShopBrowse (the shop rework) into UI/Scaleform/HUD/ItemShopUI.gfx
     hud       HudBar, HudTeam, HudMap, HudShaper and HudScore (the HUD rework) into the panels of
               UI/Scaleform/CDN/swf/art/HUD_001_Source.gfx and HUD_002_Source.gfx, HudScore also into
@@ -69,6 +70,9 @@ PORTRAIT_ART = os.path.join(plm.REPO, "client_ui", "collection", "portraits")
 # a class the front end's movie has already: the name of its DoABC tag, and the compiled class that takes its place
 PING_TAG = b"hudinfoping"
 PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
+# the same for the custom lobby's class (the lobby's ready check, the draft, fair teams), whose compiled form is hex
+LOBBY_TAG = b"lobbyready"
+LOBBY_ABC = os.path.join(plm.REPO, "client_ui", "lobby", "LobbyReady.abc.hex")
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -173,7 +177,9 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         if k == "collection":
             with open(PING_ABC, "rb") as f:
                 movie = replace_class(movie, PING_TAG, f.read())
-            notes.append(f"{spec.movie_path}: HudInfoPing from the repo")
+            with open(LOBBY_ABC, encoding="ascii") as f:
+                movie = replace_class(movie, LOBBY_TAG, bytes.fromhex("".join(f.read().split())))
+            notes.append(f"{spec.movie_path}: HudInfoPing and LobbyReady from the repo")
         files.append((spec.movie_path, movie))
         files.extend(SETTINGS.get(k, ()))
         notes.append(f"{spec.movie_path}: from {archive}, " + ", ".join(f"{p.class_name} {p.char_id}" for p in parts))

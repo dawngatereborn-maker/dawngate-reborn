@@ -42,7 +42,7 @@ type Server struct {
 	// ids), sent on a change; dgserver wires it to hudstate.Hub.Publish (hud.wells).
 	HudWells func(users []int64, wells []gmshost.WellLock)
 
-	Host    string             // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
+	Host    string // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
 	QosPort int    // the QoS ping site's port
 	// TelemetryPort is our telemetry sink's port, announced in the postAuth reply (TELE).
 	TelemetryPort int
@@ -131,6 +131,13 @@ type Server struct {
 	// it): the main menu's profile box shows the player's own (DMAP[ExtendedDataShownRating], the setup's exe patch).
 	// Every place that shows a rating asks ShownRating, which reads this switch; the ratings are kept in both modes.
 	ShowRating bool
+	// FairTeams makes the custom lobby's balance button pick fair teams on the server (BALANCE2, balance.go; dgserver
+	// --fair-teams), with a question to players the matches don't know and the host's corrections. Off (the default):
+	// the client's own BALANCE by average rating.
+	FairTeams bool
+	// FairWordFrom is the fewest players on each side for the word on how even the teams are (dgserver --fair-word-from,
+	// a test aid); 0 = fairMinSide.
+	FairWordFrom int
 	// Rand is the random source of the post-game rewards (B7c, progression.go); nil = math/rand/v2's.
 	Rand progress.Rand
 	// ShaperSelect asks the match hosts for shaper select with each player's content (D3-live step 4,

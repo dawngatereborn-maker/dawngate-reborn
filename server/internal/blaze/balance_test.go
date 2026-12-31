@@ -2,6 +2,7 @@ package blaze
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 // host's client applies a drag, the players are on the named teams.
 func TestLobbyBalance(t *testing.T) {
 	ts := newTCPServer(t, nil)
+	ts.s.FairTeams = true
 	addr := attachUI(t, ts)
 	ts.s.balanceGap = 0
 	g := golden.Load(t)
@@ -128,6 +130,7 @@ func TestLobbyBalance(t *testing.T) {
 // Two against one is about a person: no word.
 func TestLobbyBalanceSmall(t *testing.T) {
 	ts := newTCPServer(t, nil)
+	ts.s.FairTeams = true
 	addr := attachUI(t, ts)
 	g := golden.Load(t)
 	a, b := ts.client("alpha@example.com"), ts.client("bravo@example.com")
@@ -147,4 +150,149 @@ func TestLobbyBalanceSmall(t *testing.T) {
 	if err != nil || strings.Contains(line, "fair") || !strings.Contains(line, a.name) || !strings.Contains(line, b.name) {
 		t.Errorf("%q %v", line, err)
 	}
+	ts.s.FairWordFrom = 1 // the test aid
+	hg.mu.Lock()
+	hg.custom.balance.at = time.Time{}
+	hg.mu.Unlock()
+	u.call(CallLobbyBalance, "")
+	u.nc.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if line, err := u.read(); err != nil || !strings.Contains(line, `"fair":"`) {
+		t.Errorf("with FairWordFrom 1: %q %v", line, err)
+	}
+}
+
+// The question about a player's experience and the host's corrections: who gets them, what they change, and that they
+// reach nobody else.
+func TestLobbyExperience(t *testing.T) {
+	ts := newTCPServer(t, nil)
+	ts.s.FairTeams = true
+	addr := attachUI(t, ts)
+	ts.s.balanceGap = 0
+	g := golden.Load(t)
+	join := golden.Bytes(t, decodeCase(t, g, "joingame_browser_request"))
+	var cs []*tcpClient
+	for i, n := range []string{"alpha", "bravo", "charlie", "delta", "echo"} {
+		c := ts.client(n + "@example.com")
+		cs = append(cs, c)
+		switch i {
+		case 0:
+			wantReply(t, "create", c.gm(CmdGameManagerResetDedicatedServer, golden.Bytes(t, decodeCase(t, g, "resetdedicatedserver_custom_request"))))
+			c.note(ComponentGameManager, NotifyGameSetupID)
+		case 4:
+			wantReply(t, n+" spectates", c.gm(CmdGameManagerJoinGame, golden.Bytes(t, decodeCase(t, g, "joingame_spectate_request"))))
+		default:
+			wantReply(t, n+" joins", c.gm(CmdGameManagerJoinGame, join))
+		}
+	}
+	// alpha, the host, has enough rated games: never asked
+	if _, err := ts.s.Store.Update(accountOf(t, ts.s, cs[0].id), func(a *store.Account) {
+		a.History.Rating = store.Rating{Value: 1500, RD: 80, Vol: .06, Games: 20}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	enter := func(c *tcpClient) (*uiClient, LobbyState) {
+		t.Helper()
+		u := uiConnect(t, addr, c)
+		u.call(CallLobbyEnter, "")
+		return u, u.fairState()
+	}
+	host, hs := enter(cs[0])
+	bravo, bs := enter(cs[1])
+	_, ss := enter(cs[4])
+	if !hs.Fair || hs.Ask || !bs.Fair || !bs.Ask || ss.Ask {
+		t.Errorf("host %v %v, bravo %v %v, spectator %v", hs.Fair, hs.Ask, bs.Fair, bs.Ask, ss.Ask)
+	}
+	bravo.drain()
+	host.drain()
+
+	bravo.call(CallLobbyExperience, `{"moba":9,"dawngate":1}`)
+	bravo.quiet()
+	bravo.call(CallLobbyExperience, `{"moba":4,"dawngate":3}`)
+	if st := bravo.fairState(); st.Ask {
+		t.Error("asked again after the answer")
+	}
+	bravo.call(CallLobbyExperience, `{"moba":1,"dawngate":1}`)
+	bravo.quiet()
+	host.quiet() // an answer is nobody else's to hear of
+	if e, _ := ts.s.Store.Experience(cs[1].id); e.Moba != 4 || e.Dawngate != 3 {
+		t.Errorf("kept %+v", e)
+	}
+
+	// put off: not now, not in the next lobby of the day, later again, and after three times never
+	now := time.Now()
+	for i := 1; i <= 3; i++ {
+		if !ts.s.askExperience(cs[2].id, store.ModeStandard, now) {
+			t.Fatalf("not asked, put off %d times", i-1)
+		}
+		if err := ts.s.Store.PutOffExperience(cs[2].id, now); err != nil {
+			t.Fatal(err)
+		}
+		if ts.s.askExperience(cs[2].id, store.ModeStandard, now.Add(time.Hour)) {
+			t.Error("asked again within the hour")
+		}
+		now = now.Add(askAgain + time.Minute)
+	}
+	if ts.s.askExperience(cs[2].id, store.ModeStandard, now) {
+		t.Error("asked after three times")
+	}
+
+	// the host's corrections: in the host's copy only, at most three steps, for no one but the host to make
+	fix := func(name string, step int) {
+		host.call(CallLobbyCorrect, fmt.Sprintf(`{"name":%q,"step":%d}`, name, step))
+	}
+	fixOf := func(st LobbyState, name string) int {
+		for _, p := range st.Players {
+			if p.Name == name {
+				return p.Fix
+			}
+		}
+		return -99
+	}
+	for i := 1; i <= 4; i++ {
+		fix(cs[3].name, 1)
+		if got := fixOf(host.fairState(), cs[3].name); got != min(i, 3) {
+			t.Errorf("after %d: %d", i, got)
+		}
+	}
+	bravo.quiet()
+	bravo.call(CallLobbyCorrect, fmt.Sprintf(`{"name":%q,"step":-1}`, cs[0].name))
+	bravo.quiet()
+	fix("nobody", 1)
+	host.quiet()
+	bravo.call(CallLobbySetReady, `{"ready":true}`)
+	if st := bravo.fairState(); fixOf(st, cs[3].name) != 0 {
+		t.Error("a player got the host's correction")
+	}
+	if st := host.fairState(); fixOf(st, cs[3].name) != 3 {
+		t.Error("the host lost the correction")
+	}
+
+	// alpha 1500, bravo 1850 by the answer, charlie 1300, delta 1300+450: the two strong ones are apart
+	host.call(CallLobbyBalance, "")
+	var b struct{ Data LobbyBalanced }
+	if err := json.Unmarshal([]byte(host.event(EventLobbyBalanced)), &b); err != nil {
+		t.Fatal(err)
+	}
+	if side := b.Data.Teams[0]; slices.Contains(side, cs[1].name) == slices.Contains(side, cs[3].name) {
+		t.Errorf("bravo and delta together: %v", b.Data.Teams)
+	}
+
+	ts.s.FairTeams = false // the switch: the client keeps its own button and nobody is asked
+	host.drain()
+	host.call(CallLobbyBalance, "")
+	host.quiet()
+	bravo.call(CallLobbySetReady, `{"ready":false}`)
+	if st := host.fairState(); st.Fair || fixOf(st, cs[3].name) != 0 {
+		t.Errorf("off, but %+v", st)
+	}
+}
+
+// fairState is the next lobby.state.
+func (u *uiClient) fairState() LobbyState {
+	u.t.Helper()
+	var m struct{ Data LobbyState }
+	if err := json.Unmarshal([]byte(u.event(EventLobbyState)), &m); err != nil {
+		u.t.Fatal(err)
+	}
+	return m.Data
 }

@@ -157,8 +157,8 @@ type hostedGame struct {
 	hostPhase string    // last reportGMSUpdate.Phase from the match host (loading, preGame, inGame, postGame)
 	inGameAt  time.Time // when state first became IN_GAME (zero before)
 	ended     bool
-	finishes map[int64]gmshost.PlayerFinish // the host's playerFinish per user (B7c), used at finishGame
-	held     map[int64]*heldRewards         // D8c: the rewards that wait for the karma vote, by user
+	finishes  map[int64]gmshost.PlayerFinish // the host's playerFinish per user (B7c), used at finishGame
+	held      map[int64]*heldRewards         // D8c: the rewards that wait for the karma vote, by user
 
 	// PROFILE3: the server sent abortGame because the players left (no players left, or only spectators: leave),
 	// so the host's end counts the game as a loss for each of them (leftgames.go); endedByAdmin: the admin page ended
@@ -224,6 +224,8 @@ type hostedPlayer struct {
 	// (ready.go, hostedGame.tilesMode): it can't change during a lobby, and a rejoin is a new hostedPlayer
 	rating     int64
 	ratingRead bool
+	// whether lobby.state asks this player about their experience (BALANCE2, balance.go), once read
+	ask, askRead bool
 	// SHOPGUIDES: the PlayerClass short name of the player's locked-in Shaper ("WarlockKnight"), from the host's
 	// reportGMSUpdate shapers (inGame at the latest); "" before (Server.MatchShaper)
 	shaper string
@@ -607,8 +609,8 @@ func (hg *hostedGame) events() gmshost.Events {
 				float64(f.DurationMs)/1000, f.Reason)
 			pushes := hg.persist(mt, f)
 			m := hg.historyMatch(f)
-			id := hg.storeMatch(m)      // M18: the match history (matchhistory.go)
-			hg.rate(m)                  // RATING1: the skill rating of a rated game (rating.go), from the same seats
+			id := hg.storeMatch(m) // M18: the match history (matchhistory.go)
+			hg.rate(m)             // RATING1: the skill rating of a rated game (rating.go), from the same seats
 			// Clear in-game/spectating presence for every participant (including spectators) before pushing
 			// post-game extended data, so observers immediately see them as Available/invitable even before
 			// each client's 0x30001/0x1 presence update arrives.

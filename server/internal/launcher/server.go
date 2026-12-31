@@ -202,6 +202,12 @@ rating_leaderboard = on
 ; own rating once they have played as many rated games as the Leaderboard asks (10); off shows no rating.
 show_rating = on
 
+; Fair teams in custom lobbies: on makes the host's balance button pick teams that are alike player by player, from the
+; ratings, what new players say once about their experience, and the host's own corrections (right-click a player).
+; Nobody sees those answers or corrections but the server and, for the corrections, that host. It needs the players'
+; files of a release that has it. Off (the default): the game's own button, by average rating.
+fair_teams = off
+
 ; The match recorder: on writes a file per match next to the match's logs (Dawngate-Data\logs\hosts\<match>\
 ; matchrec_<match>_<start>.txt): the seats, every player's commands, every player's position and state five times a
 ; second and the match's events, at most 64 MB a match. For studying how matches are played; off by default.
@@ -298,7 +304,7 @@ var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "g
 	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
 	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "map", "custom_maps",
-	"match_record", "rating_leaderboard", "show_rating", "issues", "rule_presets", "default_rules",
+	"match_record", "rating_leaderboard", "show_rating", "fair_teams", "issues", "rule_presets", "default_rules",
 	"reborn_api_port", "updates_dir"}
 
 // IO is where a launcher talks: the console normally, buffers in tests.
@@ -746,6 +752,7 @@ func RunServer(args []string, o IO) int {
 	}
 
 	own := append(append(append(loginFlags, web.Flags()...), DiscordFlags(cfg)...), append(append(append(append(append(OnlineCountFlags(cfg), ChatRoomsFlags(cfg)...), MatchHistoryFlags(cfg)...), HalloweenFlags(cfg)...), append(append(append(MatchRecordFlags(cfg), RatingFlags(cfg)...), IssuesFlags(cfg)...), RulesFlags(cfg)...)...), append(append(MapFlags(cfg), MapsFlags(o.ExeDir)...), ServeMapsFlags(cfg)...)...)...)
+	own = append(own, FairTeamsFlags(cfg)...)
 	if clientPackage {
 		own = append(own, "--client-package")
 	}

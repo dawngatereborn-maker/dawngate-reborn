@@ -92,6 +92,8 @@ type config struct {
 	mmBots               bool               // B10d: bots in a matchmade game's open seats (--mm-bots, on by default)
 	leaderboardMinGames  int                // LBFIX: the fewest games for the Leaderboard (--leaderboard-min-games)
 	ratingLeaderboard    bool               // RATING1: the Leaderboard ranks by skill rating (--rating-leaderboard, on by default)
+	fairTeams            bool               // BALANCE2: the balance button picks fair teams on the server (--fair-teams, off by default)
+	fairWordFrom         int                // test aid: the word on even teams from this many players a side (--fair-word-from)
 	showRating           bool               // RATINGSHOW1: players see their rating in the profile box (--show-rating, on by default)
 	guidesPublic         string             // SHOPGUIDES: the public guide policy (--guides-public open|curated|off)
 	guidesWriters        string             // SHOPGUIDES: --guides-writers, stored as the setting guides.writers ("-" clears)
@@ -753,6 +755,8 @@ func start(cfg config) (*instance, error) {
 	bz.LeaderboardMinGames = cfg.leaderboardMinGames
 	bz.RatingLeaderboard = cfg.ratingLeaderboard
 	bz.ShowRating = cfg.showRating
+	bz.FairTeams, bz.FairWordFrom = cfg.fairTeams, cfg.fairWordFrom
+	log.Logf("stub", "fair teams in custom lobbies (BALANCE2): %s (--fair-teams)", onOff(cfg.fairTeams))
 	bz.CustomBots = cfg.customBots
 	bz.LeftLossAfter = cfg.leftLossAfter
 	bz.NoHelloCheck = cfg.noHelloCheck
@@ -1461,6 +1465,8 @@ func Run(args []string, h Hooks) int {
 	fs.StringVar(&cfg.guidesModerators, "guides-moderators", "", `comma-separated persona names who may hide public guides (admins always may); stored as the setting guides.moderators; "-" clears it`)
 	fs.StringVar(&cfg.guidesSeed, "guides-seed", "", `the guides added once as public guides of --guides-seed-author: empty = the project's own (one per Shaper and role, from Decade's guides), "-" = none, or a JSON file of guides in the same form`)
 	fs.StringVar(&cfg.guidesSeedAuthor, "guides-seed-author", "Decade", `the persona the --guides-seed guides belong to; until it exists nothing is added`)
+	fairTeams := fs.String("fair-teams", "off", "a custom lobby's balance button picks fair teams on the server, from ratings, the players' own answer about their experience and the host's corrections (on), or the client's own by average rating (off)")
+	fs.IntVar(&cfg.fairWordFrom, "fair-word-from", 0, "test aid: with --fair-teams on the host sees how even the teams are from this many players a side (0 = 3)")
 	showRating := fs.String("show-rating", "on", `players see their own skill rating in the main menu's profile box once they have --leaderboard-min-games rated games (on), or no rating (off); the ratings are kept either way`)
 	level := fs.String("map", blaze.HostedLevel, "the map every hosted game loads: SM_Map_v5 (the game's map) or MM_Map_v3 (the cut one-lane map; every player's copy and the host copy need its zz_MM_Map_v3.snap) or a map of --maps, by its name or tag; a custom game's name tag may pick another (--custom-maps)")
 	fs.StringVar(level, "level", blaze.HostedLevel, "the same as --map")
@@ -1705,6 +1711,12 @@ func Run(args []string, h Hooks) int {
 		return 2
 	}
 	cfg.showRating = ratingOn
+	fairOn, fairErr := discordhook.ParseOnOff(*fairTeams)
+	if fairErr != nil {
+		fmt.Fprintln(os.Stderr, "dgserver: --fair-teams:", fairErr)
+		return 2
+	}
+	cfg.fairTeams = fairOn
 	switch cfg.guidesPublic {
 	case guides.PublicCurated, guides.PublicOpen, guides.PublicOff:
 	default:

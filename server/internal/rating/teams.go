@@ -26,7 +26,7 @@ const (
 	UnknownValue = 1300
 	// CorrectionStep is what one step of a host's correction ("plays stronger", "plays weaker") changes.
 	CorrectionStep = 150
-	maxCorrection  = 3
+	MaxCorrection  = 3
 	// OpenSeatValue is what the smaller side's open seat counts: nobody, or a bot, which plays below a newcomer.
 	OpenSeatValue = 1000
 	// shapeWeight is how much the sides' difference player by player (the best against the best, and so on) counts
@@ -74,7 +74,7 @@ func TeamValue(h store.History, mode string, exp Experience, correction int) flo
 		r = h.Rating.OrStart()
 	}
 	known := min(float64(r.Games)/NewcomerGames, 1)
-	return known*r.Value + (1-known)*exp.Start() + CorrectionStep*float64(max(-maxCorrection, min(correction, maxCorrection)))
+	return known*r.Value + (1-known)*exp.Start() + CorrectionStep*float64(max(-MaxCorrection, min(correction, MaxCorrection)))
 }
 
 // Split is one way to make the teams: a bit per player (in the order given) that plays on team 1, else team 0. Lead is
