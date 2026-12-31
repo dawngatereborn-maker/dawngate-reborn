@@ -76,12 +76,11 @@ ability_Artist_Q_Spatter[nAbilityFns.OnProjectileEnd] = function(myTable)
         pos, M.aoeRadius, nGetObjectsSortType.None, nTargetType.EnemyPlayers,
         myTable.myTeam, kObjIDNone, kObjIDNone, 0, 0
     )
-    local hitShaper = false
+    local shaperHits = 0
     if shapers ~= nil then
         for _, u in ipairs(shapers) do
-            if nGameObject.ValidateHostileTarget(myTable.myTeam, u) then
-                hitShaper = true
-                break
+            if nGameObject.IsAlive(u) and nGameObject.ValidateHostileTarget(myTable.myTeam, u) then
+                shaperHits = shaperHits + 1
             end
         end
     end
@@ -91,9 +90,9 @@ ability_Artist_Q_Spatter[nAbilityFns.OnProjectileEnd] = function(myTable)
         M.aoeCoefficient, M.descriptors, M.shredMod, myTable.rank, kNullAsset, true
     )
     nEffect.CreateEffect(false, M.aoeEffect, kObjIDNone, pos, kZeroVector, myTable.myObjectID, myTable.myTeam, 0.0, kObjIDNone, kZeroVector, 0.0)
-    if hitShaper then
+    if shaperHits > 0 then
         local cur = nGameObject.GetResourcePoints(myTable.myObjectID) or 0.0
-        local nxt = cur + 1.0
+        local nxt = cur + shaperHits
         if nxt > 4.0 then nxt = 4.0 end
         nGameObject.SetResourcePoints(myTable.myObjectID, nxt)
     end
