@@ -66,6 +66,8 @@ def main() -> None:
         for name in targets:
             src_path = os.path.join(HERE, f"{name}.as")
             dr.upload_stream(ssh, f"/tmp/hudping_build/{name}.as", open(src_path, "rb").read())
+        # LoadoutShare's helper: compiled into it, no class of its own in a movie
+        dr.upload_stream(ssh, "/tmp/hudping_build/LoadoutSync.as", open(os.path.join(HERE, "LoadoutSync.as"), "rb").read())
 
         compile_cmds = ["set -e", "cd /tmp/hudping_build"]
         for name in targets:

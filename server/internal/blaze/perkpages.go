@@ -71,6 +71,7 @@ func registerPerkPages(s *Server) {
 		}
 		r.Server.Log.Logf("blaze", "   account %d: perk page %d %q stored (version %d, %d shapes)",
 			r.Conn.Session.Account.UserID, page.ID, page.Name, page.Version, len(page.Shapes))
+		r.Server.perkSync.known(r.Conn.Session.Persona.ID, page.ID)
 		r.Server.pushPerkToMatch(r.Conn.Session.Persona.ID, page)
 		return UpdatePerkPageReply(PerkPageUpdateSuccess)
 	})

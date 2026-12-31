@@ -122,6 +122,7 @@ func (s *Server) AttachUI(ui *uichannel.Server) {
 	ui.Handle(CallLobbySetRules, func(user int64, args json.RawMessage) error { return s.lobbySetRules(user, args) })
 	s.attachDraftCalls(ui) // RULES5b, DRAFT1 (draft.go)
 	s.attachPerkCalls(ui)  // Shaper Select live loadout editor & codes (shaperselect_perks.go)
+	s.attachPerkSync(ui)   // its saved pages for the lobby's Loadouts screen (perksync.go)
 	ui.Handle(CallLobbySetReady, func(user int64, args json.RawMessage) error {
 		var a struct {
 			Ready *bool `json:"ready"`

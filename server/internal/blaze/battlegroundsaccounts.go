@@ -28,6 +28,7 @@ func registerBattlegroundsAccounts(s *Server) {
 			return nil
 		}
 		id := r.Conn.Session.Persona.ID
+		r.Server.perkSync.allKnown(id)
 		return CompleteAccountDataReply(r.Server.basicDataOf(acct, id), InventoryOf(acct, r.Server.Content), acct.PerkPages)
 	})
 	registerPerkPages(s)

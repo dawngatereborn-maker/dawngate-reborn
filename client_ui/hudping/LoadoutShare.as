@@ -32,7 +32,6 @@ package {
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
     import flash.external.ExternalInterface;
-    import flash.net.SharedObject;
     import flash.system.System;
     import flash.text.TextField;
     import flash.text.TextFieldType;
@@ -43,7 +42,6 @@ package {
 
     public class LoadoutShare extends MovieClip {
         private static const PLACEHOLDER:String = "Paste loadout code...";
-        private static const SYNC_SO_NAME:String = "dg_ss_perk_sync";
         private static const B62:String = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
         // Canonical ascending Spiritstone catalogID table (87 entries, matches loadout_code.py)
@@ -66,6 +64,13 @@ package {
             279208832,279208833,279208834,279208835,279208836,279208837,279208838,279208839,
             279739442,280536869,281832550,281832551,281832552,281832553,281832554
         ];
+
+        private var sync:LoadoutSync = new LoadoutSync();
+        private var changed:Object = {};        // page id -> the page as Shaper select saved it (LoadoutSync)
+        private var lastSynced:Object = null;
+        private var edited:Boolean = false;     // the mouse was used since this page came up: its stones may be the player's
+        private var shown:Boolean = false;
+        private var lookIn:int = 0;
 
         private var shapeIdToIdx:Object = null;
         private var gemIdToIdx:Object = null;
@@ -153,8 +158,13 @@ package {
                 positionBar();
                 refreshLibCache();
                 lastPageKey = getActivePageKey();
-                checkShaperSelectSync();
+                addEventListener(Event.REMOVED_FROM_STAGE, onGone, false, 0, false);
                 return;
+            }
+            sync.tick();
+            if (--lookIn <= 0) {
+                lookIn = 15;
+                lookIfShown();
             }
             syncActivePage();
             if (applyQueue != null) {
@@ -163,6 +173,45 @@ package {
             if (toastSprite != null && toastSprite.visible && getTimer() >= toastUntilMs) {
                 toastSprite.visible = false;
             }
+        }
+
+        private function onGone(e:Event):void {
+            sync.stop();
+            shown = false;
+            if (stage != null) stage.removeEventListener(MouseEvent.MOUSE_DOWN, onAnyMouseDown, true);
+        }
+
+        private function onAnyMouseDown(e:MouseEvent):void {
+            edited = true;
+        }
+
+        // The screen came up: what did Shaper select save since? Shaper select's own copy of this screen has its pages from
+        // the server anyway.
+        private function lookIfShown():void {
+            var now:Boolean = stage != null;
+            for (var o:DisplayObject = this; now && o != null; o = o.parent) {
+                now = o.visible;
+            }
+            if (now == shown) return;
+            shown = now;
+            sync.stop();
+            changed = {};
+            if (!now || inShaperSelect()) return;
+            edited = false;
+            stage.addEventListener(MouseEvent.MOUSE_DOWN, onAnyMouseDown, true, 0, false);
+            sync.ask(onChangedPages);
+        }
+
+        private function inShaperSelect():Boolean {
+            var ext:Object = getExt();
+            return ext != null && ext.hasOwnProperty("isShaperSelect") && ext["isShaperSelect"] === true;
+        }
+
+        private function onChangedPages(pages:Array):void {
+            for (var i:int = 0; i < pages.length; i++) {
+                if (pages[i] != null && pages[i].shapes is Array) changed[String(uint(pages[i].id))] = pages[i];
+            }
+            checkShaperSelectSync();
         }
 
         private function getActivePageKey():String {
@@ -204,6 +253,7 @@ package {
 
             // Cancel any in-progress staggered apply so stones never spill onto the new page
             if (applyQueue != null) {
+                if (applyIsSync && lastSynced != null) changed[String(uint(lastSynced.id))] = lastSynced; // again when it's back
                 applyQueue = null;
             }
 
@@ -229,6 +279,7 @@ package {
             } else {
                 setPlaceholderState(true);
             }
+            edited = false;
             checkShaperSelectSync();
         }
 
@@ -269,20 +320,16 @@ package {
         }
 
         private function checkShaperSelectSync():void {
-            if (applyQueue != null || lastPageKey.indexOf("p_") != 0) return;
-            var extChk:Object = getExt();
-            if (extChk != null && extChk.hasOwnProperty("isShaperSelect") && extChk["isShaperSelect"] === true) return;
+            if (applyQueue != null || lastPageKey.indexOf("p_") != 0 || inShaperSelect()) return;
             var pidStr:String = lastPageKey.substring(2);
+            if (!changed.hasOwnProperty(pidStr)) return;
+            var rec:Object = changed[pidStr];
+            delete changed[pidStr];
+            lastSynced = rec;
+            if (edited) return; // the player was quicker: their stones stay, and their save counts
             try {
-                var so:SharedObject = SharedObject.getLocal(SYNC_SO_NAME, "/");
-                if (so == null || so.data == null || so.data.pages == null) return;
-                if (!so.data.pages.hasOwnProperty(pidStr)) return;
-                var rec:Object = so.data.pages[pidStr];
-                delete so.data.pages[pidStr];
-                so.flush();
-                if (rec == null || rec.code == null) return;
-
-                var syncCode:String = String(rec.code);
+                var syncShapes:Array = savedShapes(rec.shapes as Array);
+                var syncCode:String = encodeLoadout(syncShapes);
                 var syncName:String = (rec.name != null) ? String(rec.name) : "";
                 var curCode:String = encodeLoadout(extractCurrentBoardShapes());
                 var curName:String = "";
@@ -292,7 +339,7 @@ package {
                 } catch (nfErr:Error) {}
 
                 if (curCode == syncCode && (syncName.length == 0 || curName == syncName)) {
-                    return; // Client already matches server (e.g. after a fresh relogin)
+                    return; // Client already matches server
                 }
 
                 var decoded:Array = decodeLoadout(syncCode);
@@ -322,6 +369,20 @@ package {
                 applySyncName = syncName;
                 stepApply();
             } catch (err:Error) {}
+        }
+
+        // the server's page as encodeLoadout takes it
+        private function savedShapes(list:Array):Array {
+            var out:Array = [];
+            for (var i:int = 0; i < list.length; i++) {
+                var gems:Array = [];
+                var gs:Array = list[i].gems as Array;
+                for (var j:int = 0; gs != null && j < gs.length; j++) {
+                    gems.push({ sockIdx: int(gs[j].s), catalogId: uint(gs[j].id) });
+                }
+                out.push({ catalogId: uint(list[i].id), cell: int(list[i].cell), rot: int(list[i].rot) & 3, gems: gems });
+            }
+            return out;
         }
 
         private function setInputCodeText(txt:String):void {
@@ -826,6 +887,11 @@ package {
                 applyQueue = null;
                 applyIsSync = false;
                 applySyncName = "";
+                if (wasSync && applySkippedShapes + applySkippedGems > 0) {
+                    // not saved: the server keeps the whole page, and the next look at this screen tries again
+                    showToast("Couldn't load the page saved in Shaper select", 0x2B1212, 0xB84646, 0xFFCCCC, 3200);
+                    return;
+                }
                 if (wasSync && sName.length > 0) {
                     try {
                         if ("OnSubmitLoadoutName" in ext) ext.OnSubmitLoadoutName(sName);

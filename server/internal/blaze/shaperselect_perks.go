@@ -216,6 +216,7 @@ func (s *Server) perkSave(user int64, args json.RawMessage) error {
 	}
 	s.Log.Logf("blaze", "   account %d: perk.save page %d %q stored (version %d, %d shapes)",
 		acct.UserID, saved.ID, saved.Name, saved.Version, len(saved.Shapes))
+	s.perkSync.changed(user, saved.ID)
 	s.pushPerkToMatch(user, saved)
 	wire := toPerkPageWire(saved)
 	s.UI.Send(user, EventPerkSaved, PerkSavedWire{OK: true, ID: saved.ID, Page: &wire})

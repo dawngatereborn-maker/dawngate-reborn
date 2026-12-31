@@ -86,6 +86,7 @@ type Server struct {
 	// one session sees the client's popup for each code, then logs in. Not for real servers.
 	TestLoginErrors []uint16
 	testLoginTries  atomic.Int64
+	perkSync        perkSync // the loadout pages saved past the client (perksync.go)
 	// Accounts is the login check's sign-up policy (dgserver --signup, --signups-per-address; internal/accounts):
 	// the zero value is open sign-up without a cap. Every login's password is checked against the account's hash.
 	Accounts accounts.Policy

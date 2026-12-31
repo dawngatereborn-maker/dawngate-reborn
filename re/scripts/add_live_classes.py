@@ -20,6 +20,8 @@ sorts after every other one:
               background, so that their text stays readable over a full Home page
     menu      no class: the main menu's plus beside the Waypoints shows only while the server allows a top-up
               (menu_topup.py)
+    loadouts  the repo's LoadoutShare (client_ui/hudping, the code bar of the lobby's Loadouts screen) in place of the one
+              UI/Scaleform/Battlegrounds/Perks.gfx has
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     pings     no class: voice lines for the danger and on my way pings of the Shapers without one (ping_voices.py)
 
@@ -50,7 +52,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "menu": (), "camps": (), "pings": ()}
+        "menu": (), "loadouts": (), "camps": (), "pings": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -69,6 +71,9 @@ PORTRAIT_ART = os.path.join(plm.REPO, "client_ui", "collection", "portraits")
 # a class the front end's movie has already: the name of its DoABC tag, and the compiled class that takes its place
 PING_TAG = b"hudinfoping"
 PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
+PERKS_MOVIE = "UI/Scaleform/Battlegrounds/Perks.gfx"
+SHARE_TAG = b"loadoutshare"
+SHARE_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "LoadoutShare.abc")
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -157,7 +162,7 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         for spec, names in SETS[k]:
             classes.setdefault(spec, []).extend(names)
     textures = {src for src, _ in HUD_TEXTURES} if "hud" in sets else set()
-    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH} | textures,
+    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE} | textures,
                    skip)
     if "profile" in sets and plm.WEB_ROOT_PATH not in movies:
         raise plm.MovieError(f"no archive has {plm.WEB_ROOT_PATH}: ProfilePage would not know the server")
@@ -210,6 +215,13 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
             raise plm.MovieError(f"{late[0]} sorts after ours and holds camp assets of its own: leave camps out")
         files.extend(camp_dots.build({p: raw for p, (_, raw) in found.items()}))
         notes.append("minimap: the buff camps' dots in their buff's color")
+    if "loadouts" in sets:
+        if PERKS_MOVIE not in movies:
+            raise plm.MovieError(f"no archive has {PERKS_MOVIE}")
+        archive, raw = movies[PERKS_MOVIE]
+        with open(SHARE_ABC, "rb") as f:
+            files.append((PERKS_MOVIE, replace_class(raw, SHARE_TAG, f.read())))
+        notes.append(f"{PERKS_MOVIE}: from {archive}, LoadoutShare from the repo")
     if "pings" in sets:
         cuts = ping_voices.read_cuts(ping_cuts) if ping_cuts else {}
         files.append((ping_voices.PATH, ping_voices.build(cuts)))
@@ -232,7 +244,7 @@ def main(argv):
     try:
         if a.list:
             for path, (archive, raw) in sorted(shown(a.data, {plm.SPECS[k].movie_path for v in SETS.values() for k, _ in v} |
-                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH}, os.path.basename(out)).items()):
+                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE}, os.path.basename(out)).items()):
                 line = f"{path}: {archive}"
                 if path.endswith(".gfx"):
                     ids, _, _, _ = plm.scan(zlib.decompress(raw[8:]))
