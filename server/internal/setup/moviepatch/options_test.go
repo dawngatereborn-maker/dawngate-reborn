@@ -125,17 +125,17 @@ func TestOptionsKeyBindingTags(t *testing.T) {
 			t.Errorf("tag %d: code %d, want %d", i, tags[i].code, code)
 		}
 	}
-	if d := sp.Tags[tags[1].start:tags[1].end]; !bytes.HasPrefix(d, []byte("\x01\x00\x00\x00keybindsearch\x00")) {
-		t.Errorf("DoABC %x…: not lazy and named keybindsearch", d[:16])
+	if d := sp.Tags[tags[1].start:tags[1].end]; !bytes.HasPrefix(d, []byte("\x01\x00\x00\x00keybindpage\x00")) {
+		t.Errorf("DoABC %x…: not lazy and named keybindpage", d[:16])
 	}
 	ps, err := pairs(sp.Tags, tags[2].start, tags[2].end)
 	if err != nil || len(ps) != 1 || ps[0] != (pair{sp.CharID, sp.Class}) {
 		t.Errorf("SymbolClass %+v, %v", ps, err)
 	}
 	abc := sp.Tags[tags[1].start:tags[1].end]
-	for _, s := range []string{"dgKeyBindSearchBox", "Search key bindings...", "keyTypes", "resetBtn", "dataProvider", "Global.ForceTranslateString"} {
+	for _, s := range []string{"QUICK CAST ALL", "Smart Cast Ability ", "resetBtn", "dataProvider", "Options.OnKeyBind", "UI/Scaleform/Options/keys/"} {
 		if !bytes.Contains(abc, []byte(s)) {
-			t.Errorf("KeyBindSearch ABC lacks %q", s)
+			t.Errorf("KeyBindPage ABC lacks %q", s)
 		}
 	}
 }
@@ -190,7 +190,7 @@ func TestBuildOptions854(t *testing.T) {
 		t.Fatal(err)
 	}
 	ks, err := scan(inflate(t, kmovie[8:]))
-	if err != nil || !ks.names["KeyBindSearch"] || !ks.ids[2000] || !ks.depths[2000] {
+	if err != nil || !ks.names["KeyBindPage"] || !ks.ids[2000] || !ks.depths[2000] {
 		t.Errorf("the patched keybinding movie: %v; %v", err, ks.names)
 	}
 	again, _ := Options.Build(raw)

@@ -40,23 +40,24 @@ var OptionsSound = Spec{What: "the Options menu's Use Classic Music check box", 
 	Rel: "game/Data/zz_Options.snap", MoviePath: "UI/Scaleform/Options/Options_Sound.gfx",
 	Class: "ClassicMusicOption", CharID: 2000, Depth: 2000, Tags: OptionsSoundTags}
 
-// OptionsKeyBindingTags are the Options menu's Key Bindings tab's four tags (KeyBindSearch): adds a live
-// search bar next to the Gameplay/Spectator dropdown.
+// OptionsKeyBindingTags are the Options menu's Key Bindings tab's four tags (client_ui/options, KeyBindPage):
+// the whole tab, drawn over the game's own list. Its pictures (client_ui/options/keys) come with zz_zzzProfile.snap
+// (re/scripts/add_live_classes.py); without them the keys are plain dark boxes.
 var OptionsKeyBindingTags = mustHex(optionsKeyBindingTagsHex)
 
 //go:embed optionskeybinding_tags.hex
 var optionsKeyBindingTagsHex string
 
-// OptionsKeyBinding is the Options menu's keybind search bar in the Key Bindings tab:
+// OptionsKeyBinding is the Options menu's Key Bindings tab:
 // UI/Scaleform/Options/Options_KeyBinding.gfx from game\Data\Options.snap, packed into game\Data\zz_Options.snap.
 // The tab's character ids end at 96 and its root depths at 33, so 2000 is free.
-var OptionsKeyBinding = Spec{What: "the Options menu's key binding search bar", Source: "game/Data/Options.snap",
+var OptionsKeyBinding = Spec{What: "the Options menu's Key Bindings tab", Source: "game/Data/Options.snap",
 	Rel: "game/Data/zz_Options.snap", MoviePath: "UI/Scaleform/Options/Options_KeyBinding.gfx",
-	Class: "KeyBindSearch", CharID: 2000, Depth: 2000, Tags: OptionsKeyBindingTags}
+	Class: "KeyBindPage", CharID: 2000, Depth: 2000, Tags: OptionsKeyBindingTags}
 
 // Options is the Options menu's custom controls: Options_GameSettings.gfx (drag scroll, attack move cursor,
 // frame rate limit), Options_Graphics.gfx (HUD Scale), Options_Sound.gfx (Enable Classic Music), and
-// Options_KeyBinding.gfx (keybind search bar) from game\Data\Options.snap into game\Data\zz_Options.snap.
+// Options_KeyBinding.gfx (the Key Bindings tab) from game\Data\Options.snap into game\Data\zz_Options.snap.
 var Options = Spec{What: "the Options menu's drag scroll check box", Source: "game/Data/Options.snap",
 	Rel: "game/Data/zz_Options.snap", MoviePath: "UI/Scaleform/Options/Options_GameSettings.gfx",
 	Class: "DragGrabOption", CharID: 2000, Depth: 2000, Tags: OptionsTags,
