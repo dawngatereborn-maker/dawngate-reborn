@@ -92,15 +92,24 @@ func TestLobbyPreview(t *testing.T) {
 	for i, p := range []struct {
 		a, b, winner int
 		line, empty  string
-	}{{4, 5, 0, "Blind pick · 9 of 10 players", "Open seat"}, {5, 5, 0, "choosing Shapers", ""}, {4, 3, 0, "Blind pick · 7 players and 3 bots", "Bot"},
+	}{{4, 5, 0, "Blind pick · 9 of 10 players", "Open seat"}, {5, 5, 0, "Choosing Shapers", ""}, {4, 3, 0, "Blind pick · 7 players and 3 bots", "Bot"},
 		{5, 5, 1, "Mortal Team won in 32:10", ""}} {
 		b := lobbyOf(p.a, p.b)
+		if i > 0 {
+			b.Title = "Decade's match"
+		}
 		b.Line, b.Empty, b.Winner, b.Counts = "The Dawngate · "+p.line, p.empty, p.winner, p.winner == 0
 		for t := range b.Teams {
 			for j := range b.Teams[t] {
 				f, k := &b.Teams[t][j], 5*t+j
+				if f.Name[0] == 'W' {
+					f.Name = "Emberwyn"
+				}
 				if i == 1 {
 					f.Sub = "Choosing"
+				}
+				if raw, err := os.ReadFile(filepath.Join(filepath.Dir(string(file)), "lobbyart", "avatars", fmt.Sprintf("%d.png", k))); err == nil {
+					f.Icon, _, _ = image.Decode(bytes.NewReader(raw))
 				}
 				if i >= 2 {
 					f.Sub = shaper[k]

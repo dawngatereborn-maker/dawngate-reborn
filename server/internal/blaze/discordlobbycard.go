@@ -207,9 +207,9 @@ func (c *lobbyCards) picture(v LobbyView, names bool) LobbyPicture {
 			who += " in " + clock(v.Over.Length)
 		}
 	case v.Over.Done:
-		who = "ended without a result"
+		who = "Ended without a result"
 	case v.Picking:
-		who = "choosing Shapers"
+		who = "Choosing Shapers"
 	default:
 		if v.Pick != "" {
 			line = append(line, v.Pick)

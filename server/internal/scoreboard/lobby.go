@@ -113,7 +113,7 @@ const (
 	LobbyWidth  = 1120
 	lobHeader   = 322
 	lobBarY     = 326
-	lobBarH     = 17
+	lobBarH     = 10
 	lobTeamsY   = 372
 	lobEdge     = 20
 	lobGap      = 16
@@ -121,17 +121,18 @@ const (
 	lobRow      = 105
 	lobIcon     = 87
 	maxLobbyCap = 10
+	lobTitleW   = 560
 )
 
 var (
-	lobBack  = color.RGBA{0x17, 0x13, 0x1a, 0xff}
-	lobPlain = color.RGBA{0x3a, 0x26, 0x2a, 0xff}
-	lobGold  = color.RGBA{0xff, 0xe9, 0xa8, 0xff}
+	lobBack  = color.RGBA{0x0c, 0x0b, 0x0d, 0xff}
+	lobPlain = color.RGBA{0x2c, 0x28, 0x2e, 0xff}
+	lobCream = color.RGBA{0xff, 0xf4, 0xe2, 0xff}
 	lobCrown = color.RGBA{0xff, 0xd7, 0x6a, 0xff}
-	lobWhite = color.RGBA{0xff, 0xff, 0xff, 0xff}
-	lobEmpty = color.RGBA{0x3a, 0x32, 0x3a, 0xff}
-	lobTeam  = [2][2]color.RGBA{{{0x24, 0x49, 0x7d, 0xff}, {0x14, 0x26, 0x40, 0xff}}, {{0x7d, 0x2b, 0x2a, 0xff}, {0x3b, 0x15, 0x18, 0xff}}}
-	lobPiece = [2][2]color.RGBA{{{0x6f, 0xb1, 0xff, 0xff}, {0x2f, 0x6f, 0xd0, 0xff}}, {{0xff, 0x8a, 0x72, 0xff}, {0xcf, 0x3c, 0x30, 0xff}}}
+	lobWhite = color.RGBA{0xff, 0xfb, 0xf5, 0xff}
+	lobEmpty = color.RGBA{0x2c, 0x28, 0x2e, 0xff}
+	lobTeam  = [2][2]color.RGBA{{{0x1a, 0x2f, 0x49, 0xff}, {0x12, 0x1c, 0x2b, 0xff}}, {{0x47, 0x1b, 0x1c, 0xff}, {0x25, 0x11, 0x14, 0xff}}}
+	lobPiece = [2][2]color.RGBA{{{0x54, 0xa6, 0xec, 0xff}, {0x54, 0xa6, 0xec, 0xff}}, {{0xe5, 0x48, 0x3f, 0xff}, {0xe5, 0x48, 0x3f, 0xff}}}
 )
 
 // LobbyHeight is the picture's height for a team size.
@@ -179,11 +180,27 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 	fill(img, img.Rect, lobBack)
 	l.drawHeader(img)
 	shadow := color.RGBA{0, 0, 0, 0xc0}
-	text := r.fit(title, b.Title, LobbyWidth-2*44)
-	r.text(img, title, 47, 125, text, shadow)
-	r.text(img, title, 44, 122, text, lobGold)
-	r.text(img, line, 46, 280, b.Line, shadow)
-	r.text(img, line, 44, 278, b.Line, lobWhite)
+	head := title // the title keeps clear of the art on the right: smaller, then cut
+	for size := 64.0; size >= 46 && r.measure(head, b.Title) > lobTitleW; size -= 6 {
+		f, err := mk(r.headF, r.fbHead, size)
+		if err != nil {
+			return nil, err
+		}
+		head = f
+	}
+	text := r.fit(head, b.Title, lobTitleW)
+	r.text(img, head, 47, 119, text, shadow)
+	r.text(img, head, 44, 116, text, lobCream)
+	// two lines: where and how, then who
+	where, who := "", b.Line
+	if i := strings.LastIndex(b.Line, " · "); i >= 0 {
+		where, who = b.Line[:i], b.Line[i+len(" · "):]
+	}
+	for i, l := range []string{who, where} {
+		y, c := 206+i*54, []color.RGBA{lobCream, mix(lobCream, lobBack, 0.68)}[i]
+		r.text(img, line, 46, y+2, l, shadow)
+		r.text(img, line, 44, y, l, c)
+	}
 	// a piece per seat, Mortal's players first, then Spirit's
 	n, a := 2*cap, len(b.Teams[0])
 	both := a + len(b.Teams[1])
@@ -205,7 +222,8 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 		x0 := lobEdge + t*(pw+lobGap)
 		panel := image.Rect(x0, lobTeamsY, x0+pw, lobTeamsY+lobTeamHead+cap*lobRow)
 		gradient(img, panel, lobTeam[t], 12)
-		fillOver(img, image.Rect(panel.Min.X+1, panel.Min.Y+1, panel.Max.X-1, panel.Min.Y+lobTeamHead), color.RGBA{0xff, 0xff, 0xff, 0x14})
+		fillOver(img, image.Rect(panel.Min.X+1, panel.Min.Y+1, panel.Max.X-1, panel.Min.Y+lobTeamHead), color.RGBA{0xff, 0xff, 0xff, 0x0a})
+		fill(img, image.Rect(panel.Min.X+12, panel.Min.Y, panel.Max.X-12, panel.Min.Y+4), lobPiece[t][0])
 		base := baseline(count, panel.Min.Y, lobTeamHead)
 		r.text(img, team, x0+24, base, b.Names[t], lobWhite)
 		c, cc := "", lobWhite
@@ -217,7 +235,7 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 		r.text(img, count, panel.Max.X-24-r.measure(count, c), base, c, cc)
 		for i := range cap {
 			y := panel.Min.Y + lobTeamHead + i*lobRow
-			fillOver(img, image.Rect(x0, y, panel.Max.X, y+1), color.RGBA{0xff, 0xff, 0xff, 0x20})
+			fillOver(img, image.Rect(x0, y, panel.Max.X, y+1), color.RGBA{0xff, 0xff, 0xff, 0x12})
 			ix, iy := x0+18, y+(lobRow-lobIcon)/2
 			icon := image.Rect(ix, iy, ix+lobIcon, iy+lobIcon)
 			nx, nb := ix+lobIcon+24, baseline(name, y, lobRow)
@@ -240,7 +258,7 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 					letter = strings.ToUpper(string(c))
 					break
 				}
-				r.centred(img, title, icon.Min.X+lobIcon/2, baseline(title, icon.Min.Y, lobIcon), letter, lobGold)
+				r.centred(img, title, icon.Min.X+lobIcon/2, baseline(title, icon.Min.Y, lobIcon), letter, lobCream)
 			}
 			room := panel.Max.X - 24 - nx
 			cy := y + (lobRow-36)/2
@@ -326,7 +344,7 @@ func (l *LobbyRenderer) drawHeader(img *image.RGBA) {
 	draw.CatmullRom.Scale(img, area, l.header, image.Rect(x, y, x+cw, y+ch), draw.Src, nil)
 	for y := range lobHeader {
 		for x := range LobbyWidth {
-			left := 1 - clamp((float64(x)-0.10*LobbyWidth)/(0.50*LobbyWidth))
+			left := 1 - clamp((float64(x)-0.10*LobbyWidth)/(0.38*LobbyWidth))
 			low := clamp((float64(y) - 0.62*lobHeader) / (0.38 * lobHeader))
 			if a := 1 - (1-0.9*left)*(1-low); a > 0 {
 				img.SetRGBA(x, y, mix(lobBack, img.RGBAAt(x, y), a))

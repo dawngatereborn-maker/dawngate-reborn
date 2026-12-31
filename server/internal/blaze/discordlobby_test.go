@@ -247,7 +247,7 @@ func TestDiscordLobbyCard(t *testing.T) {
 	v.Open, v.Started, v.Picking = false, true, true
 	next(v)
 	step("picking", "Match starting", "Players are choosing their Shapers", false, true)
-	if p := drawn[len(drawn)-1]; p.Title != "Al*ce's match" || p.Line != "The Dawngate · choosing Shapers" || p.Teams[0][0].Sub != "Choosing" {
+	if p := drawn[len(drawn)-1]; p.Title != "Al*ce's match" || p.Line != "The Dawngate · Choosing Shapers" || p.Teams[0][0].Sub != "Choosing" {
 		t.Errorf("picking %+v", p)
 	}
 	v = view(9)
