@@ -82,7 +82,7 @@ func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (disco
 		}
 		return ""
 	}
-	e := discordhook.Embed{}
+	e := discordhook.Embed{Footer: &discordhook.Footer{Text: "Unofficial, made by fans"}}
 	m := discordhook.Message{Live: true}
 	picture := true
 	switch {
