@@ -109,7 +109,7 @@ package {
             44, "Print", "Print Screen", 45, "Insert", "", 46, "Del", "Delete", 47, "Help", "", 12, "Num Center", "",
             14, "Num Enter", "", 106, "Num *", "", 107, "Num +", "", 109, "Num -", "", 110, "Num .", "", 111, "Num /", "",
             144, "Num Lock", "", 145, "Scroll Lock", "", 186, ";", "", 187, "=", "", 188, ",", "", 189, "-", "", 190, ".", "",
-            191, "/", "", 192, "`", "", 219, "[", "", 220, "\\", "", 221, "]", "", 222, "'", "", 223, "\u00A7", "", 167, "\u00BD", "",
+            191, "/", "", 192, "`", "", 219, "[", "", 220, "\\", "", 221, "]", "", 222, "'", "", 226, "<>", "", 223, "\u00A7", "", 167, "\u00BD", "",
             1000, "Left Mouse", "", 1001, "Middle Mouse", "", 1002, "Right Mouse", "", 1003, "Mouse 4", "", 1004, "Mouse 5", ""];
         private static const MOUSE:Array = [1000, 1002, 1001, 1003, 1004]; // the player's button number -> the key's code
         private static const SHIFT:uint = 1, CTRL:uint = 2, ALT:uint = 4;
@@ -358,7 +358,30 @@ package {
                 }
             }
             var c:* = keyCode[s];
-            return c === undefined || c == null ? 0 : int(c) * 8 + m;
+            if (c === undefined || c == null) {
+                c = unnamed(s);
+            }
+            return int(c) * 8 + m;
+        }
+
+        // a key the game has no name for, such as the one beside the left Shift in Europe: its text ends in the bare code
+        // (0x000000E2). 0: no such text
+        private function unnamed(s:String):int {
+            var at:int = s.lastIndexOf("0x"), n:int = 0;
+            if (at < 0 || s.length != at + 10) {
+                return 0;
+            }
+            for (var i:int = at + 2; i < s.length; i++) {
+                var d:int = "0123456789ABCDEF".indexOf(s.charAt(i).toUpperCase());
+                if (d < 0) {
+                    return 0;
+                }
+                n = n * 16 + d;
+            }
+            if (n > 0 && keyName[n] === undefined) {
+                keyName[n] = "Key " + n;
+            }
+            return n;
         }
 
         // the keys of both sets as the game has them now; reset: that set's defaults first
@@ -577,12 +600,12 @@ package {
                 return;
             }
             var l:Object = listNow();
-            if (l !== listSeen) { // Options.as filled its list again: the keys may be others (a login's keys arrived)
+            if (l !== listSeen && bind == null) { // Options.as filled its list again: the keys may be others (a login's keys
+                // arrived). While the page waits for a key this waits too
                 listSeen = l;
-                if (bind == null) {
-                    load();
-                    dirty = true;
-                }
+                load();
+                readQuick();
+                dirty = true;
             }
             if (dirty) {
                 draw();
