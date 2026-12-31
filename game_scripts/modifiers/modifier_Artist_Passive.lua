@@ -37,11 +37,8 @@ modifier_Artist_Passive.eAbility = nUtil.SPID("ability_Artist_E_Saturate")
 modifier_Artist_Passive.rAbility = nUtil.SPID("ability_Artist_R_Prism")
 modifier_Artist_Passive.readyMod = nUtil.SPID("modifier_Artist_Passive_Ready")
 modifier_Artist_Passive.cdMod = nUtil.SPID("modifier_Artist_Passive_Cooldown")
-modifier_Artist_Passive.chargeMod = nUtil.SPID("modifier_Artist_E_Charges")
-modifier_Artist_Passive.rechargeMod = nUtil.SPID("modifier_Artist_E_Recharge")
 modifier_Artist_Passive.hitEffect = nUtil.GetAsset("resonance_impact_effect.ServerEventDef")
 modifier_Artist_Passive.initDoneKey = nUtil.SPID("zeriInspInit")
-modifier_Artist_Passive.eInitDoneKey = nUtil.SPID("zeriEChargeInit")
 
 nAbility.RegisterAbility("modifier_Artist_Passive")
 
@@ -86,33 +83,6 @@ local function zeriUpdateWPassive(myTable)
     end
 end
 
-local function zeriEnsureECharges(myTable)
-    local M = modifier_Artist_Passive
-    local me = myTable.myObjectID
-    local eRank = nAbility.GetAbilityRank(me, M.eAbility) or 0
-    if eRank < 1 then
-        return
-    end
-    local eInited = nAgent.GetBlackboardData_Bool(me, M.eInitDoneKey)
-    if not eInited then
-        nAgent.SetBlackboardData_Bool(me, M.eInitDoneKey, true, nPlayerMessageSendType.NoPlayers)
-        -- Grant 2 starting charges when E is first learned
-        nModifier.RequestModifier(me, me, M.chargeMod, myTable.snapshot, 1, kZeroVector, nil)
-        nModifier.RequestModifier(me, me, M.chargeMod, myTable.snapshot, 1, kZeroVector, nil)
-        return
-    end
-    local cur = 0
-    if nModifier.AgentHasModifierMatchingGUID(me, M.chargeMod) then
-        local cid = nModifier.GetFirstModifierByGUID(me, M.chargeMod)
-        if cid ~= nil and cid ~= kObjIDNone then
-            cur = nModifier.GetStackCount(cid) or 0
-        end
-    end
-    if cur < 2 and not nModifier.AgentHasModifierMatchingGUID(me, M.rechargeMod) then
-        nModifier.RequestModifier(me, me, M.rechargeMod, myTable.snapshot, 1, kZeroVector, nil)
-    end
-end
-
 modifier_Artist_Passive[nAbilityFns.TranslateToken] = function(myTable)
     local M = modifier_Artist_Passive
     local tok = myTable.token
@@ -139,14 +109,12 @@ modifier_Artist_Passive[nAbilityFns.Activate] = function(myTable)
         nModifier.RequestModifier(me, me, M.readyMod, myTable.snapshot, 1, kZeroVector, nil)
     end
     zeriUpdateWPassive(myTable)
-    zeriEnsureECharges(myTable)
 end
 
 modifier_Artist_Passive[nAbilityFns.Tick] = function(myTable)
     local M = modifier_Artist_Passive
     while true do
         zeriUpdateWPassive(myTable)
-        zeriEnsureECharges(myTable)
         nThread.WaitForXSeconds(M.tickRate, myTable.snapshot)
     end
 end
@@ -173,8 +141,6 @@ modifier_Artist_Passive[nAbilityFns.OnAbilityRankUp] = function(myTable)
     local M = modifier_Artist_Passive
     if myTable.rankUpAbility == M.wAbility then
         zeriUpdateWPassive(myTable)
-    elseif myTable.rankUpAbility == M.eAbility then
-        zeriEnsureECharges(myTable)
     end
     return true
 end

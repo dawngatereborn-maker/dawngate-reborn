@@ -11,7 +11,7 @@ ability_Artist_W_Shred.hasteCoefficient = 0.6
 ability_Artist_W_Shred.descriptors = nDescriptors.IsBuff
 ability_Artist_W_Shred.range = { 17.65 }
 ability_Artist_W_Shred.shouldPursue = true
-ability_Artist_W_Shred.targetType = nBit.Or(nTargetType.AllyPlayers, nTargetType.Self)
+ability_Artist_W_Shred.targetType = nTargetType.AllyPlayers
 ability_Artist_W_Shred.interfaceType = nAbilityInterfaceType.CreatureTarget
 ability_Artist_W_Shred.cooldownType = nCooldownType.Manual
 ability_Artist_W_Shred.faceTargetOnCreate = false
@@ -36,10 +36,21 @@ local function zeriApplyMuse(tgt, caster, snap, rank)
     nModifier.RequestModifier(tgt, caster, M.statShareMod, snap, rank, kZeroVector, nil)
 end
 
+ability_Artist_W_Shred[nAbilityFns.CanUse] = function(myTable)
+    local tgt = myTable.myTargetID
+    if tgt ~= nil and tgt ~= kObjIDNone and tgt == myTable.myObjectID then
+        return false
+    end
+    return true
+end
+
 ability_Artist_W_Shred[nAbilityFns.Tick] = function(myTable)
     local M = ability_Artist_W_Shred
     local me = myTable.myObjectID
     local tgt = myTable.myTargetID
+    if tgt == nil or tgt == kObjIDNone or tgt == me then
+        return false
+    end
     if nGameObject.IsMoving(me) then
         nGameObject.SetOverlayAnimationState(me, M.animationState)
     else
@@ -53,15 +64,10 @@ ability_Artist_W_Shred[nAbilityFns.Tick] = function(myTable)
     if nxt > 4.0 then nxt = 4.0 end
     nGameObject.SetResourcePoints(me, nxt)
 
-    if tgt == me then
-        zeriApplyMuse(me, me, myTable.snapshot, myTable.rank)
-        return
-    end
-
     local spawnPos = nGameObject.GetPosition(me) + M.particleOffset
     nProjectile.SpawnHomingProjectile(
         M, myTable, myTable.snapshot, M.projectileNoun, me, spawnPos, tgt, 0.0,
-        nBit.Or(nTargetType.AllyPlayers, nTargetType.Self),
+        nTargetType.AllyPlayers,
         M.projectileEffect, kNullAsset, kNullAsset, M.projectileSpeed,
         0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
         nil, myTable.rank, 1.0, kZeroVector, 0.0, 0.0, 0.0
