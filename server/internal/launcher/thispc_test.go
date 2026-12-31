@@ -182,7 +182,7 @@ func TestThisPCFlags(t *testing.T) {
 		t.Errorf("with the folder's Start-Server.ini: %s", f)
 	}
 	// never a Discord post from This PC: the ini's keys aren't passed, and server_flags' webhook is turned off after it
-	if strings.Contains(f, "webhooks/1/") || !strings.HasSuffix(f, "--discord-webhook= --discord-webhook-queue= --discord-webhook-result= --discord-webhook-server=") {
+	if strings.Contains(f, "webhooks/1/") || !strings.HasSuffix(f, "--discord-webhook= --discord-webhook-queue= --discord-webhook-result= --discord-webhook-server= --discord-webhook-crash=") {
 		t.Errorf("This PC's Discord flags: %s", f)
 	}
 }

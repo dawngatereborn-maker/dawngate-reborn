@@ -680,10 +680,12 @@ def main(argv):
                   f"the Go setup's zz_CollectionItems.snap is the same ({len(cbuilt)} bytes, SHA-256 {sha(cbuilt)[:16]})")
     import crash_prompt
     ini = "\r\n".join(["[Settings]", "YourEmail=x", "[MainDlg]", "SubHeaderText=Please send us this error report (%s) to",
-                       "YourEmail=the Waystone Games staff (%u/%u)", "SendReport=Send", ""])
+                       "YourEmail=the Waystone Games staff (%u/%u)", "MyConsent=I confirm that I am familiar with it",
+                       "MyConsent2=I confirm that I am familiar with it", "SendReport=Send", ""])
     got = crash_prompt.change(b"\xff\xfe" + ini.encode("utf-16-le"))[2:].decode("utf-16-le").split("\r\n")
-    check(got[:3] + got[5:] == ini.split("\r\n")[:3] + ini.split("\r\n")[5:] and got[3].count("%s") == 1
-          and got[4].count("%u") == 2 and "Waystone" not in "".join(got), "crash_prompt: its two texts change, nothing else")
+    check(got[:3] + got[7:] == ini.split("\r\n")[:3] + ini.split("\r\n")[7:] and got[3].count("%s") == 1
+          and got[4].count("%u") == 2 and "Waystone" not in "".join(got)
+          and got[5].split("=")[1] == got[6].split("=")[1], "crash_prompt: its four texts change, nothing else")
     if game:
         bsrc = os.path.join(game, "game", "Data", "Battlegrounds.snap")
         import menu_topup

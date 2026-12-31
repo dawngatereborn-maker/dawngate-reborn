@@ -3,20 +3,24 @@
 
     python -I re/scripts/crash_prompt.py "<client>/game/crashrpt_lang.ini" "<file to write>"
 
-The old texts name Waystone Games, which is closed, and promise that a report is sent. The launcher answers the
-report itself and passes it to nobody (launcher/front.go), so the window says that and where to tell us instead. Only the lines below change; the file keeps its
+The old texts name Waystone Games, which is closed. The launcher passes what helps to find the fault to the team of the
+server the player is on, without pictures, settings or names (server/internal/crashreport), so the window says that.
+Ship it only when the server takes reports. Only the lines below change; the file keeps its
 encoding (UTF-16 with a byte order mark) and line ends. A file without exactly one of each line is refused.
 Python 3.8 or newer, nothing else to install.
 """
 import sys
 
 # key -> (what the old text holds, the new text); all in [MainDlg]
+CONSENT = ("Send gives the server's team technical data of the crash, the end of the game's log and your notes. "
+           "Pictures of your screen, settings and PC names are left out.")
 TEXTS = {
     "SubHeaderText": ("send us this error report (%s)",
-                      "An error report (%s) was made on this PC. It is not sent to anyone."),
+                      "Send this error report (%s) to the Dawngate Reborn team to help fix the problem."),
     "YourEmail": ("Waystone Games",
-                  "(Optional) Your notes here are not sent either. To get help, tell us on the Dawngate Reborn "
-                  "Discord what you were doing.  (%u/%u char limit)"),
+                  "(Optional) Your Discord name, if the team may ask you about this crash.  (%u/%u char limit)"),
+    "MyConsent": ("I confirm that I am familiar", CONSENT),
+    "MyConsent2": ("I confirm that I am familiar", CONSENT),
 }
 
 

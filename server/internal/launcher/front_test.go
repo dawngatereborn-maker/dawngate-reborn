@@ -27,6 +27,7 @@ import (
 	"dawngate/server/internal/tdf"
 	"dawngate/server/internal/telemetry"
 	"dawngate/server/internal/tunnel"
+	"dawngate/server/internal/web"
 )
 
 // The front tests' addresses: two servers (another machine's each), the player's tunnel address, an address with
@@ -599,7 +600,7 @@ func TestFrontServerSwitch(t *testing.T) {
 	}
 	get("/dawngate/terms")
 	waitLog(t, logB, "GET /dawngate/terms", 1)
-	// a crash or error report stays here: the front answers it, the server never sees it
+	// the game's own form stays here: the front answers it, the server never sees it
 	if resp, err := http.Post("http://"+net.JoinHostPort(frontLocal, strconv.Itoa(DefaultFrontPorts.HTTP))+
 		"/crash/reportCrash/", "multipart/form-data; boundary=x", strings.NewReader("--x--\r\n")); err != nil {
 		t.Fatal(err)
@@ -610,6 +611,10 @@ func TestFrontServerSwitch(t *testing.T) {
 	waitLog(t, logB, "GET /dawngate/terms", 2)
 	if strings.Contains(readLogs(t, logB), "/crash/") {
 		t.Error("the crash report reached B")
+	}
+	// of a crash's report that the player sends, the server gets the clean part (TestCrashReportReachesServer)
+	if strings.Contains(readLogs(t, logB), web.CrashReportPath) {
+		t.Error("an empty form made a report")
 	}
 
 	// the file as written
