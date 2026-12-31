@@ -198,7 +198,7 @@ func TestHostedPracticeGame(t *testing.T) {
 	hs.expect(4, 0x14, fire.Notification, 0, "notifygamesetup_hosted_notification")
 	hs.expectNote(NotifyGameStateChangeID, GameStateChangeNotification(1, GameStateInGame))
 	// B7c: the game counted (a win: the main menu's wins), then POST_GAME
-	hs.expect(0x7802, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "b7c_extendeddataupdate_notification")
+	hs.expect(0x7802, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "practice_extendeddataupdate_notification")
 	hs.expect(4, NotifyGameStateChangeID, fire.Notification, 0, "notifygamestatechange_notification")
 	hs.expect(4, NotifyPlayerRemovedID, fire.Notification, 0, "notifyplayerremoved_notification")
 	hs.waitIdle()

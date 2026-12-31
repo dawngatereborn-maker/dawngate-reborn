@@ -154,9 +154,35 @@ func (ps *pipeSession) expectFrame(name string) {
 	}
 }
 
+// nextPast is next past the status messages about other players (UserUpdated and UserSessionExtendedDataUpdate), which
+// the server sends to everyone who knows a player whenever its presence is refreshed: it returns the first other frame,
+// or the first one of comp/cmd.
+func (ps *pipeSession) nextPast(comp, cmd uint16, what string) fire.Frame {
+	ps.t.Helper()
+	for {
+		f := ps.next(what)
+		status := f.Type == fire.Notification && f.Component == ComponentUserSessions &&
+			(f.Command == NotifyUserUpdated || f.Command == NotifyUserSessionExtendedDataUpdate)
+		if !status || f.Component == comp && f.Command == cmd {
+			return f
+		}
+	}
+}
+
+// expectPast is expect past those status messages (nextPast).
+func (ps *pipeSession) expectPast(comp, cmd uint16, typ fire.MsgType, id uint32, golden string) {
+	ps.t.Helper()
+	ps.check(ps.nextPast(comp, cmd, golden), comp, cmd, typ, id, golden)
+}
+
 // expect checks the next frame's header, and its payload against a writer case ("" = empty payload).
 func (ps *pipeSession) expect(comp, cmd uint16, typ fire.MsgType, id uint32, golden string) {
-	f := ps.next(golden)
+	ps.t.Helper()
+	ps.check(ps.next(golden), comp, cmd, typ, id, golden)
+}
+
+func (ps *pipeSession) check(f fire.Frame, comp, cmd uint16, typ fire.MsgType, id uint32, golden string) {
+	ps.t.Helper()
 	if f.Component != comp || f.Command != cmd || f.Type != typ || f.ID != id || f.Error != 0 {
 		ps.t.Errorf("%q: got header %#x/%#x %s id %d err %#x", golden, f.Component, f.Command, f.Type, f.ID, f.Error)
 	}

@@ -126,7 +126,7 @@ func TestArmyVote(t *testing.T) {
 				s.Left <= 0 || s.You == nil || *s.You != (DraftYou{team, seat}) || s.Own == nil ||
 				!reflect.DeepEqual(s.Own.Votes, []string{"", ""}) || !reflect.DeepEqual(s.Own.Locked, []bool{false, false}) ||
 				s.Vote == nil || s.Vote.Kind != "army" || s.Vote.Votes != nil || s.Vote.Locked != nil ||
-				s.Vote.Drawn != [2]string{} || len(s.Pool) != 35 {
+				s.Vote.Drawn != [2]string{} || len(s.Pool) != 36 {
 				t.Fatalf("%d.%d's first board %+v (vote %+v)", team, seat, s, s.Vote)
 			}
 		}
@@ -134,7 +134,7 @@ func TestArmyVote(t *testing.T) {
 	if s := first[4]; s.Phase != "vote" || s.You != nil || s.Own != nil || s.YourTurn || s.Vote == nil || s.Vote.Votes != nil {
 		t.Fatalf("the spectator's first board %+v", s)
 	}
-	if log := ts.log.String(); !strings.Contains(log, "game 1: the vote begins (ARMY1; Army Pick, seed 5, 35 shapers in the "+
+	if log := ts.log.String(); !strings.Contains(log, "game 1: the vote begins (ARMY1; Army Pick, seed 5, 36 shapers in the "+
 		"pool, 10s, the drawn shaper shown 10s): team 1 [") || !strings.Contains(log, "the roster stays locked (RosterLockedKey") {
 		t.Fatalf("the log lacks the vote's begin:\n%s", log)
 	}

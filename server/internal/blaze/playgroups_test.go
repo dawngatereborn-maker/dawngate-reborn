@@ -109,19 +109,19 @@ func TestChatPlaygroup(t *testing.T) {
 	// asking again changes nothing for the others; the asker gets the member's current data again (it knows the user)
 	two.send(6, 1, 4, ps.request("createplaygroup_request"))
 	two.expect(6, 1, fire.Reply, 4, "createplaygroup_reply")
-	if f := two.next("the member's data"); f.Command != NotifyUserSessionExtendedDataUpdate {
+	if f := two.nextPast(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate, "the member's data"); f.Command != NotifyUserSessionExtendedDataUpdate {
 		t.Errorf("again: %#x, want UserSessionExtendedDataUpdate", f.Command)
 	}
-	two.next("NotifyJoinPlaygroup again")
+	two.nextPast(6, NotifyJoinPlaygroupID, "NotifyJoinPlaygroup again")
 	// the second player's connection closes; its close hook writes to ps (a synchronous pipe), so read
 	// that before waiting for the connection to end
 	two.client.Close()
-	ps.expect(6, 0x35, fire.Notification, 0, "notifymemberremovedfromplaygroup_notification")
+	ps.expectPast(6, 0x35, fire.Notification, 0, "notifymemberremovedfromplaygroup_notification")
 	<-two.done
 
 	// the game is over: the chat leaves (empty reply); the playgroup is gone
 	ps.send(6, 4, 5, tdf.NewWriter().Int("PGID", 1).Bytes())
-	ps.expect(6, 4, fire.Reply, 5, "")
+	ps.expectPast(6, 4, fire.Reply, 5, "")
 	log := ps.close()
 	if n := ps.srv.groups.count(); n != 0 {
 		t.Errorf("%d playgroups left", n)

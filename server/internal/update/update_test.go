@@ -77,8 +77,8 @@ func TestLoopbackOnly(t *testing.T) {
 	if err != nil || s.LatestURL() != "http://127.0.3.20:18099/repos/"+update.Repo+"/releases/latest" {
 		t.Fatalf("Loopback: %v %q", err, s.LatestURL())
 	}
-	if g := update.GitHub("t"); g.LatestURL() != "https://api.github.com/repos/Aisoga/OpenDawngateServer/releases/latest" ||
-		g.Downloads != "https://github.com/Aisoga/OpenDawngateServer/releases/download/" {
+	if g := update.GitHub("t"); g.LatestURL() != "https://api.github.com/repos/dawngate-reborn/dawngate-reborn/releases/latest" ||
+		g.Downloads != "https://github.com/dawngate-reborn/dawngate-reborn/releases/download/" {
 		t.Fatalf("GitHub: %q %q", g.LatestURL(), g.Downloads)
 	}
 }

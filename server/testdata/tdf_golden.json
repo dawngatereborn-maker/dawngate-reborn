@@ -427,6 +427,16 @@
    "pretty": "    DATA: \n      BPS: 'local'\n      CTY: ''\n      DMAP: \n        458804: 1\n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    SUBS: 1\n    USID: 2000000001"
   },
   {
+   "name": "practice_extendeddataupdate_notification",
+   "hex": "921d21038b0cc001066c6f63616c008f4e4001010092d87005000001b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000cf58b30001d73a640081d0acf30e",
+   "pretty": "    DATA: \n      BPS: 'local'\n      CTY: ''\n      DMAP: \n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    SUBS: 1\n    USID: 2000000001"
+  },
+  {
+   "name": "practice_getstatsasync_notification",
+   "hex": "9f2bad010c506c61796572537461747300ae5e4001114e6f5f53636f70655f446566696e656400b21cf40001cf4cc003cf48740403019699000081d0acf30ecf487404010d0232000232000233000233000231000230000230000230000233000230000231000230000230000000da99000001",
+   "pretty": "    GRNM: 'PlayerStats'\n    KEY: 'No_Scope_Defined'\n    LAST: 1\n    STS: \n      STAT: \n        - \n          EID: 2000000001\n          STAT: \n            - '2'\n            - '2'\n            - '3'\n            - '3'\n            - '1'\n            - '0'\n            - '0'\n            - '0'\n            - '3'\n            - '0'\n            - '1'\n            - '0'\n            - '0'\n    VID: 1"
+  },
+  {
    "name": "b7c_getbasicdata_reply",
    "hex": "8a1ce4040301862864000086c976000286ce3000bc01874a6c0000876d32008a808080028baa640081d0acf30e925da600009a9cb300009ac867000100",
    "pretty": "    BASD: \n      - \n        ABAD: 0\n        ALEV: 2\n        ALXP: 124\n        ATIL: 0\n        AVTR: 268435466\n        BZID: 2000000001\n        DEVF: 0\n        FIRS: 0\n        FLAG: 1"
@@ -537,6 +547,11 @@
    "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 0\n      CTY: ''\n      DMAP: \n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    USER: \n      AID: 1000000002\n      ALOC: 1701729619\n      ID: 2000000002\n      NAME: 'second'"
   },
   {
+   "name": "useradded_online_notification",
+   "hex": "921d21038b0cc001066c6f63616c008ed8700500000190d502018f4e4001010092d87005000001b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000d73972038699000082a8d6b90786cbe30093d5f2d60ca640000082d0acf30eba1b6501077365636f6e640000",
+   "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 1\n      CTY: ''\n      DMAP: \n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    USER: \n      AID: 1000000002\n      ALOC: 1701729619\n      ID: 2000000002\n      NAME: 'second'"
+  },
+  {
    "name": "userupdated_online_notification",
    "hex": "9ac9f30003a640000082d0acf30e",
    "pretty": "    FLGS: 3\n    ID: 2000000002"
@@ -550,6 +565,11 @@
    "name": "presence_notification",
    "hex": "921d21038b0cc001066c6f63616c008ed8700500000190d5028180088f4e4001010092d87005000001b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000cf58b30001d73a640082d0acf30e",
    "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 65537\n      CTY: ''\n      DMAP: \n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    SUBS: 1\n    USID: 2000000002"
+  },
+  {
+   "name": "presence_available_notification",
+   "hex": "921d21038b0cc001066c6f63616c008ed8700500000190d502018f4e4001010092d87005000001b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000cf58b30001d73a640082d0acf30e",
+   "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 1\n      CTY: ''\n      DMAP: \n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    SUBS: 1\n    USID: 2000000002"
   },
   {
    "name": "adduserstolist_friend_reply",
@@ -597,9 +617,19 @@
    "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 0\n      CTY: ''\n      DMAP: \n        458804: 3\n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    USER: \n      AID: 1000000001\n      ALOC: 1701729619\n      ID: 2000000001\n      NAME: 'player'"
   },
   {
+   "name": "useradded_wins_online_notification",
+   "hex": "921d21038b0cc001066c6f63616c008ed8700500000190d502018f4e4001010092d87005000002b4803803b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000d73972038699000081a8d6b90786cbe30093d5f2d60ca640000081d0acf30eba1b650107706c617965720000",
+   "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 1\n      CTY: ''\n      DMAP: \n        458804: 3\n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    USER: \n      AID: 1000000001\n      ALOC: 1701729619\n      ID: 2000000001\n      NAME: 'player'"
+  },
+  {
    "name": "memberdata_notification",
    "hex": "921d21038b0cc001066c6f63616c008ed8700500000190d502008f4e4001010092d87005000002b4803803b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000cf58b30001d73a640081d0acf30e",
    "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 0\n      CTY: ''\n      DMAP: \n        458804: 3\n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    SUBS: 1\n    USID: 2000000001"
+  },
+  {
+   "name": "memberdata_online_notification",
+   "hex": "921d21038b0cc001066c6f63616c008ed8700500000190d502018f4e4001010092d87005000002b4803803b580389c17c6487403922c330000ba1d340000d62c33000000d61d34000000cf58b30001d73a640081d0acf30e",
+   "pretty": "    DATA: \n      BPS: 'local'\n      CMAP: \n        21840: 1\n      CTY: ''\n      DMAP: \n        458804: 3\n        458805: 1500\n      QDAT: \n        DBPS: 0\n        NATT: 0\n        UBPS: 0\n      UATT: 0\n    SUBS: 1\n    USID: 2000000001"
   },
   {
    "name": "notifymessage_onlinecount_notification",
