@@ -298,7 +298,7 @@ var manifest *archive.Manifest
 
 var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "gateway_port", "shaper_select", "dedicated", "signup",
 	"signups_per_address", "log_days", "web_port", "web_domain", "web_email", "web_proxy", "folder", "zip", "server_flags",
-	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_queue_ping",
+	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_webhook_lobby", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
 	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "map", "custom_maps",
 	"match_record", "rating_leaderboard", "show_rating", "issues", "rule_presets", "default_rules",

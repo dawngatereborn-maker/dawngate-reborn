@@ -266,7 +266,7 @@ func TestOpenSharesAndDescribes(t *testing.T) {
 	}
 	d := hs.Describe()
 	want := "discord webhooks: queue on (webhook id …1111), result on (webhook id …1111), server on (webhook id …2222, " +
-		"only its own webhook); ping role 333 (at most every 15m0s, not within 30s of the start); player names; " +
+		"only its own webhook), lobby off; ping role 333 (at most every 15m0s, not within 30s of the start); player names; " +
 		"the queue message edited live; results of pvp,custom as text"
 	if d != want {
 		t.Errorf("Describe:\n got %s\nwant %s", d, want)
