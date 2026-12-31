@@ -33,6 +33,7 @@ package {
     import flash.filters.ColorMatrixFilter;
     import flash.geom.Point;
     import flash.geom.Rectangle;
+    import flash.utils.getDefinitionByName;
     import flash.utils.getTimer;
 
     import opendawngate.HudKit;
@@ -74,6 +75,7 @@ package {
         private var tick:int = 0, step:int = 0, stepAt:int = 0, openedAt:int = 0, hoverAt:int = 0;
         private var mouseX:Number = -1, mouseY:Number = -1;
         private var shown:Boolean = false, failed:Boolean = false;
+        private var errors:int = 0, errorAt:int = 0;
         internal var height:Number = 578;
         private var scaleNow:Number = 1;
         private var frameKey:String = "";
@@ -100,7 +102,7 @@ package {
             if (board != null && board.stage == null) {
                 drop();
             }
-            if (failed || st == null) {
+            if (failed || st == null || (errors > 0 && getTimer() - errorAt < 1000 && getTimer() >= errorAt)) {
                 return;
             }
             try {
@@ -178,7 +180,11 @@ package {
                     hover();
                 }
             } catch (err:Error) {
-                failed = true; // the board stays usable as it is; no error every frame
+                // One bad moment (a row that is just being rebuilt) mustn't freeze the board for the whole match: it is
+                // tried again a second later, ten times at most.
+                errorAt = getTimer();
+                failed = ++errors >= 10;
+                frameKey = "";
                 HudKit.fail("board", err);
             }
         }
@@ -246,6 +252,10 @@ package {
             }
             // the game can put the same board back for the next match, and then ours is already gone from it
             for each (var o:Object in under != null && under.parent != null ? rows : []) {
+                if (o.clip == null) {
+                    continue;
+                }
+                mouseOn(o, true);
                 toneIcon(o, "mcPlayer", 1, 1);
                 for (var c:int = 0; c < 11; c++) {
                     if (o.hid[c] === true) {
@@ -281,6 +291,7 @@ package {
             drag = null;
             frameKey = own = "";
             shown = failed = pinned = ctrl = false;
+            errors = 0;
         }
 
         // ---- set up ----
@@ -361,6 +372,12 @@ package {
             if (face != null) {
                 face.addEventListener(MouseEvent.ROLL_OVER, noNameBox, false, 100);
             }
+            // what another bar's board left on the same clips, when that one didn't get to clean up: a slot switched off, a gray picture
+            for (var h:int = 0; clip != null && h < 11; h++) {
+                var slot:DisplayObject = clip.getChildByName(slotName(h));
+                o.hid[h] = slot != null && !slot.visible;
+            }
+            o.greys = {mcPlayer: "?", mcSpell0: "?", mcSpell1: "?", mcSpell2: "?"};
             o.parts = [];
             for (var n:int = 0; n < 4; n++) { // cells, pictures, marks on them, texts
                 o.parts.push(BoardInk.layer(kinds[n]));
@@ -759,6 +776,7 @@ package {
             var n:int = 0;
             for each (var o:Object in rows) {
                 n = o.used ? Math.max(n, o.place + 1) : n;
+                mouseOn(o, o.used);
                 if (o.used) {
                     placeRow(o);
                 } else {
@@ -776,6 +794,28 @@ package {
             box(hits[1], BoardDetails.X, height + BoardDetails.GAP, 100, 100, wide);
             box(hits[2], BoardDetails.TAB_X, tab, BoardDetails.TAB_W, BoardDetails.TAB_H, true);
             fit(cfg);
+        }
+
+        // A row nobody has waits under the board, seen through. It must not take the clicks meant for the ground there.
+        private static function mouseOn(o:Object, on:Boolean):void {
+            var c:DisplayObjectContainer = o.clip;
+            if (c == null) {
+                return;
+            }
+            if (!on) {
+                o.mouse = o.mouse != null ? o.mouse : [c.mouseEnabled, c.mouseChildren];
+                if (c.mouseEnabled || c.mouseChildren) {
+                    HudKit.noHit(c);
+                }
+            } else if (o.mouse != null) {
+                c.mouseEnabled = o.mouse[0];
+                c.mouseChildren = o.mouse[1];
+                o.mouse = null;
+                try {
+                    Object(getDefinitionByName("scaleform.gfx.InteractiveObjectEx")).setHitTestDisable(c, false);
+                } catch (err:Error) { // no such class outside the client
+                }
+            }
         }
 
         private static function box(s:Sprite, x:Number, y:Number, w:Number, h:Number, on:Boolean):void {
