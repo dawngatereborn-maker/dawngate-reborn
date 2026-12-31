@@ -6775,6 +6775,18 @@
     ]
    },
    {
+    "t": "Early Spike",
+    "items": [
+     {
+      "id": "Advanced_Force"
+     },
+     {
+      "id": "Advanced_Force"
+     }
+    ],
+    "tip": "Two Force early, instead of rushing Dominance or Pain first"
+   },
+   {
     "t": "Mastery Items",
     "items": [
      {
@@ -6784,7 +6796,7 @@
       "id": "Legendary_Dominance"
      },
      {
-      "id": "Legendary_Wisdom"
+      "id": "Legendary_Justice"
      },
      {
       "id": "Legendary_Divinity"
@@ -6819,9 +6831,6 @@
     "items": [
      {
       "id": "Legendary_Order"
-     },
-     {
-      "id": "Legendary_Preservation"
      }
     ]
    },
@@ -6830,9 +6839,6 @@
     "items": [
      {
       "id": "Legendary_Faith"
-     },
-     {
-      "id": "Legendary_Betrayal"
      }
     ]
    },

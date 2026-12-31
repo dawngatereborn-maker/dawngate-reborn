@@ -751,10 +751,11 @@ desc Loadout: Lifedrain Power %.
 - 1st Buyback = Desire, Force | Huge lead: skip lifesteal and rush Dominance
 - Core Items = Dominance, Resonance, Conquest | Dominance comes first, then Resonance
 - Penetration Items = Rage
-- Mastery Items = Pain, Dominance, Wisdom, Divinity, Resonance
+- Early Spike = 2x Force | Two Force early, instead of rushing Dominance or Pain first
+- Mastery Items = Pain, Dominance, Justice, Divinity, Resonance
 - Power Items = Supremacy, Wisdom, Justice, Conquest, Pursuit
-- Defensive Armor = Order, Preservation
-- Defensive Magic Resist = Faith, Betrayal
+- Defensive Armor = Order
+- Defensive Magic Resist = Faith
 - CC Immunity = Momentum
 - Slow Debuff = Pursuit
 - Heal Debuff = Pain
