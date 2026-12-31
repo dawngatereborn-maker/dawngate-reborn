@@ -485,6 +485,15 @@ package {
                 bus["matchTime"] = mt;
             }
 
+            // Keep newly appearing buff icons clickable while keeping empty buff slots pass-through (spectators too:
+            // the watched Shaper's buffs)
+            if (buffsPanel != null && buffsPanel.stage != null) {
+                enableBuffsPanelHits(buffsPanel);
+            }
+            if (targetBuffsPanel != null && targetBuffsPanel.stage != null) {
+                enableBuffsPanelHits(targetBuffsPanel);
+            }
+
             if (!activePlayerHud) {
                 return;
             }
@@ -505,14 +514,6 @@ package {
 
             // Cache max HP/Resource while alive so Ctrl/Alt-clicking Health or Resource still works while dead
             cacheOwnHpResCaps();
-
-            // Keep newly appearing buff icons clickable while keeping empty buff slots pass-through
-            if (buffsPanel != null && buffsPanel.stage != null) {
-                enableBuffsPanelHits(buffsPanel);
-            }
-            if (targetBuffsPanel != null && targetBuffsPanel.stage != null) {
-                enableBuffsPanelHits(targetBuffsPanel);
-            }
 
             // Update live ally Spell cooldown overlays on Tab Scoreboard while visible
             if (isOnScreen(scoreboard)) {

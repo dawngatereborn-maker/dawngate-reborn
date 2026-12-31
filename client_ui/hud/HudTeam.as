@@ -1602,7 +1602,7 @@ package {
                 }
                 shWanted = false;
                 shQ = [[stage, 14]];
-                shStepAt = getTimer();
+                shStepAt = shBarsAt = getTimer();
                 shNew = [];
             }
             var from:int = getTimer();
@@ -1642,7 +1642,6 @@ package {
             }
             shBars = shNew;
             shQ = null;
-            shBarsAt = getTimer();
         }
 
         private function readShaperBars():void {
