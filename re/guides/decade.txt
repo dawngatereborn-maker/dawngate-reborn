@@ -736,6 +736,7 @@ desc Loadout: Power Armor 16/16.
 - Defensive Armor = Order, Preservation
 - Defensive Magic Resist = Faith, Betrayal
 - CC Immunity = Momentum
+- Lifedrain Items = Ambition
 - Heal Debuff = Pain
 
 @ mikella Gladiator | Attack carry
@@ -754,8 +755,8 @@ desc Loadout: Lifedrain Power %.
 - Early Spike = 2x Force | Two Force early, instead of rushing Dominance or Pain first
 - Mastery Items = Pain, Dominance, Justice, Divinity, Resonance
 - Power Items = Supremacy, Wisdom, Justice, Conquest, Pursuit
-- Defensive Armor = Order
-- Defensive Magic Resist = Faith
+- Defense = Order [Armor], Faith [Magic Resist] | Armor: Order. Magic Resist: Faith
 - CC Immunity = Momentum
+- Lifedrain Items = Ambition
 - Slow Debuff = Pursuit
 - Heal Debuff = Pain

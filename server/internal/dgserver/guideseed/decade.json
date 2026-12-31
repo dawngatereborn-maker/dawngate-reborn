@@ -6693,6 +6693,14 @@
     ]
    },
    {
+    "t": "Lifedrain Items",
+    "items": [
+     {
+      "id": "Legendary_Ambition"
+     }
+    ]
+   },
+   {
     "t": "Heal Debuff",
     "items": [
      {
@@ -6827,26 +6835,32 @@
     ]
    },
    {
-    "t": "Defensive Armor",
+    "t": "Defense",
     "items": [
      {
-      "id": "Legendary_Order"
-     }
-    ]
-   },
-   {
-    "t": "Defensive Magic Resist",
-    "items": [
+      "id": "Legendary_Order",
+      "note": "Armor"
+     },
      {
-      "id": "Legendary_Faith"
+      "id": "Legendary_Faith",
+      "note": "Magic Resist"
      }
-    ]
+    ],
+    "tip": "Armor: Order. Magic Resist: Faith"
    },
    {
     "t": "CC Immunity",
     "items": [
      {
       "id": "Legendary_Momentum"
+     }
+    ]
+   },
+   {
+    "t": "Lifedrain Items",
+    "items": [
+     {
+      "id": "Legendary_Ambition"
      }
     ]
    },
