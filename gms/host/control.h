@@ -75,6 +75,8 @@ void Phase(const char* phase);
 void ShaperLocked(std::int64_t user, std::uint32_t noun);
 // HUDWELLS: every Spirit Well's lock (engine/wells.cpp, once a second), for the HUD's well timer (dgserver hud.wells).
 void WellLocks(const std::vector<dggms::control::WellLock>& wells);
+// HUDBOARD: the Tab scoreboard's facts (engine/board.cpp, once a second; dgserver hud.board).
+void BoardFacts(const dggms::control::Board& b);
 void PlayerFinish(const dggms::control::PlayerFinish& m);
 // M18 (MSTATS1): the match's statistics before the playerFinish lines (engine/matchstats.cpp, [host] match_stats).
 void SeatStats(const dggms::control::SeatStats& m);

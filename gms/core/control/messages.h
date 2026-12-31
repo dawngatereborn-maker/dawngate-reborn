@@ -196,6 +196,21 @@ struct WellLock {
   int64_t unlockSec = 0;
 };
 
+// HUDBOARD: the Tab scoreboard's facts in a reportGMSUpdate (gms/core/stats/board.h). vim and each of the three lanes
+// (top, bottom, hunters) are [blue, red], or empty when not known. Go: gmshost.Board.
+struct BoardSeat {
+  int64_t user = 0;  // a bot's is 1-10; its row is named after its Shaper ("Vex BOT") or "BOT n"
+  int64_t team = 0;
+  int64_t lane = 0;  // 0 not known, 1 top, 2 bottom, 3 hunter
+  int64_t streak = 0, dry = 0, harass = 0;
+  int64_t noun = 0;  // the Shaper's Noun asset id, 0 (not written) when not known
+};
+struct Board {
+  std::vector<int64_t> vim;
+  std::vector<std::vector<int64_t>> lanes;
+  std::vector<BoardSeat> seats;
+};
+
 struct GMSUpdate {
   std::string phase;
   int64_t elapsedMs = 0;
@@ -205,6 +220,9 @@ struct GMSUpdate {
   // HUDWELLS: every Spirit Well's lock, in the map's well order, once the wells run (omitted when empty: an older server
   // ignores it). The lock rings are on every client's minimap already, so nothing here is hidden by fog.
   std::vector<WellLock> wells;
+  // HUDBOARD: the scoreboard's facts while the match runs (omitted without: an older server ignores it). Total vim goes
+  // to both teams, as the scoreboard shows it; no player's own total is in it.
+  std::optional<Board> board;
   // CTLLINE (kFeatureStartAck): the host has taken startGame; written last, only when true (Go: omitempty).
   bool started = false;
 };

@@ -626,6 +626,10 @@ package {
                 HudKit.nineArt(art, HudKit.ATLAS_MINIMAP, HudKit.MM_FRAME, outer.width, outer.height, HudKit.FRAME_SLICE, band);
             }
             HudKit.pin(bg, new Point(outer.x, outer.y));
+            var shared:Object = HudKit.shared(stage);
+            if (shared != null) {
+                shared["mapBox"] = outer; // the Tab scoreboard (HudBoard) stays off it
+            }
             HudKit.mapTop = outer.y; // HudTeam keeps the side portraits above it
             if (HudKit.spectating(parent)) {
                 HudKit.mapTop = placeMenus(outer);

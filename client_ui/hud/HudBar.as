@@ -252,6 +252,7 @@ package {
             endRankFx();
             dropMarks(0);
             dropMarks(1);
+            tabBoard.drop();
             HudKit.gone(this);
             // the game may put the same panel back (another match): start again then, drawing everything anew
             addEventListener(Event.ADDED_TO_STAGE, onBack);
@@ -522,9 +523,15 @@ package {
         // children within a depth, and hit-test its rows through getBounds, which follows the scale). Its
         // PositionOnScreen sets nothing (HUD_001's class), but whoever places it may set x and y again: a place that
         // isn't ours becomes the new base. Capped to 92 % of the width and 82 % of the height.
+        // Now only with the setting "board": 0. Otherwise HudBoard lays the whole board out anew, its size included.
+        private var tabBoard:HudBoard = new HudBoard();
         private var board:DisplayObjectContainer = null;
         private var boardKey:String = "";
         private var boardBaseX:Number = 0, boardBaseY:Number = 0, boardSetX:Number = NaN, boardSetY:Number = NaN;
+
+        private function ultRank():int {
+            return host != null ? ranks()[3] : 0;
+        }
 
         private function fitBoard():void {
             try {
@@ -617,7 +624,11 @@ package {
             }
             if (lastPl != null) {
                 placeSpellSelect();
-                fitBoard();
+                if (HudKit.on(cfg, "board")) {
+                    tabBoard.update(stage, parent, cfg, ultRank);
+                } else {
+                    fitBoard();
+                }
                 regenFollow();
                 if (hooked) {
                     bigCooldowns(lastS);

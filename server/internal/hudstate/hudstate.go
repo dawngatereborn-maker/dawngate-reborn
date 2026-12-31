@@ -12,8 +12,9 @@
 //     its result with Publish. Nothing unseen may ever reach a client.
 //   - hud.wells {wells: [{team, unlock}]}: seconds until each relocked Spirit Well opens (240 s after a capture). The
 //     central server doesn't simulate the match: dgsim reads the wells and the server forwards them with Publish.
+//   - hud.board {vim, lanes, players}: the Tab scoreboard's facts only the match host knows (Board), sent the same way.
 //
-// A HUD movie calls hud.subscribe {panel: allies|enemies|wells} at each hello and gets the last state again, so a
+// A HUD movie calls hud.subscribe {panel: allies|enemies|wells|board} at each hello and gets the last state again, so a
 // movie that (re)connects mid-match is right at once. Forget drops a player's state at the match's end.
 package hudstate
 
@@ -59,7 +60,29 @@ type Wells struct {
 	Wells []Well `json:"wells"`
 }
 
+// Board is the Tab scoreboard's part from the match host (client_ui/hud HudBoard): Vim and each of the three Lanes (top,
+// bottom, hunters) are [blue, red], null when not known.
+type Board struct {
+	Vim     []int64       `json:"vim"`
+	Lanes   [][]int64     `json:"lanes"`
+	Players []BoardPlayer `json:"players"`
+}
+
+// BoardPlayer is one row, by its name and Side ("blue", "red"), a bot's by its Shaper (PlayerClass short name): its row
+// is named after it ("Vex BOT"). Lane: 0 not known, 1 top, 2 bottom, 3 hunter. Streak and
+// Dry (kills since the last death, deaths since the last kill) make the bounty; Harass is a Tactician's harass vim.
+type BoardPlayer struct {
+	Name   string `json:"name"`
+	Shaper string `json:"shaper,omitempty"`
+	Side   string `json:"side"`
+	Lane   int64  `json:"lane"`
+	Streak int64  `json:"streak"`
+	Dry    int64  `json:"dry"`
+	Harass int64  `json:"harass"`
+}
+
 const (
+	maxPlayers      = 10
 	maxSlotsAllies  = 4
 	maxSlotsEnemies = 5
 	maxWells        = 8    // HUDWELLS: the map's well count (the 8C mask holds 8)
@@ -136,7 +159,7 @@ func (h *Hub) Attach(ui UI) {
 		if json.Unmarshal(args, &a) != nil {
 			return errBad
 		}
-		ev := map[string]string{"allies": "hud.allies", "enemies": "hud.enemies", "wells": "hud.wells"}[a.Panel]
+		ev := map[string]string{"allies": "hud.allies", "enemies": "hud.enemies", "wells": "hud.wells", "board": "hud.board"}[a.Panel]
 		if ev == "" {
 			return errBad
 		}
@@ -191,8 +214,8 @@ func (h *Hub) Attach(ui UI) {
 	})
 }
 
-// Publish sends match-host data (hud.enemies for one team's players, hud.wells for everyone in the match) and keeps
-// it for hud.subscribe. body must be Enemies or Wells; anything else, or anything out of range, is refused.
+// Publish sends match-host data (hud.enemies for one team's players, hud.wells and hud.board for everyone in the match) and keeps
+// it for hud.subscribe. body must be Enemies, Wells or Board; anything else, or anything out of range, is refused.
 func (h *Hub) Publish(users []int64, body any) error {
 	var ev string
 	switch b := body.(type) {
@@ -211,6 +234,11 @@ func (h *Hub) Publish(users []int64, body any) error {
 			}
 		}
 		ev = "hud.wells"
+	case Board:
+		if !validBoard(b) {
+			return errBad
+		}
+		ev = "hud.board"
 	default:
 		return errBad
 	}
@@ -241,6 +269,25 @@ func (h *Hub) set(user int64, ev string, body any) {
 		h.last[user] = m
 	}
 	m[ev] = body
+}
+
+func validBoard(b Board) bool {
+	pair := func(p []int64) bool { return p == nil || (len(p) == 2 && p[0] >= 0 && p[1] >= 0) }
+	if !pair(b.Vim) || len(b.Players) > maxPlayers || (len(b.Lanes) != 0 && len(b.Lanes) != 3) {
+		return false
+	}
+	for _, l := range b.Lanes {
+		if !pair(l) {
+			return false
+		}
+	}
+	for _, p := range b.Players {
+		if p.Name == "" || (p.Side != "blue" && p.Side != "red") || p.Lane < 0 || p.Lane > 3 || p.Streak < 0 || p.Dry < 0 ||
+			p.Harass < 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func validUlts(list []Ult, slots int, unseen bool) bool {

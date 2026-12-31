@@ -256,6 +256,12 @@ void WellLocks(const std::vector<dggms::control::WellLock>& wells) {
   g_ctl->SetWells(wells, NowMs());
 }
 
+void BoardFacts(const dggms::control::Board& b) {
+  if (!g_ctl) return;
+  Locked lock;
+  g_ctl->SetBoard(b, NowMs());
+}
+
 void Phase(const char* phase) {
   if (!g_ctl) return;
   Locked lock;

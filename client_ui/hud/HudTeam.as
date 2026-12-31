@@ -242,6 +242,8 @@ package {
             } catch (eU:Error) {
             }
             pingsOff();
+            shQ = null;
+            shWanted = false;
             if (!enemies && !watched) {
                 board = null;
                 if (foes != null && foes.parent != null) {
@@ -369,6 +371,12 @@ package {
                     }
                     layoutAsk++;
                 }
+            }
+            try {
+                barsLook();
+            } catch (errB:Error) {
+                shQ = null;
+                shBarsAt = getTimer();
             }
             var now:Boolean = layoutDone != layoutAsk;
             layoutDone = layoutAsk;
@@ -1568,6 +1576,10 @@ package {
         private static const BAR_NAMES:Array = ["txtName", "txtLevel", "mcFullBar", "mcEmptyBar"];
         private var shBars:Array = [];
         private var shBarsAt:int = -100000;
+        private var shWanted:Boolean = false;
+        private var shQ:Array = null;       // what is left to look through: [clip, depth left]
+        private var shNew:Array = [];
+        private var shStepAt:int = 0;
         private var shLogged:Dictionary = new Dictionary(true);
         private var rowLogged:Object = {};
         private var rowCache:Object = {};  // side+i -> {nm, lvl}: the last real scoreboard row
@@ -1581,11 +1593,59 @@ package {
             return f >= 0 && f <= 1.05 ? Math.min(1, f) : NaN;
         }
 
-        private function readShaperBars():void {
-            if (getTimer() - shBarsAt >= 2000) {
-                shBarsAt = getTimer();
-                shBars = HudKit.findAllByChildren(stage, BAR_NAMES, 14, [], 10);
+        // The bars over the Shapers' heads, looked for every 2 s. The whole stage at once made one frame late each time,
+        // so it goes in pieces, one a frame, a millisecond or so.
+        private function barsLook():void {
+            if (shQ == null) {
+                if (!shWanted || stage == null || getTimer() - shBarsAt < 2000) {
+                    return;
+                }
+                shWanted = false;
+                shQ = [[stage, 14]];
+                shStepAt = shBarsAt = getTimer();
+                shNew = [];
             }
+            var from:int = getTimer();
+            var share:int = Math.max(1, Math.min(4, Math.round((from - shStepAt) / 33))); // as HudInfoPing.walkMore
+            shStepAt = from;
+            for (var k:int = 0; k < 150 * share && shQ.length > 0 && shNew.length < 10; k++) {
+                if (k % 25 == 24 && getTimer() - from >= share) {
+                    return;
+                }
+                var at:Array = shQ.pop();
+                var o:DisplayObjectContainer = at[0];
+                if (o.stage == null) {
+                    continue; // gone since
+                }
+                var all:Boolean = true;
+                for each (var n:String in BAR_NAMES) {
+                    if (o.getChildByName(n) == null) {
+                        all = false;
+                        break;
+                    }
+                }
+                if (all) {
+                    shNew.push(o);
+                    continue;
+                }
+                if (at[1] > 0) {
+                    for (var i:int = o.numChildren - 1; i >= 0; i--) {
+                        var c:DisplayObjectContainer = o.getChildAt(i) as DisplayObjectContainer;
+                        if (c != null) {
+                            shQ.push([c, at[1] - 1]);
+                        }
+                    }
+                }
+            }
+            if (shQ.length > 0 && shNew.length < 10) {
+                return;
+            }
+            shBars = shNew;
+            shQ = null;
+        }
+
+        private function readShaperBars():void {
+            shWanted = true; // barsLook() keeps shBars
             for each (var b:DisplayObjectContainer in shBars) {
                 var o:Object = b;
                 var nm:String = HudKit.textIn(o["txtName"]);

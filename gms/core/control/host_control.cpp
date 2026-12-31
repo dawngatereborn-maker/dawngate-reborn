@@ -203,6 +203,7 @@ GMSUpdate HostControl::Update(int64_t nowMs) const {
   u.players = players_;
   for (const auto& kv : shapers_) u.shapers.push_back(ShaperLocked{kv.first, kv.second});  // SHOPGUIDES
   u.wells = wells_;                                                                          // HUDWELLS
+  u.board = board_;                                                                          // HUDBOARD
   u.started = started_ && AcksStart();  // CTLLINE
   return u;
 }
@@ -213,6 +214,16 @@ void HostControl::SetWells(const std::vector<WellLock>& wells, int64_t nowMs) {
     started = wells[i].unlockSec > wells_[i].unlockSec + 1 || wells[i].team != wells_[i].team;
   wells_ = wells;
   if (started && client_.Connected() && hasGame_) Heartbeat(nowMs);
+}
+
+void HostControl::SetBoard(const Board& b, int64_t nowMs) {
+  bool changed = !board_ || board_->seats.size() != b.seats.size();
+  for (size_t i = 0; i < b.seats.size() && !changed; ++i) {
+    const BoardSeat &x = b.seats[i], &y = board_->seats[i];
+    changed = x.user != y.user || x.noun != y.noun || x.lane != y.lane || x.streak != y.streak || x.dry != y.dry;
+  }
+  board_ = b;
+  if (changed && client_.Connected() && hasGame_) Heartbeat(nowMs);
 }
 
 void HostControl::Heartbeat(int64_t nowMs) {

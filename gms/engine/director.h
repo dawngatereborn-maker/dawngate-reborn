@@ -165,6 +165,8 @@ const std::vector<Well>& Wells();
 
 // The lane (nLaneID: 1 Top, 2 Bottom) whose spline passes nearest (x, y), and that distance; 0 without lanes.
 int NearestLane(float x, float y, float* distance);
+// HUDBOARD: the distance to lane `laneId`'s nearest spline, negative without that lane.
+float LaneDistance(int laneId, float x, float y);
 
 // D6a: the knots of `team`'s spline of lane `laneId` (nLaneID), knot 0 at that team's base; false if there is none.
 // The bots' lane fronts use team 1's splines (gms/core/bots/lanes.h LanePath).

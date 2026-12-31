@@ -1968,6 +1968,12 @@ void SetTestStats(const TestStats& t) {
   }
 }
 
+void Streaks(int seat, unsigned* kills, unsigned* deaths) {
+  const bool ok = seat >= 0 && seat < dmg::kMaxPlayers;
+  *kills = ok ? g_book.t[seat].killStreak : 0u;
+  *deaths = ok ? g_book.t[seat].deathStreak : 0u;
+}
+
 void LogPlayerFinish(int winnerTeam, unsigned long long durationMs, unsigned descriptors) {
   if (!g_installed || !Ours()) return;
   for (int i = 0; i < dmg::kMaxPlayers; ++i) {
