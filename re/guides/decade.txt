@@ -749,7 +749,7 @@ spells Blink, Dispel, Blitz, Bastion, Stasis
 desc Loadout: Lifedrain Power %.
 - Starting Items = Hunger, Vitality Potion
 - 1st Buyback = Desire, Force | Huge lead: skip lifesteal and rush Dominance
-- Core Items = Dominance, Resonance, Conquest | Dominance comes first, then Resonance
+- Core Items = Desire, Dominance, Resonance | Desire item, then Dominance. Resonance if it fits
 - Penetration Items = Rage
 - Early Spike = 2x Force | Two Force early, instead of rushing Dominance or Pain first
 - Mastery Items = Pain, Dominance, Justice, Divinity, Resonance

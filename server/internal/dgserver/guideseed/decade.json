@@ -6755,16 +6755,16 @@
     "t": "Core Items",
     "items": [
      {
+      "id": "Advanced_Desire"
+     },
+     {
       "id": "Legendary_Dominance"
      },
      {
       "id": "Legendary_Resonance"
-     },
-     {
-      "id": "Legendary_Conquest"
      }
     ],
-    "tip": "Dominance comes first, then Resonance"
+    "tip": "Desire item, then Dominance. Resonance if it fits"
    },
    {
     "t": "Penetration Items",
