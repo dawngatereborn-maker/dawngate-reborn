@@ -133,6 +133,8 @@ type customLobby struct {
 	nextSlot  int64   // the next joiner's Blaze slot (SID)
 	// the ready check (ready.go)
 	check readyCheck
+	// BALANCE2: the host's presses of the balance button (balance.go)
+	balance lobbyBalance
 	// when lobby.state last went out to everyone, and whether a later one is waiting for its turn (publishLobby)
 	lastPublish time.Time
 	publishDue  bool

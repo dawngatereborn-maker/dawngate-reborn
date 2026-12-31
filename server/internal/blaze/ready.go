@@ -120,8 +120,9 @@ func (s *Server) AttachUI(ui *uichannel.Server) {
 	ui.Handle(CallProfileSelect, s.profileSelect)         // PROFILE2 (profilemodes.go)
 	ui.Handle(CallLobbyEnter, func(user int64, _ json.RawMessage) error { return s.lobbyEnter(user) })
 	ui.Handle(CallLobbySetRules, func(user int64, args json.RawMessage) error { return s.lobbySetRules(user, args) })
-	s.attachDraftCalls(ui) // RULES5b, DRAFT1 (draft.go)
-	s.attachPerkCalls(ui)  // Shaper Select live loadout editor & codes (shaperselect_perks.go)
+	s.attachDraftCalls(ui)  // RULES5b, DRAFT1 (draft.go)
+	s.attachBalanceCall(ui) // BALANCE2 (balance.go)
+	s.attachPerkCalls(ui)   // Shaper Select live loadout editor & codes (shaperselect_perks.go)
 	ui.Handle(CallLobbySetReady, func(user int64, args json.RawMessage) error {
 		var a struct {
 			Ready *bool `json:"ready"`

@@ -199,6 +199,8 @@ type Server struct {
 	TestDraft time.Duration
 	// rulesGap is the least time between two rules changes of one lobby (lobbyRulesGap; tests set 0).
 	rulesGap time.Duration
+	// balanceGap is the least time between two lobby.balance presses of one lobby (BALANCE2; tests set 0).
+	balanceGap time.Duration
 	// MMR2: the players' Leaderboard boards (leaderboardtabs.go) and the least time between two changes of one
 	// (AttachUI: leaderboardSelectGap; tests set 0)
 	lbChoice leaderboardChoices
