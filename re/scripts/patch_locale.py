@@ -116,8 +116,8 @@ SITE_PAGES = ("", "signup", "password", "terms", "privacy")
 
 ERROR_LINES = {
     # a server that needs a sign-up first (invite, closed) refuses an unknown name and a wrong password alike with it
-    0x000B0001: "The login name or password you entered is incorrect. No account on this server yet? Make one first: "
-                "Sign up now! below.",
+    0x000B0001: "The login name or password you entered is incorrect. No account yet? "
+                "Create one or change your password in the Dawngate Reborn launcher (Dawngate Reborn.exe).",
     0x000C0001: "The login name or password you entered is incorrect.",
     0x00160001: "Your login name contains invalid characters. Use letters, digits and . _ - @ only.",
     0x00CA0001: "Too short: a login name needs at least 3 characters and a password at least 8.",
@@ -125,7 +125,7 @@ ERROR_LINES = {
     0x00290001: "This account has been deleted. Please contact the server's operator if this is a mistake.",
     0x002B0001: "This account has been banned. Please contact the server's operator.",
     0x00650001: "This account has been disabled. Please contact the server's operator.",
-    0x400C0000: "Too long: a login name may have at most 32 characters and a password at most 63.",
+    0x400C0000: "Too long: a login name may have at most 24 characters and a password at most 63.",
     0x40720000: "Too many sign-ups or login attempts from your address. Please wait a while and try again.",
     # Start-Client's server picker (launcher.FrontErr*): the login refused before it reached a server
     0x00E00001: "That server isn't in your list. Pick one with SERVER above the login, or add it there.",
@@ -204,7 +204,7 @@ LOGIN_LINES = {
     0x5E70A133: "no password",
     0x5E70A134: "Sign-up open: your first login with a new name makes the account.",
     0x5E70A135: "Sign up first: this server needs an invite code (Sign up now! below the login).",
-    0x5E70A136: "Sign up first: only its operator makes accounts (Sign up now! below the login says how).",
+    0x5E70A136: "Create an account or change your password in the Dawngate Reborn launcher (Dawngate Reborn.exe).",
     0x5E70A137: "No sign-up and no password here: any name logs in.",
 }
 # the main menu's Leaderboard screen: its title and the rule under it, as dgserver ranks by default (its skill
@@ -246,6 +246,21 @@ HUD_LINES = {
     0x5E70C003: "Refunds for: ~price~",
     0x5E70C004: "Refund for ~item~ and ~price~ vim?",
     0x5E70C005: "Refunds for: ~item~ and ~price~",
+    # the role icon's vim tooltip
+    0x5E70C101: "dgrolevim ~r~ ~a~ ~b~ ~c~",
+    0x5E70C102: "Total Vim gained from Gladiator",
+    0x5E70C103: "Total Vim gained from Tactician",
+    0x5E70C104: "Total Vim gained from Hunter",
+    0x5E70C105: "Total Vim gained from Predator",
+    0x5E70C106: "Killing blows on lane minions",
+    0x5E70C107: "Stored vim (melee only)",
+    0x5E70C108: "Near minions and creatures when they die",
+    0x5E70C109: "Ranged hits on enemy shapers",
+    0x5E70C10A: "Melee hits on enemy shapers",
+    0x5E70C10B: "Bonus vim from jungle creatures",
+    0x5E70C10C: "Kills",
+    0x5E70C10D: "Assists",
+    0x5E70C10E: "Spirit well workers",
 }
 # the match rules' refusals in the HUD's alert line, the text keys of the ClientFeedbackDefs Rules_ShopClosed,
 # Rules_ItemNotAllowed and Rules_LightningOnly (Go botprofiles.RulesFeedbackDefs); no ~token~ (only the client's
@@ -291,7 +306,12 @@ LABS_ALERTS_LINES = {
 }
 # the Options menu's gameplay tab: the label of the check box client_ui/options/DragGrabOption.as adds (OptionDragGrab)
 OPTIONS_LINES = {
+    0x0F583C32: "Screen Mode",
+    0x0F5861AF: "Borderless",
     0x5E70F001: "Grab-style drag scroll (middle mouse)",
+    0x5E70F002: "Attack Move on Cursor",
+    0x5E70F003: "Frame Rate Limit:",
+    0x5E70F004: "HUD Scale",
 }
 # the region texts (PREF3; localepatch/regions.go): Europe without "(alpha)", the new-feature notice's EU item
 GAME_SERVER_REGION_LINES = {
