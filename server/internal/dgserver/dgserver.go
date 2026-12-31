@@ -143,6 +143,8 @@ type config struct {
 	// time between two pushes of a changed count (--online-count-every)
 	onlineCount      bool
 	onlineCountEvery time.Duration
+	// LOBBYNOTE: a notice to the players outside games when a public custom game opens (--lobby-notice, off by default)
+	lobbyNotice bool
 	// ROOMS2: the public chat rooms of the Social panel's Rooms tab (--chat-rooms; set: the flags were read)
 	chatRooms    []blaze.ChatRoom
 	chatRoomsSet bool
@@ -806,6 +808,8 @@ func start(cfg config) (*instance, error) {
 		bz.SetChatRooms(cfg.chatRooms)
 	}
 	log.Logf("stub", "chat rooms (ROOMS2): %s", blaze.DescribeChatRooms(bz.ChatRooms()))
+	bz.LobbyNotice = cfg.lobbyNotice
+	log.Logf("stub", "lobby notice (LOBBYNOTE): %s", blaze.DescribeLobbyNotice(cfg.lobbyNotice))
 	broadcastNote := startBroadcasts(cfg, bz, in)
 	if cfg.onlineCount {
 		every := cfg.onlineCountEvery
@@ -1500,6 +1504,7 @@ func Run(args []string, h Hooks) int {
 	issuesFlag := fs.String("issues", "off", `the issue tracker on the website (/issues, with --web-port): players log in with their game account and check the server's guesses about the original game against YouTube videos of it (looks correct or wrong, a note, links); on or off`)
 	matchRecord := fs.String("match-record", "off", `record every match on the match hosts: on or off (a file per match beside the host's dgsim.log: the seats, every command, every player's state five times a second, the events; at most 64 MB a match)`)
 	historyNames := fs.String("match-history-names", "on", `the match history (the home page's recent games) shows the players' names: on, or off (only each player's own name; a player sees only their own games' list and everyone's games without names)`)
+	lobbyNotice := fs.String("lobby-notice", "off", "tell the players who aren't in a game that a public custom game opened (a System chat line and the main menu's notification): on or off")
 	onlineCount := fs.String("online-count", "on", `the main menu's marquee and shaper select show how many players are online ("2 players online, 1 in a match"): on or off`)
 	fs.DurationVar(&cfg.onlineCountEvery, "online-count-every", blaze.DefaultOnlineCountEvery, "the players-online count: the least time between two updates sent to the players (logins and logouts in a burst send one update)")
 	signup := fs.String("signup", "open", "sign-up mode: open (a new login name makes an account at its first login, with the password typed), invite (new accounts only with an invite code: --make-invite; the website), closed (only the operator: --create-account)")
@@ -1671,6 +1676,12 @@ func Run(args []string, h Hooks) int {
 		fmt.Fprintln(os.Stderr, "dgserver:", err)
 		return 2
 	}
+	noticeOn, noticeErr := discordhook.ParseOnOff(*lobbyNotice)
+	if noticeErr != nil {
+		fmt.Fprintln(os.Stderr, "dgserver: --lobby-notice:", noticeErr)
+		return 2
+	}
+	cfg.lobbyNotice = noticeOn
 	if err := applyOnlineCount(&cfg, *onlineCount); err != nil {
 		fmt.Fprintln(os.Stderr, "dgserver:", err)
 		return 2

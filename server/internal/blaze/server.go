@@ -42,7 +42,7 @@ type Server struct {
 	// ids), sent on a change; dgserver wires it to hudstate.Hub.Publish (hud.wells).
 	HudWells func(users []int64, wells []gmshost.WellLock)
 
-	Host    string             // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
+	Host    string // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
 	QosPort int    // the QoS ping site's port
 	// TelemetryPort is our telemetry sink's port, announced in the postAuth reply (TELE).
 	TelemetryPort int
@@ -139,6 +139,10 @@ type Server struct {
 	// KillSwitches are the client features the server switches off (B14, dgserver --kill-switches; sysmsg.go): every
 	// login gets them as the Messaging system message TYPE 300 TAG 0. nil = none sent (all allowed, as before B14).
 	KillSwitches []int64
+	// LobbyNotice tells the players outside games that a public custom game opened (LOBBYNOTE, lobbynotice.go; dgserver
+	// --lobby-notice). lobbyNoticeDelay is LobbyNoticeDelay (NewServer; the tests shorten it).
+	LobbyNotice      bool
+	lobbyNoticeDelay time.Duration
 	// CustomBots fills a custom game's open seats with bots when it starts (B15, dgserver --custom-bots): createGame's
 	// fillTeams = the team size. Off (the default) = only the lobby's humans play, as the original's custom games did
 	// [assumed: their create dialog has no bot option]. A practice group's game (GameFlags 0x412: BotsFillTeams) gets
@@ -455,7 +459,8 @@ const Service = "battlegrounds-1-pc"
 func NewServer(log *logging.Log, host string, qosPort int) *Server {
 	s := &Server{Log: log, Host: host, QosPort: qosPort, Service: Service, Now: time.Now, Store: store.New(),
 		NewKey: randomKey, GMSPort: GMSPort, Policy: DefaultPolicy(), MM: matchmaker.New(DefaultMatchmaking()),
-		LeaderboardMinGames: LeaderboardMinGames, RatingLeaderboard: true, ShowRating: true, handlers: map[key]Handler{}}
+		LeaderboardMinGames: LeaderboardMinGames, RatingLeaderboard: true, ShowRating: true,
+		lobbyNoticeDelay: LobbyNoticeDelay, handlers: map[key]Handler{}}
 	registerUtil(s)
 	registerAuthentication(s)
 	registerUserSessions(s)

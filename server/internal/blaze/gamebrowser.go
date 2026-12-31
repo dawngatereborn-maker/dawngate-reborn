@@ -171,6 +171,7 @@ func (s *Server) browserChanged(hg *hostedGame) {
 		s.browserRemoved(hg.game.ID)
 		return
 	}
+	s.lobbyOpened(hg)
 	type push struct {
 		conn *Conn
 		note []byte
