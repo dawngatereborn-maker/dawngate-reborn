@@ -138,7 +138,7 @@ type browserList struct {
 func (hg *hostedGame) listed() (ListedGame, bool) {
 	hg.mu.Lock()
 	defer hg.mu.Unlock()
-	if hg.custom == nil || !hg.custom.browsable || !hg.custom.ready || hg.ended {
+	if hg.custom == nil || !hg.custom.browsable || !hg.custom.ready || hg.ended || hg.heldLocked() {
 		return ListedGame{}, false
 	}
 	return ListedGame{Game: hg.game, State: hg.state, Admins: append([]int64(nil), hg.custom.admins...),

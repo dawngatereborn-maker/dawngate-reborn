@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -798,6 +799,9 @@ func registerMessaging(s *Server) {
 			id := r.Server.msgs.newID()
 			r.Server.Log.Logf("blaze", "   message %d from %d: answer %q to the server's invite %s in the name of %d; dropped",
 				id, sess.Persona.ID, answer, inviteNo, msg.Targets[0])
+			if n, err := strconv.ParseInt(inviteNo, 10, 64); err == nil {
+				r.Server.rematchAnswer(sess.Persona.ID, n, answer)
+			}
 			return SendMessageReply(id, nil)
 		}
 		if handled, errCode, why := r.Server.tryMatchPauseCommand(r, sess.Persona, msg); handled {

@@ -543,6 +543,7 @@ func (hg *hostedGame) events() gmshost.Events {
 				hg.mu.Lock()
 				hg.rulesStartReadyLocked() // RULES6: a suggested start the host can't play goes back to Standard
 				hg.custom.ready = true
+				hg.holdLocked() // REMATCH
 				var to []*hostedPlayer
 				for _, hp := range hg.players {
 					if !hp.removed {
@@ -621,6 +622,7 @@ func (hg *hostedGame) events() gmshost.Events {
 			hg.pushExtendedData(pushes) // the new wins and rating (RATING2: DMAP[0x00070035] for the lobby's BALANCE)
 			hg.postResult(f, m, id)     // DISCORD2c: the result on Discord (results.go), store or not; HOME1's ring with the id
 			hg.setState(GameStatePostGame)
+			s.rematchFinished(hg) // REMATCH: its players may come together again (rematch.go)
 		},
 		// M18: the match's statistics, kept for the match history until finishGame (matchhistory.go)
 		SeatStats: func(mt *gmshost.Match, ss gmshost.SeatStats) { hg.keepSeatStats(ss) },

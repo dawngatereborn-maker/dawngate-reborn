@@ -127,6 +127,36 @@ func TestHalloweenKey(t *testing.T) {
 	}
 }
 
+// Start-Server.ini's rematch key: in the template, off, and known, passed as --rematch, which dgserver accepts (and
+// refuses a bad value); none from a file without it (dgserver's default, off).
+func TestRematchKey(t *testing.T) {
+	cfg, _, err := LoadOrCreate(filepath.Join(t.TempDir(), ServerConfigName), ServerConfigText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(serverKeys, "rematch") {
+		t.Error("rematch isn't a known key")
+	}
+	f := RematchFlags(cfg)
+	if got := strings.Join(f, " "); got != "--rematch=off" {
+		t.Errorf("the template's flag: %s", got)
+	}
+	for _, v := range []string{"off", "on"} {
+		if code := dgserver.Run(append(RematchFlags(Config{"rematch": v}), "--print-ports"), dgserver.Hooks{}); code != 0 {
+			t.Errorf("rematch = %s: exit %d", v, code)
+		}
+	}
+	if code := dgserver.Run(append(RematchFlags(Config{"rematch": "maybe"}), "--print-ports"), dgserver.Hooks{}); code != 2 {
+		t.Errorf("rematch = maybe: exit %d", code)
+	}
+	if f := RematchFlags(Config{"address": "127.0.0.1"}); len(f) != 0 {
+		t.Errorf("an older file: %v", f)
+	}
+	if code := dgserver.Run([]string{"--rematch=on", "--rematch-menu-delay=5m", "--print-ports"}, dgserver.Hooks{}); code != 2 {
+		t.Errorf("a menu delay of 5m: exit %d", code)
+	}
+}
+
 // Start-Server.ini's chat_rooms key: in the template with dgserver's default and known, passed as --chat-rooms, which
 // dgserver accepts (and refuses a bad value); none from a file without it.
 func TestChatRoomsKey(t *testing.T) {

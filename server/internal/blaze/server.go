@@ -139,6 +139,11 @@ type Server struct {
 	// KillSwitches are the client features the server switches off (B14, dgserver --kill-switches; sysmsg.go): every
 	// login gets them as the Messaging system message TYPE 300 TAG 0. nil = none sent (all allowed, as before B14).
 	KillSwitches []int64
+	// Rematch brings the players of a finished custom game together again (REMATCH, rematch.go; dgserver --rematch);
+	// rematchEvery is the time between two looks at a finished game's players (0: the tests' own calls).
+	Rematch      RematchSettings
+	rematchEvery time.Duration
+	rematch      rematches
 	// CustomBots fills a custom game's open seats with bots when it starts (B15, dgserver --custom-bots): createGame's
 	// fillTeams = the team size. Off (the default) = only the lobby's humans play, as the original's custom games did
 	// [assumed: their create dialog has no bot option]. A practice group's game (GameFlags 0x412: BotsFillTeams) gets
@@ -455,7 +460,8 @@ const Service = "battlegrounds-1-pc"
 func NewServer(log *logging.Log, host string, qosPort int) *Server {
 	s := &Server{Log: log, Host: host, QosPort: qosPort, Service: Service, Now: time.Now, Store: store.New(),
 		NewKey: randomKey, GMSPort: GMSPort, Policy: DefaultPolicy(), MM: matchmaker.New(DefaultMatchmaking()),
-		LeaderboardMinGames: LeaderboardMinGames, RatingLeaderboard: true, ShowRating: true, handlers: map[key]Handler{}}
+		LeaderboardMinGames: LeaderboardMinGames, RatingLeaderboard: true, ShowRating: true,
+		Rematch: DefaultRematch(), rematchEvery: rematchTickEvery, handlers: map[key]Handler{}}
 	registerUtil(s)
 	registerAuthentication(s)
 	registerUserSessions(s)

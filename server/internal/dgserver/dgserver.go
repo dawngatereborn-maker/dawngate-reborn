@@ -143,6 +143,8 @@ type config struct {
 	// time between two pushes of a changed count (--online-count-every)
 	onlineCount      bool
 	onlineCountEvery time.Duration
+	// REMATCH: the players of a finished custom game are invited to the next one (--rematch, off by default)
+	rematch blaze.RematchSettings
 	// ROOMS2: the public chat rooms of the Social panel's Rooms tab (--chat-rooms; set: the flags were read)
 	chatRooms    []blaze.ChatRoom
 	chatRoomsSet bool
@@ -806,6 +808,8 @@ func start(cfg config) (*instance, error) {
 		bz.SetChatRooms(cfg.chatRooms)
 	}
 	log.Logf("stub", "chat rooms (ROOMS2): %s", blaze.DescribeChatRooms(bz.ChatRooms()))
+	bz.Rematch = cfg.rematch
+	log.Logf("stub", "rematch (REMATCH): %s", cfg.rematch)
 	broadcastNote := startBroadcasts(cfg, bz, in)
 	if cfg.onlineCount {
 		every := cfg.onlineCountEvery
@@ -1500,6 +1504,9 @@ func Run(args []string, h Hooks) int {
 	issuesFlag := fs.String("issues", "off", `the issue tracker on the website (/issues, with --web-port): players log in with their game account and check the server's guesses about the original game against YouTube videos of it (looks correct or wrong, a note, links); on or off`)
 	matchRecord := fs.String("match-record", "off", `record every match on the match hosts: on or off (a file per match beside the host's dgsim.log: the seats, every command, every player's state five times a second, the events; at most 64 MB a match)`)
 	historyNames := fs.String("match-history-names", "on", `the match history (the home page's recent games) shows the players' names: on, or off (only each player's own name; a player sees only their own games' list and everyone's games without names)`)
+	rematch := fs.String("rematch", "off", "when a custom game ends, the next custom game by one of its players invites the others: on or off")
+	fs.DurationVar(&cfg.rematch.MenuDelay, "rematch-menu-delay", blaze.DefaultRematch().MenuDelay, "rematch: how long a player must be back in the menu before its invite or reminder (0s to 1m)")
+	rematchSpectators := fs.String("rematch-spectators", "on", "rematch: spectators are invited back as spectators (on), or get a notice about the lobby (off)")
 	onlineCount := fs.String("online-count", "on", `the main menu's marquee and shaper select show how many players are online ("2 players online, 1 in a match"): on or off`)
 	fs.DurationVar(&cfg.onlineCountEvery, "online-count-every", blaze.DefaultOnlineCountEvery, "the players-online count: the least time between two updates sent to the players (logins and logouts in a burst send one update)")
 	signup := fs.String("signup", "open", "sign-up mode: open (a new login name makes an account at its first login, with the password typed), invite (new accounts only with an invite code: --make-invite; the website), closed (only the operator: --create-account)")
@@ -1668,6 +1675,10 @@ func Run(args []string, h Hooks) int {
 		cfg.shaperSelect.Timers = t
 	}
 	if err := applySystemFlags(&cfg, *killSwitches, set); err != nil {
+		fmt.Fprintln(os.Stderr, "dgserver:", err)
+		return 2
+	}
+	if err := applyRematch(&cfg, *rematch, *rematchSpectators); err != nil {
 		fmt.Fprintln(os.Stderr, "dgserver:", err)
 		return 2
 	}
@@ -2023,6 +2034,21 @@ func describeHalloween(on bool) string {
 			"send it in GamePrepareForStart; clients with zz_Halloween.snap show it)", gmshost.LevelFlagHalloween)
 	}
 	return "off (level flags 0: the map as shipped)"
+}
+
+// applyRematch reads --rematch and --rematch-spectators (on or off) into cfg and checks --rematch-menu-delay.
+func applyRematch(cfg *config, on, spectators string) error {
+	var err error
+	if cfg.rematch.On, err = discordhook.ParseOnOff(on); err != nil {
+		return fmt.Errorf("--rematch: %v", err)
+	}
+	if cfg.rematch.Spectators, err = discordhook.ParseOnOff(spectators); err != nil {
+		return fmt.Errorf("--rematch-spectators: %v", err)
+	}
+	if d := cfg.rematch.MenuDelay; d < 0 || d > time.Minute {
+		return fmt.Errorf("--rematch-menu-delay must be 0s to 1m")
+	}
+	return nil
 }
 
 // applyOnlineCount reads --online-count (on or off) into cfg and checks --online-count-every (at least 1 s).
