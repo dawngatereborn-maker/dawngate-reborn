@@ -125,6 +125,7 @@ type rematchInvite struct {
 	next     time.Time // an "I" came: not before then
 	done     bool      // nothing more to send
 	answered bool
+	unseen   bool // its client turned down the last try too ("I")
 }
 
 // rematchFinished keeps hg's players (Finish).
@@ -408,11 +409,34 @@ func (s *Server) rematchAnswer(id, number int64, answer string) {
 		if answer == "I" && inv.tries < RematchTries {
 			inv.next = s.Now().Add(RematchRetryAfter)
 		} else {
-			inv.done = true
+			inv.done, inv.unseen = true, answer == "I"
 		}
 		s.Log.Logf("blaze", "rematch: %d answers %q to invite %d (try %d)", id, answer, number, inv.tries)
 		return
 	}
+}
+
+// rematchInvited is the players the lobby notice (lobbynotice.go) leaves to hg's own invites: everyone of the last match,
+// but not those whose client turned down every try unseen.
+func (s *Server) rematchInvited(hg *hostedGame) map[int64]bool {
+	hg.mu.Lock()
+	var g *rematchGroup
+	if hg.custom != nil {
+		g = hg.custom.rematch
+	}
+	hg.mu.Unlock()
+	if g == nil {
+		return nil
+	}
+	s.rematch.mu.Lock()
+	defer s.rematch.mu.Unlock()
+	out := map[int64]bool{}
+	for id := range g.seats {
+		if inv := g.invites[id]; inv == nil || !inv.unseen {
+			out[id] = true
+		}
+	}
+	return out
 }
 
 // rematchRemind tells the old admin, and later the others, that a new custom game brings everyone back.

@@ -145,6 +145,8 @@ type config struct {
 	onlineCountEvery time.Duration
 	// REMATCH: the players of a finished custom game are invited to the next one (--rematch, off by default)
 	rematch blaze.RematchSettings
+	// LOBBYNOTE: a notice to the players outside games when a public custom game opens (--lobby-notice, off by default)
+	lobbyNotice bool
 	// ROOMS2: the public chat rooms of the Social panel's Rooms tab (--chat-rooms; set: the flags were read)
 	chatRooms    []blaze.ChatRoom
 	chatRoomsSet bool
@@ -545,6 +547,8 @@ type instance struct {
 	gmsUDP    *net.UDPConn     // the GMS address announced in NotifyGameSetup (logged only)
 	hosts     *gmshost.Manager // the match hosts (--gms-dir)
 	ports     []int            // actual ports, in config order
+	// LOBBYPOST: ends the open lobby messages in Discord, before the posts' last flush (Run)
+	stopLobbies func()
 	// B14: stops the broadcast file's watcher (nil without --broadcast-file)
 	stopWatch func()
 	ui        *uichannel.Server // the game UI's own channel
@@ -810,6 +814,8 @@ func start(cfg config) (*instance, error) {
 	log.Logf("stub", "chat rooms (ROOMS2): %s", blaze.DescribeChatRooms(bz.ChatRooms()))
 	bz.Rematch = cfg.rematch
 	log.Logf("stub", "rematch (REMATCH): %s", cfg.rematch)
+	bz.LobbyNotice = cfg.lobbyNotice
+	log.Logf("stub", "lobby notice (LOBBYNOTE): %s", blaze.DescribeLobbyNotice(cfg.lobbyNotice))
 	broadcastNote := startBroadcasts(cfg, bz, in)
 	if cfg.onlineCount {
 		every := cfg.onlineCountEvery
@@ -1119,6 +1125,8 @@ func start(cfg config) (*instance, error) {
 	}
 	bz.SetResultPosts(blaze.ResultPosts{Hook: in.discord.Hook(discordhook.Result), Settings: cfg.discord, Image: draw})
 	bz.SetDiscordQueue(blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord)) // DISCORD2b
+	in.stopLobbies = bz.StopDiscordLobbies                                                     // LOBBYPOST
+	bz.SetDiscordLobbies(blaze.NewDiscordLobbies(in.discord.Hook(discordhook.Lobby), cfg.discord))
 	return in, nil
 }
 
@@ -1507,6 +1515,7 @@ func Run(args []string, h Hooks) int {
 	rematch := fs.String("rematch", "off", "when a custom game ends, the next custom game by one of its players invites the others: on or off")
 	fs.DurationVar(&cfg.rematch.MenuDelay, "rematch-menu-delay", blaze.DefaultRematch().MenuDelay, "rematch: how long a player must be back in the menu before its invite or reminder (0s to 1m)")
 	rematchSpectators := fs.String("rematch-spectators", "on", "rematch: spectators are invited back as spectators (on), or get a notice about the lobby (off)")
+	lobbyNotice := fs.String("lobby-notice", "off", "tell the players who aren't in a game that a public custom game opened (a System chat line and the main menu's notification): on or off")
 	onlineCount := fs.String("online-count", "on", `the main menu's marquee and shaper select show how many players are online ("2 players online, 1 in a match"): on or off`)
 	fs.DurationVar(&cfg.onlineCountEvery, "online-count-every", blaze.DefaultOnlineCountEvery, "the players-online count: the least time between two updates sent to the players (logins and logouts in a burst send one update)")
 	signup := fs.String("signup", "open", "sign-up mode: open (a new login name makes an account at its first login, with the password typed), invite (new accounts only with an invite code: --make-invite; the website), closed (only the operator: --create-account)")
@@ -1682,6 +1691,12 @@ func Run(args []string, h Hooks) int {
 		fmt.Fprintln(os.Stderr, "dgserver:", err)
 		return 2
 	}
+	noticeOn, noticeErr := discordhook.ParseOnOff(*lobbyNotice)
+	if noticeErr != nil {
+		fmt.Fprintln(os.Stderr, "dgserver: --lobby-notice:", noticeErr)
+		return 2
+	}
+	cfg.lobbyNotice = noticeOn
 	if err := applyOnlineCount(&cfg, *onlineCount); err != nil {
 		fmt.Fprintln(os.Stderr, "dgserver:", err)
 		return 2
@@ -1859,6 +1874,7 @@ func Run(args []string, h Hooks) int {
 	}
 	status.online()
 	waitForStop(*seconds, h.Stop)
+	in.stopLobbies()
 	status.down(in.discord, in.matches(), discordFlush)
 	in.stop()
 	return 0

@@ -166,11 +166,13 @@ func (s *Server) listedGames() []ListedGame {
 // browserChanged sends every subscribed list hg as it is now (UPDT), or its removal (REMV) from the lists that have it
 // when the browser no longer lists it.
 func (s *Server) browserChanged(hg *hostedGame) {
+	s.discordLobbies.Load().Changed(hg.game.ID, hg.lobbyView)
 	lg, ok := hg.listed()
 	if !ok {
 		s.browserRemoved(hg.game.ID)
 		return
 	}
+	s.lobbyOpened(hg)
 	type push struct {
 		conn *Conn
 		note []byte
@@ -192,6 +194,7 @@ func (s *Server) browserChanged(hg *hostedGame) {
 
 // browserRemoved takes game gid out of every list that has it.
 func (s *Server) browserRemoved(gid int64) {
+	s.discordLobbies.Load().Gone(gid)
 	type push struct {
 		conn *Conn
 		note []byte

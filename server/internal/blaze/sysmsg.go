@@ -258,6 +258,9 @@ type systemMessages struct {
 	// notices counts the admins' notices sent, noticeAt is when the last went out (SYSCHAT, notice.go SendNotice)
 	notices  int64
 	noticeAt time.Time
+	// LOBBYNOTE: when the last lobby notice went out, and each admin's last (lobbynotice.go)
+	lobbyNoticeAt time.Time
+	lobbyNoticeBy map[int64]time.Time
 }
 
 // SetBroadcasts makes list the current broadcast messages (ids 1, 2, ... in order) and turns broadcasts on: from now

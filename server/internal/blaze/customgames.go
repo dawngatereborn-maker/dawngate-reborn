@@ -120,17 +120,18 @@ func IsLobbyGame(flags int64) bool {
 type customLobby struct {
 	// who may take a seat (access.go): those its admin removed may not; a practice group takes the invited, a private game
 	// those with its owner's token
-	kicked    map[int64]bool
-	invited   map[int64]bool
-	token     string
-	admins    []int64 // ADMN: the creator
-	started   bool    // advanceGameState IN_GAME came (the host got startGame)
-	startSent bool    // CTLLINE: the startGame passed its last check and went out (sendStart); started may still be undone
-	browsable bool    // the game browser lists it: a custom game (a practice group's isn't)
-	ready     bool    // NotifyGameSetup went out (its host is ready, or it has none): the browser may list it
-	region    string  // the region id it runs in (PREF1; before gameReady the wanted one)
-	psas      string  // the browser's Region (PSAS): region's name, "" with one region (PREF3, region_names.go)
-	nextSlot  int64   // the next joiner's Blaze slot (SID)
+	kicked        map[int64]bool
+	invited       map[int64]bool
+	token         string
+	admins        []int64 // ADMN: the creator
+	started       bool    // advanceGameState IN_GAME came (the host got startGame)
+	startSent     bool    // CTLLINE: the startGame passed its last check and went out (sendStart); started may still be undone
+	browsable     bool    // the game browser lists it: a custom game (a practice group's isn't)
+	noticePlanned bool    // LOBBYNOTE: its notice is planned or was sent (lobbynotice.go)
+	ready         bool    // NotifyGameSetup went out (its host is ready, or it has none): the browser may list it
+	region        string  // the region id it runs in (PREF1; before gameReady the wanted one)
+	psas          string  // the browser's Region (PSAS): region's name, "" with one region (PREF3, region_names.go)
+	nextSlot      int64   // the next joiner's Blaze slot (SID)
 	// the ready check (ready.go)
 	check readyCheck
 	// when lobby.state last went out to everyone, and whether a later one is waiting for its turn (publishLobby)
