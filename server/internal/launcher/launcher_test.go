@@ -40,7 +40,8 @@ func TestConfigFiles(t *testing.T) {
 		"chat_rooms": "General, Looking for group, Matchmaking:queue:open", "match_history_names": "on",
 		"match_record": "off", "rating_leaderboard": "on", "show_rating": "on", ServeMapsKey: "on", "issues": "off",
 		RegionKey: "", HostMachinesKey: "", RegionNamesKey: "", "rule_presets": "", "default_rules": "",
-		"reborn_api_port": "0", "updates_dir": ""}
+		"reborn_api_port": "0", "updates_dir": "",
+		"discord_webhook_lobby": "", "discord_lobby_join": "", "rematch": "off"}
 	if !reflect.DeepEqual(c, want) {
 		t.Errorf("defaults %v", c)
 	}
