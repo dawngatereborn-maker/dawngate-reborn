@@ -19,7 +19,8 @@
 //	guides.import {code, draft}               guides.saved  {id}, or with draft guides.draft {guide}: read, not saved
 //	guides.code   {id} or {guide}             guides.code   {id, code}  (guide: one that isn't saved yet)
 //	guides.match  {shaper, role}              guides.match  (the shop's list: pinned, mine, favorites, top public;
-//	                                                         the server's Shaper first, the client's shaper a fallback)
+//	                                                         the server's Shaper and role first, the client's a
+//	                                                         fallback; guides for the role played come first)
 //	guides.pinned {shaper}                    guides.pinned {shaper, guide|null, levels}  (the HUD: the pinned guide
 //	                                                         and its level 1-18 order, worked out from the priority
 //	                                                         when it has none; also pushed to every connection of
@@ -43,25 +44,31 @@ import (
 	"dawngate/server/internal/uichannel"
 )
 
-// Limits. They keep one guide under 2 KB of JSON and a list event far under the channel's 64 KiB line.
+// Limits. A guide is a few KB of JSON; Match keeps the shop's whole guides under the channel's 64 KiB line.
 const (
 	MaxTitle    = 40
 	MaxDesc     = 200
 	MaxSections = 12
 	MaxSecTitle = 24
-	MaxTip      = 80
+	MaxTip      = 120
 	MaxNote     = 80
 	MaxSecItems = 12
 	MaxSpells   = 6
 	MaxCode     = 48
-	MaxPerUser  = 50 // saved guides per account
-	ListSize    = 20 // guides in a list event
-	MatchPublic = 5  // top public guides the shop gets
+	MaxLoadouts = 1        // one page per guide: several are confusing (Decade)
+	MaxPageName = 32       // blaze cuts loadout page names here too
+	MaxPerUser  = 50       // saved guides per account
+	ListSize    = 20       // guides in a list event
+	MatchPublic = 5        // top public guides the shop gets
+	MatchBytes  = 48 << 10 // the guides of one guides.match, as JSON
 	saveEvery   = 2 * time.Second
 )
 
 // WriterBadge marks the guides of writers and moderators in the lists.
 const WriterBadge = "Guide writer"
+
+// RecommendedBadge marks the project's own guides (Service.Recommended) in the shop.
+const RecommendedBadge = "Recommended"
 
 // Visibility of a guide.
 const (
@@ -87,6 +94,12 @@ type Section struct {
 	Items []Item `json:"items"`
 }
 
+// Loadout is one loadout page a guide goes with, by its name and build code. The recommended page is the first.
+type Loadout struct {
+	Name string `json:"name"`
+	Code string `json:"code"`
+}
+
 // Guide is one guide as the classes send and get it.
 type Guide struct {
 	ID       string    `json:"id,omitempty"`
@@ -101,10 +114,12 @@ type Guide struct {
 	Levels   string    `json:"levels,omitempty"` // optional level 1-18 order, e.g. "WQEQQRQEQEREEWWRWW" (ValidLevels)
 	// AbilityTips are optional short notes per ability (keys Q, W, E, R; MaxNote each), shown in the HUD's tooltips
 	AbilityTips map[string]string `json:"abilityTips,omitempty"`
-	Spells      []string          `json:"spells,omitempty"` // spellbook in order
-	Loadout     string            `json:"loadout,omitempty"`
+	Spells      []string          `json:"spells,omitempty"`  // spellbook in order
+	Loadout     string            `json:"loadout,omitempty"` // a loadout page's code; the first of Loadouts when it has any
+	Loadouts    []Loadout         `json:"loadouts,omitempty"`
 	Votes       int               `json:"votes"`
 	Updated     int64             `json:"updated,omitempty"` // unix seconds
+	Badge       string            `json:"badge,omitempty"`   // RecommendedBadge in the shop's list; never stored
 
 	owner  int64
 	hidden bool // a moderator's: out of every list but its author's
@@ -184,6 +199,15 @@ type Service struct {
 	// CurrentShaper names the Shaper (its PlayerClass short name, e.g. "WarlockKnight") the user plays in the match
 	// they are in; the in-match shop calls guides.match with no shaper and the server fills it in from here.
 	CurrentShaper func(user int64) (string, bool)
+
+	// CurrentRole is the role ("Gladiator") the user plays in that match, "" when it isn't known: the shop and the HUD
+	// take the Shaper's guides for it first.
+	CurrentRole func(user int64) string
+
+	// Recommended are the ids of the project's own guides (dgserver's seed), each with its place in the seed, from 1.
+	// Of the public guides the shop and the HUD take them first, in that order, whatever their votes, and the "rec"
+	// list has them. Set before Attach.
+	Recommended map[string]int
 
 	// Persist keeps the rows (Load reads them first); nil = memory only.
 	Persist Persist
@@ -403,6 +427,29 @@ func (s *Service) Validate(g Guide) (Guide, error) {
 	if out.Loadout, err = clean(g.Loadout, MaxCode); err != nil || strings.ContainsAny(out.Loadout, " ") {
 		return out, errors.New("bad loadout code")
 	}
+	if len(g.Loadouts) > MaxLoadouts {
+		return out, fmt.Errorf("at most %d loadout", MaxLoadouts)
+	}
+	codes := map[string]bool{}
+	for _, l := range g.Loadouts {
+		var c Loadout
+		if c.Name, err = clean(l.Name, MaxPageName); err != nil || c.Name == "" {
+			return out, fmt.Errorf("loadout name: %v", err)
+		}
+		if c.Code, err = clean(l.Code, MaxCode); err != nil || c.Code == "" || strings.Contains(c.Code, " ") || codes[c.Code] {
+			return out, errors.New("bad loadout code")
+		}
+		codes[c.Code] = true
+		out.Loadouts = append(out.Loadouts, c)
+	}
+	// a class that only knows Loadout may send another code than the first: that one is the player's choice
+	if len(out.Loadouts) > 0 && out.Loadout != out.Loadouts[0].Code {
+		if out.Loadout == "" {
+			out.Loadout = out.Loadouts[0].Code
+		} else {
+			out.Loadouts = nil
+		}
+	}
 	return out, nil
 }
 
@@ -603,13 +650,22 @@ func (s *Service) summary(user int64, g *Guide) Summary {
 	if s.trusted(g.owner) {
 		badge = WriterBadge
 	}
+	if s.Recommended[g.ID] > 0 {
+		badge = RecommendedBadge
+	}
 	return Summary{Badge: badge, ID: g.ID, Title: g.Title, Author: g.Author, Role: g.Role, Vis: g.Vis, Votes: g.Votes,
 		Mine: g.owner == user, MyVote: s.votes[g.ID][user], Fav: s.favs[user][g.ID], Updated: g.Updated}
 }
 
 // List returns one list for a Shaper (role "" = every role): "mine", "fav", "public" (most votes first, then newest)
-// or "rec", the public guides of writers and moderators.
+// or "rec", the public guides of writers and moderators and the project's own, those first. "top" is "public" with the
+// project's own first, in their own order: what the shop and the HUD go by.
 func (s *Service) List(user int64, shaper, role, list string) ([]Summary, error) {
+	return s.list(user, shaper, role, list, "")
+}
+
+// list is List with the guides for the role prefer first ("" = no role goes first).
+func (s *Service) list(user int64, shaper, role, list, prefer string) ([]Summary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var gs []*Guide
@@ -626,12 +682,12 @@ func (s *Service) List(user int64, shaper, role, list string) ([]Summary, error)
 			if !s.favs[user][g.ID] {
 				continue
 			}
-		case "public":
+		case "public", "top":
 			if g.Vis != Public {
 				continue
 			}
 		case "rec":
-			if g.Vis != Public || !s.trusted(g.owner) {
+			if g.Vis != Public || !s.trusted(g.owner) && s.Recommended[g.ID] == 0 {
 				continue
 			}
 		default:
@@ -640,7 +696,7 @@ func (s *Service) List(user int64, shaper, role, list string) ([]Summary, error)
 		gs = append(gs, g)
 	}
 	sort.Slice(gs, func(i, j int) bool {
-		if (list == "public" || list == "rec") && gs[i].Votes != gs[j].Votes {
+		if (list == "public" || list == "top" || list == "rec") && gs[i].Votes != gs[j].Votes {
 			return gs[i].Votes > gs[j].Votes
 		}
 		if gs[i].Updated != gs[j].Updated {
@@ -648,6 +704,15 @@ func (s *Service) List(user int64, shaper, role, list string) ([]Summary, error)
 		}
 		return gs[i].ID < gs[j].ID
 	})
+	if list == "rec" || list == "top" {
+		sort.SliceStable(gs, func(i, j int) bool {
+			a, b := s.Recommended[gs[i].ID], s.Recommended[gs[j].ID]
+			return a > 0 && (b == 0 || a < b)
+		})
+	}
+	if prefer != "" {
+		sort.SliceStable(gs, func(i, j int) bool { return gs[i].Role == prefer && gs[j].Role != prefer })
+	}
 	if len(gs) > ListSize {
 		gs = gs[:ListSize]
 	}
@@ -678,15 +743,15 @@ type MatchState struct {
 }
 
 // Pinned is what the HUD gets: the player's pinned guide for the Shaper and its level order. Without a pinned guide
-// Guide is nil and Levels is the order of the Shaper's top public guide, so the HUD can still suggest the next skill.
+// Guide is nil and Levels is the order of the Shaper's top public guide (for the role played, if any), so the HUD can still suggest the next skill.
 type Pinned struct {
 	Shaper string `json:"shaper"`
 	Guide  *Guide `json:"guide"`
 	Levels string `json:"levels,omitempty"` // Guide.Levels, or LevelsFrom(Guide.Skill)
 }
 
-// PinnedOf returns the player's pinned guide for the Shaper.
-func (s *Service) PinnedOf(user int64, shaper string) (Pinned, error) {
+// PinnedOf returns the player's pinned guide for the Shaper; role is the one played ("" = not known).
+func (s *Service) PinnedOf(user int64, shaper, role string) (Pinned, error) {
 	if !shaperRe.MatchString(shaper) {
 		return Pinned{}, errors.New("bad shaper")
 	}
@@ -699,7 +764,7 @@ func (s *Service) PinnedOf(user int64, shaper string) (Pinned, error) {
 		p.Levels = levelsOf(g)
 		return p, nil
 	}
-	top, _ := s.List(user, shaper, "", "public")
+	top, _ := s.list(user, shaper, "", "top", role)
 	for _, x := range top {
 		if g, err := s.Get(user, x.ID); err == nil && (g.Levels != "" || len(g.Skill) == 3) {
 			p.Levels = levelsOf(g)
@@ -716,18 +781,27 @@ func levelsOf(g Guide) string {
 	return LevelsFrom(g.Skill)
 }
 
-// Match builds the shop's state.
+// Match builds the shop's state. Of each list the guides for role, the one played, come first ("" = not known).
 func (s *Service) Match(user int64, shaper, role string) (MatchState, error) {
 	if !shaperRe.MatchString(shaper) {
 		return MatchState{}, errors.New("bad shaper")
 	}
 	st := MatchState{Shaper: shaper, Guides: []Guide{}}
 	seen := map[string]bool{}
+	size := 0
 	add := func(id string) {
 		if id == "" || seen[id] {
 			return
 		}
 		if g, err := s.Get(user, id); err == nil && g.Shaper == shaper {
+			if s.Recommended[id] > 0 {
+				g.Badge = RecommendedBadge
+			}
+			b, _ := json.Marshal(g)
+			if size += len(b); size > MatchBytes {
+				size -= len(b) // over the channel's line the player would get nothing at all
+				return
+			}
 			seen[id] = true
 			st.Guides = append(st.Guides, g)
 		}
@@ -736,16 +810,29 @@ func (s *Service) Match(user int64, shaper, role string) (MatchState, error) {
 	st.Pinned = s.pins[user][shaper]
 	s.mu.Unlock()
 	add(st.Pinned)
-	for _, list := range []string{"mine", "fav", "public"} {
-		sums, _ := s.List(user, shaper, "", list)
+	for _, list := range []string{"mine", "fav", "top"} {
+		sums, _ := s.list(user, shaper, "", list, role)
 		for i, x := range sums {
-			if list == "public" && i >= MatchPublic {
+			if list == "top" && i >= MatchPublic {
 				break
 			}
 			add(x.ID)
 		}
 	}
 	return st, nil
+}
+
+// roleNow is the role the match host reported for user, else the client's word for it ("" when it is no role).
+func (s *Service) roleNow(user int64, said string) string {
+	if s.CurrentRole != nil {
+		if r := s.CurrentRole(user); r != "" {
+			return r
+		}
+	}
+	if !roles[said] {
+		return ""
+	}
+	return said
 }
 
 // Attach registers the calls on the UI channel.
@@ -852,6 +939,7 @@ func (s *Service) Attach(ui UI) {
 				shaper = cur
 			}
 		}
+		role = s.roleNow(user, role)
 		st, err := s.Match(user, shaper, role)
 		if err != nil {
 			return fail(user, "guides.match", err)
@@ -865,7 +953,7 @@ func (s *Service) Attach(ui UI) {
 				shaper = cur
 			}
 		}
-		p, err := s.PinnedOf(user, shaper)
+		p, err := s.PinnedOf(user, shaper, s.roleNow(user, ""))
 		if err != nil {
 			return fail(user, "guides.pinned", err)
 		}

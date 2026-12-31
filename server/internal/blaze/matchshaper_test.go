@@ -41,6 +41,15 @@ func TestMatchShaper(t *testing.T) {
 	if got, ok := s.MatchShaper(7); !ok || got != "WarlockKnight" {
 		t.Errorf("player 7: %q %v", got, ok)
 	}
+	if r := s.MatchRole(7); r != "" {
+		t.Errorf("a role the host didn't report: %q", r)
+	}
+	for role, want := range map[int]string{1: "Gladiator", 2: "Tactician", 3: "Hunter", 4: "Predator", 5: ""} {
+		hg.noteShapers([]gmshost.ShaperLocked{{User: 7, Noun: int64(content.AssetID("WarlockKnight.Noun")), Role: role}})
+		if r := s.MatchRole(7); r != want {
+			t.Errorf("role %d: %q, want %q", role, r, want)
+		}
+	}
 	if _, ok := s.MatchShaper(8); ok {
 		t.Error("an unknown Noun gave player 8 a Shaper")
 	}

@@ -3,6 +3,7 @@ package blaze
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"sync"
 	"time"
 
@@ -229,6 +230,7 @@ type hostedPlayer struct {
 	// SHOPGUIDES: the PlayerClass short name of the player's locked-in Shaper ("WarlockKnight"), from the host's
 	// reportGMSUpdate shapers (inGame at the latest); "" before (Server.MatchShaper)
 	shaper string
+	role   int // 1 + the gmshost.Roles index the host reported with it, 0 = not known
 }
 
 // startHostedGame is resetDedicatedServer with a match host: reply now, announce the game once the
@@ -890,7 +892,7 @@ func (hg *hostedGame) noteShapers(list []gmshost.ShaperLocked) {
 		}
 		for _, hp := range hg.players {
 			if hp.p.ID == k.User {
-				hp.shaper = class
+				hp.shaper, hp.role = class, k.Role
 			}
 		}
 	}
@@ -963,6 +965,22 @@ func (hg *hostedGame) noteBoard(b *gmshost.Board) {
 // the hosted game they are in, once its host reported it (SHOPGUIDES; guides.Service.CurrentShaper). False when the
 // user is in no hosted game, has left it, or its Shaper isn't known yet.
 func (s *Server) MatchShaper(user int64) (string, bool) {
+	class, _, ok := s.matchPick(user)
+	return class, ok
+}
+
+// MatchRole is the role user plays in that game, as a guide names it ("Gladiator"; guides.Service.CurrentRole), ""
+// when it isn't known (an older host doesn't report it).
+func (s *Server) MatchRole(user int64) string {
+	_, role, _ := s.matchPick(user)
+	if role < 1 || role > len(gmshost.Roles) {
+		return ""
+	}
+	r := gmshost.Roles[role-1]
+	return strings.ToUpper(r[:1]) + r[1:]
+}
+
+func (s *Server) matchPick(user int64) (class string, role int, ok bool) {
 	s.hosted.mu.Lock()
 	games := make([]*hostedGame, 0, len(s.hosted.byID))
 	for _, hg := range s.hosted.byID {
@@ -973,12 +991,12 @@ func (s *Server) MatchShaper(user int64) (string, bool) {
 		hg.mu.Lock()
 		for _, hp := range hg.players {
 			if hp.p.ID == user && !hp.removed && hp.shaper != "" {
-				class := hp.shaper
+				class, role = hp.shaper, hp.role
 				hg.mu.Unlock()
-				return class, true
+				return class, role, true
 			}
 		}
 		hg.mu.Unlock()
 	}
-	return "", false
+	return "", 0, false
 }

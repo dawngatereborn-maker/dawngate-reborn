@@ -244,10 +244,10 @@ void PlayerGone(std::int64_t user, const char* reason) {
   g_ctl->PlayerGone(user, reason);
 }
 
-void ShaperLocked(std::int64_t user, std::uint32_t noun) {
+void ShaperLocked(std::int64_t user, std::uint32_t noun, int role) {
   if (!g_ctl) return;
   Locked lock;
-  g_ctl->SetShaper(user, static_cast<std::int64_t>(noun));
+  g_ctl->SetShaper(user, static_cast<std::int64_t>(noun), role);
 }
 
 void WellLocks(const std::vector<dggms::control::WellLock>& wells) {
