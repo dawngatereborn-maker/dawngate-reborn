@@ -321,7 +321,6 @@ package {
             bus.row = function (k:String):Object { return rows[k]; };
             bus.price = price;
             bus.held = held;
-            bus.bagFull = bagFull;
             bus.select = select;
             bus.selected = selectedKey;
             bus.keyOfIcon = keyOfIcon;
@@ -715,38 +714,6 @@ package {
                 }
             }
             return h;
-        }
-
-        // whether buying k needs a free item slot and there is none: all six are taken and none holds a part of k.
-        // A slot whose item isn't known counts as free, so the shop never says "full" wrongly.
-        private function bagFull(k:String):Boolean {
-            if (items[k] == null || items[k].t >= 3) {
-                return false; // potions and flasks have their own slots
-            }
-            for each (var n:String in INV) {
-                var o:String = "";
-                try {
-                    o = keyOfIcon(String(shop[n].mcIcon.Resource));
-                } catch (err:Error) {
-                }
-                if (o == "" || partOf(o, k, 0)) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        // whether a is one of the items k is built from, at any depth
-        private function partOf(a:String, k:String, depth:int):Boolean {
-            if (items[k] == null || depth > 3) {
-                return false;
-            }
-            for each (var f:String in items[k].frm as Array) {
-                if (f == a || partOf(a, f, depth + 1)) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         // an icon as the game names it (a resource name or a path) -> our key
