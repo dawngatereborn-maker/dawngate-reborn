@@ -167,6 +167,10 @@ SPECS = {
     "options": Spec("the Options menu's drag scroll check box", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                     "UI/Scaleform/Options/Options_GameSettings.gfx", os.path.join(MOVIEPATCH, "options_tags.hex"),
                     "DragGrabOption"),
+    # the Options menu's Key Bindings tab (client_ui/options/KeyBindPage.as)
+    "keybinding": Spec("the Options menu's Key Bindings tab", "game/Data/Options.snap", "game/Data/zz_Options.snap",
+                       "UI/Scaleform/Options/Options_KeyBinding.gfx", os.path.join(MOVIEPATCH, "optionskeybinding_tags.hex"),
+                       "KeyBindPage"),
     # the HUD rework (client_ui/hud, HUD-REWORK-SPEC.md). The game builds the HUD's panels from the symbols of two art
     # movies, so each class goes into its panel's symbol (into); hudscore is the same crest class for the older
     # ScorePanel.gfx, which the game's code still names. The bar's archive also carries the settings file
