@@ -30,6 +30,7 @@ const queueEditEvery = 2 * time.Second
 type queueHook interface {
 	Post(discordhook.Message) *discordhook.Ref
 	Edit(*discordhook.Ref, discordhook.Message)
+	Delete(*discordhook.Ref)
 }
 
 // QueueView is the queue as the message shows it: the matchmaker's snapshot and whether open seats get bots.

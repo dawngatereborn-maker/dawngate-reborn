@@ -87,6 +87,7 @@ type jobKind int
 const (
 	jobPost jobKind = iota
 	jobEdit
+	jobDelete
 )
 
 type job struct {
@@ -232,6 +233,15 @@ func (h *Hook) Edit(ref *Ref, m Message) {
 	}
 }
 
+// Delete removes the message ref, after its post and earlier edits; one that never got an id, or is gone already, is
+// nothing to do. A nil hook or ref does nothing.
+func (h *Hook) Delete(ref *Ref) {
+	if h == nil || ref == nil {
+		return
+	}
+	_ = h.enqueue(&job{kind: jobDelete, ref: ref})
+}
+
 func (h *Hook) enqueue(j *job) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -334,6 +344,16 @@ func (h *Hook) do(j *job) {
 			return
 		}
 		j.ref.finish(nid, nil)
+	case jobDelete:
+		id := j.ref.ID()
+		if id == "" {
+			return
+		}
+		_, err := h.tryBody(http.MethodDelete, h.url+"/messages/"+id, nil, "")
+		var se *statusError
+		if err != nil && (!errors.As(err, &se) || se.code != http.StatusNotFound) {
+			h.logf("discord %s: a message couldn't be removed: %v", h.label, err)
+		}
 	}
 }
 
@@ -397,6 +417,11 @@ func (h *Hook) try(method, u string, m Message) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return h.tryBody(method, u, body, ctype)
+}
+
+// tryBody is try with the request's body made.
+func (h *Hook) tryBody(method, u string, body []byte, ctype string) (string, error) {
 	limited, failed := 0, 0
 	for {
 		if d := h.notBefore.Sub(h.now()); d > 0 {
@@ -464,7 +489,9 @@ func (h *Hook) request(method, u string, body []byte, ctype string) (id string, 
 	if err != nil {
 		return "", 0, errors.New("the request can't be made")
 	}
-	req.Header.Set("Content-Type", ctype)
+	if ctype != "" {
+		req.Header.Set("Content-Type", ctype)
+	}
 	req.Header.Set("User-Agent", h.ua)
 	resp, err := h.cl.Do(req)
 	if err != nil {

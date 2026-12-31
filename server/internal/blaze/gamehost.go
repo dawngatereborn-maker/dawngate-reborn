@@ -154,12 +154,13 @@ type hostedGame struct {
 	match     *gmshost.Match
 	players   []*hostedPlayer
 	state     int64     // the GSTA the clients know
+	playingAt time.Time // when the host first reported inGame: shaper select is over (inGameAt is the START before it)
 	hostPhase string    // last reportGMSUpdate.Phase from the match host (loading, preGame, inGame, postGame)
 	inGameAt  time.Time // when state first became IN_GAME (zero before)
 	ended     bool
-	over      LobbyOver // how the match ended (its Discord lobby post, discordlobby.go); zero before
-	finishes map[int64]gmshost.PlayerFinish // the host's playerFinish per user (B7c), used at finishGame
-	held     map[int64]*heldRewards         // D8c: the rewards that wait for the karma vote, by user
+	over      LobbyOver                      // how the match ended (its Discord lobby post, discordlobby.go); zero before
+	finishes  map[int64]gmshost.PlayerFinish // the host's playerFinish per user (B7c), used at finishGame
+	held      map[int64]*heldRewards         // D8c: the rewards that wait for the karma vote, by user
 
 	// PROFILE3: the server sent abortGame because the players left (no players left, or only spectators: leave),
 	// so the host's end counts the game as a loss for each of them (leftgames.go); endedByAdmin: the admin page ended
@@ -583,9 +584,16 @@ func (hg *hostedGame) events() gmshost.Events {
 		Update: func(mt *gmshost.Match, u gmshost.GMSUpdate) {
 			hg.mu.Lock()
 			hg.hostPhase = u.Phase
+			begun := u.Phase == gmshost.PhaseInGame && hg.playingAt.IsZero()
+			if begun {
+				hg.playingAt = s.Now()
+			}
 			hg.mu.Unlock()
-			hg.noteShapers(u.Shapers) // SHOPGUIDES
-			hg.noteWells(u.Wells)     // HUDWELLS
+			picked := hg.noteShapers(u.Shapers) // SHOPGUIDES
+			if begun || picked {
+				hg.lobbyPostChanged() // LOBBYPOST: the match runs, with its Shapers
+			}
+			hg.noteWells(u.Wells) // HUDWELLS
 			switch u.Phase {
 			case gmshost.PhaseInGame:
 				hg.setState(GameStateInGame)
@@ -606,14 +614,15 @@ func (hg *hostedGame) events() gmshost.Events {
 		Finish: func(mt *gmshost.Match, f gmshost.FinishGame) {
 			hg.stopPause()
 			hg.mu.Lock()
-			hg.over = LobbyOver{Done: true, Winner: f.WinnerTeam, Length: time.Duration(f.DurationMs) * time.Millisecond}
+			hg.over = LobbyOver{Done: true, Winner: f.WinnerTeam, Length: time.Duration(f.DurationMs) * time.Millisecond, At: s.Now()}
 			hg.mu.Unlock()
+			hg.lobbyPostChanged()
 			s.Log.Logf("blaze", "   game %d finished: winner team %d, %.1f s, %s", gid, f.WinnerTeam,
 				float64(f.DurationMs)/1000, f.Reason)
 			pushes := hg.persist(mt, f)
 			m := hg.historyMatch(f)
-			id := hg.storeMatch(m)      // M18: the match history (matchhistory.go)
-			hg.rate(m)                  // RATING1: the skill rating of a rated game (rating.go), from the same seats
+			id := hg.storeMatch(m) // M18: the match history (matchhistory.go)
+			hg.rate(m)             // RATING1: the skill rating of a rated game (rating.go), from the same seats
 			// Clear in-game/spectating presence for every participant (including spectators) before pushing
 			// post-game extended data, so observers immediately see them as Available/invitable even before
 			// each client's 0x30001/0x1 presence update arrives.
@@ -880,9 +889,10 @@ func (hg *hostedGame) grantHeld(mt *gmshost.Match, h *heldRewards, after string)
 
 // noteShapers keeps each human's locked-in Shaper from a reportGMSUpdate (SHOPGUIDES): the PlayerClass short name of
 // the Noun the host reported, for Server.MatchShaper. An unknown Noun leaves the player's as it was.
-func (hg *hostedGame) noteShapers(list []gmshost.ShaperLocked) {
+// It reports whether one is new.
+func (hg *hostedGame) noteShapers(list []gmshost.ShaperLocked) (news bool) {
 	if len(list) == 0 {
-		return
+		return false
 	}
 	hg.mu.Lock()
 	defer hg.mu.Unlock()
@@ -893,10 +903,12 @@ func (hg *hostedGame) noteShapers(list []gmshost.ShaperLocked) {
 		}
 		for _, hp := range hg.players {
 			if hp.p.ID == k.User {
+				news = news || hp.shaper != class
 				hp.shaper = class
 			}
 		}
 	}
+	return news
 }
 
 // noteWells forwards a reportGMSUpdate's Spirit Well locks to the match's humans (HUDWELLS: the HUD's well timer,

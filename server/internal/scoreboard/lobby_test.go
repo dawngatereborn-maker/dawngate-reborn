@@ -87,22 +87,30 @@ func TestLobbyPreview(t *testing.T) {
 	}
 	file, out, _ := bytes.Cut([]byte(v), []byte(","))
 	r := LoadLobby(string(file))
-	for i, n := range [][2]int{{4, 5}, {1, 0}, {5, 5}} {
-		b := lobbyOf(n[0], n[1])
-		b.Line = fmt.Sprintf("The Dawngate · %d of 10 players", n[0]+n[1])
-		icons, _ := filepath.Glob(filepath.Join(filepath.Dir(string(file)), "lobbyart", "avatars", "*.png"))
-		k := 0
+	class := []string{"WarlockKnight", "Druid", "Survivor", "Golem", "Weaver", "Guardian", "HighHuntress", "Gunman", "Shepherd", "Enforcer"}
+	shaper := []string{"Voluc", "Marah", "Freia", "Faris", "Rezen", "Raina", "Nissa", "Varion", "Kel", "Basko"}
+	for i, p := range []struct {
+		a, b, winner int
+		line, empty  string
+	}{{4, 5, 0, "Blind pick · 9 of 10 players", "Open seat"}, {5, 5, 0, "choosing Shapers", ""}, {4, 3, 0, "Blind pick · 7 players and 3 bots", "Bot"},
+		{5, 5, 1, "Mortal Team won in 32:10", ""}} {
+		b := lobbyOf(p.a, p.b)
+		b.Line, b.Empty, b.Winner, b.Counts = "The Dawngate · "+p.line, p.empty, p.winner, p.winner == 0
 		for t := range b.Teams {
 			for j := range b.Teams[t] {
-				if k < len(icons) {
-					raw, _ := os.ReadFile(icons[k])
-					b.Teams[t][j].Icon, _, _ = image.Decode(bytes.NewReader(raw))
+				f, k := &b.Teams[t][j], 5*t+j
+				if i == 1 {
+					f.Sub = "Choosing"
 				}
-				k++
+				if i >= 2 {
+					f.Sub = shaper[k]
+					raw, _ := os.ReadFile(filepath.Join(filepath.Dir(string(file)), "portraits", "PC_"+class[k]+".png"))
+					f.Icon, _, _ = image.Decode(bytes.NewReader(raw))
+				}
+				if i == 3 {
+					f.Score = fmt.Sprintf("%d/%d/%d", 11-k, k, 14+k)
+				}
 			}
-		}
-		if i == 2 {
-			b.Winner = 1
 		}
 		raw, err := r.JPEG(b)
 		if err != nil {

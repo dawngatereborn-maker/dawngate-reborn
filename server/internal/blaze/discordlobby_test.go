@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"dawngate/server/internal/discordhook"
+	"dawngate/server/internal/gmshost"
 	"dawngate/server/internal/golden"
 	"dawngate/server/internal/tdf"
 )
@@ -239,20 +240,36 @@ func TestDiscordLobbyCard(t *testing.T) {
 	}
 	next := func(v LobbyView) { r.advance(time.Minute); r.set(1, v) }
 	next(view(9))
-	step("nine", `Al\*ce opened a custom game`, "**1 seat left** · opened "+opened, true, true)
+	step("nine", `Al\*ce opened a custom game`, "**1 seat left** in the Spirit Team · opened "+opened, true, true)
 	next(view(10))
-	step("full", `Al\*ce opened a custom game`, "**The lobby is full** · opened "+opened, false, true)
+	step("full", `Al\*ce opened a custom game`, "The lobby is full · opened "+opened, false, true)
 	v := view(10)
-	v.Open, v.Started, v.StartedAt = false, true, r.now
+	v.Open, v.Started, v.Picking = false, true, true
 	next(v)
-	step("started", "Custom game started", "**10 players** · match started "+discordhook.Timestamp(v.StartedAt, "R"), false, true)
+	step("picking", "Match starting", "Players are choosing their Shapers", false, true)
+	if p := drawn[len(drawn)-1]; p.Title != "Al*ce's match" || p.Line != "The Dawngate · choosing Shapers" || p.Teams[0][0].Sub != "Choosing" {
+		t.Errorf("picking %+v", p)
+	}
+	v = view(9)
+	v.Open, v.Started, v.StartedAt, v.Bots, v.Pick, v.HostName, v.Host = false, true, r.now, 1, "Blind pick", "", 0 // the host left
+	v.Teams[0][0].Shaper, v.Teams[0][0].Portrait = "Raina", "PC_Guardian"
+	next(v)
+	step("started", "Match running", "Started "+discordhook.Timestamp(v.StartedAt, "R"), false, true)
+	if p := drawn[len(drawn)-1]; p.Title != "Al*ce's match" || p.Line != "The Dawngate · Blind pick · 9 players and 1 bot" || p.Empty != "Bot" ||
+		p.Teams[0][0].Sub != "Raina" || p.Teams[0][0].Class != "PC_Guardian" || !p.Teams[0][0].Host {
+		t.Errorf("running %+v", p)
+	}
 	r.d.Gone(1) // out of the game browser: not the match's end
 	if m, ok := h.take(); ok {
 		t.Errorf("the started match's leaving the browser sent %+v", m)
 	}
-	v.Over = LobbyOver{Done: true, Winner: 2, Length: 32*time.Minute + 10*time.Second}
+	v.Over = LobbyOver{Done: true, Winner: 2, Length: 32*time.Minute + 10*time.Second, At: r.now}
+	v.Teams[0][0].Score = "9/4/14"
 	next(v)
-	step("over", "Match over", "**Spirit Team won** · game time 32:10", false, true)
+	step("over", "Spirit Team won", "Game time **32:10** · ended "+discordhook.Timestamp(v.Over.At, "R"), false, true)
+	if p := drawn[len(drawn)-1]; p.Line != "The Dawngate · Spirit Team won in 32:10" || p.Winner != 2 || p.Teams[0][0].Score != "9/4/14" {
+		t.Errorf("over %+v", p)
+	}
 	r.d.Gone(1)
 	if m, ok := h.take(); ok {
 		t.Errorf("after the end: %+v", m)
@@ -268,10 +285,38 @@ func TestDiscordLobbyCard(t *testing.T) {
 	}
 	r.d.Gone(2)
 	step("closed", "Custom game closed", `Hosted by **Al\*ce**`, false, false)
+	if h.deleted != 0 {
+		t.Error("removed at once")
+	}
+	r.advance(LobbyTidyAfter)
+	r.fire()
+	if h.deleted != 1 {
+		t.Errorf("%d removed, want the closed lobby's alone", h.deleted)
+	}
+	// gone private with its match: nothing of it is shown; the server's stop removes the closed card
+	fail = false
+	r.advance(lobbyPostHostGap)
+	r.set(3, view(3))
+	r.fire()
+	h.take()
+	v = view(3)
+	v.Open, v.Started, v.Private = false, true, true
+	r.advance(time.Minute)
+	r.set(3, v)
+	step("private match", "Custom game closed", `Hosted by **Al\*ce**`, false, false)
+	r.d.Stop()
+	if _, ok := h.take(); ok || h.deleted != 2 {
+		t.Errorf("stop: %d removed", h.deleted)
+	}
 }
 
 // cardHook keeps the messages as the sender would send them (built).
-type cardHook struct{ ms []discordhook.Message }
+type cardHook struct {
+	ms      []discordhook.Message
+	deleted int
+}
+
+func (h *cardHook) Delete(*discordhook.Ref) { h.deleted++ }
 
 func (h *cardHook) add(m discordhook.Message) {
 	if m.Build != nil {
@@ -333,5 +378,55 @@ func TestPublicJoinCode(t *testing.T) {
 	}
 	if j := ts.s.JoinLobby(code); j.State != "closed" || j.Title != "" {
 		t.Errorf("private join page %+v", j)
+	}
+}
+
+// What a real game's view says from START to the end: picks stay hidden until the host's inGame, a player who left
+// stays on the card, and a game that dies in shaper select counts as closed.
+func TestLobbyViewMatch(t *testing.T) {
+	ts := newTCPServer(t, nil)
+	g := golden.Load(t)
+	a, b := ts.client("alpha@example.com"), ts.client("bravo@example.com")
+	a.openLobby(g)
+	wantReply(t, "join", b.gm(CmdGameManagerJoinGame, golden.Bytes(t, decodeCase(t, g, "joingame_browser_request"))))
+	hg := ts.s.hosted.get(1)
+	if v := hg.lobbyView(); !v.Open || v.Picking || v.Pick != "Blind pick" {
+		t.Errorf("open: %+v", v)
+	}
+	hg.mu.Lock()
+	hg.custom.draft = &draftRun{}
+	hg.mu.Unlock()
+	if v := hg.lobbyView(); v.Open || !v.Picking {
+		t.Errorf("draft: %+v", v)
+	}
+	hg.mu.Lock()
+	hg.custom.draft = nil
+	hg.players[0].shaper = "Guardian"
+	hg.mu.Unlock()
+	hg.setState(GameStateInGame) // the admin's START
+	v := hg.lobbyView()
+	if !v.Started || !v.Picking || strings.Contains(fmt.Sprint(v), "Guardian") {
+		t.Errorf("shaper select: %+v", v)
+	}
+	hg.mu.Lock()
+	hg.ended = true
+	hg.mu.Unlock()
+	if v := hg.lobbyView(); v.Started || v.Over.Done {
+		t.Errorf("died in shaper select: %+v", v)
+	}
+	hg.mu.Lock()
+	hg.ended, hg.playingAt = false, ts.s.Now()
+	hg.players[0].removed = true
+	hg.finishes = map[int64]gmshost.PlayerFinish{hg.players[0].p.ID: {Stats: map[string]int64{"kills": 9, "deaths": 4, "assists": 14}}}
+	hg.mu.Unlock()
+	v = hg.lobbyView()
+	if s := append(v.Teams[0], v.Teams[1]...); v.Picking || v.Players != 2 || len(s) != 2 || !strings.Contains(fmt.Sprint(s), "PC_Guardian") || strings.Contains(fmt.Sprint(s), "9/4/14") {
+		t.Errorf("running: %+v", v)
+	}
+	hg.mu.Lock()
+	hg.over = LobbyOver{Done: true, Winner: 1}
+	hg.mu.Unlock()
+	if v := hg.lobbyView(); !strings.Contains(fmt.Sprint(v.Teams), "9/4/14") {
+		t.Errorf("over: %+v", v)
 	}
 }

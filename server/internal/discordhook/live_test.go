@@ -66,6 +66,29 @@ func TestLiveMessage(t *testing.T) {
 	}
 }
 
+// Delete removes a message after its last edit; one already gone is fine, one without an id sends nothing.
+func TestDelete(t *testing.T) {
+	rc := newReceiver(t)
+	rc.answer = func(n int, r request, w http.ResponseWriter) {
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		io.WriteString(w, `{"id":"77"}`)
+	}
+	h, _ := New(rc.url(), Options{AllowLocal: true, sleep: (&sleeps{}).sleep})
+	ref := h.Post(Message{Content: "a"})
+	h.Edit(ref, Message{Content: "b"})
+	h.Delete(ref)
+	h.Delete(nil)
+	h.Close(time.Second)
+	h.Delete(ref)
+	rs := rc.requests()
+	if len(rs) != 3 || rs[2].Method != http.MethodDelete || !strings.HasSuffix(rs[2].Path, "/messages/77") || rs[2].Raw != "" {
+		t.Errorf("%+v", rs)
+	}
+}
+
 func TestParseLobbyJoin(t *testing.T) {
 	if v, err := ParseLobbyJoin(" https://example.org/reborn-api/ "); err != nil || v != "https://example.org/reborn-api" {
 		t.Errorf("%q %v", v, err)

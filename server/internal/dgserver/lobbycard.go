@@ -47,9 +47,19 @@ func playerIcons(cfg config) *scoreboard.Icons {
 	}}
 }
 
+// shaperFaces are the Shapers' portraits beside the content file (content.PortraitDir).
+func shaperFaces(cfg config) *scoreboard.Icons {
+	return &scoreboard.Icons{Get: func(_ uint32, class string) ([]byte, error) {
+		if f := cfg.contentFile(); f != "" && class == filepath.Base(class) {
+			return os.ReadFile(filepath.Join(content.PortraitDir(f), content.PortraitFile(class)))
+		}
+		return nil, os.ErrNotExist
+	}}
+}
+
 // lobbyPicture is the card's renderer and its start-up note.
 func lobbyPicture(cfg config, icons *scoreboard.Icons) (func(blaze.LobbyPicture) ([]byte, error), string) {
-	r := scoreboard.LoadLobby(cfg.contentFile())
+	r, shapers := scoreboard.LoadLobby(cfg.contentFile()), shaperFaces(cfg)
 	button := "no Join button (--discord-lobby-join is empty)"
 	if cfg.discord.LobbyJoin != "" {
 		button = "Join button to " + cfg.discord.LobbyJoin + "/join/<code>"
@@ -58,10 +68,18 @@ func lobbyPicture(cfg config, icons *scoreboard.Icons) (func(blaze.LobbyPicture)
 		}
 	}
 	return func(p blaze.LobbyPicture) ([]byte, error) {
-		b := scoreboard.Lobby{Title: p.Title, Line: p.Line, TeamCap: p.TeamCap, Names: blaze.TeamNames, Winner: p.Winner}
+		b := scoreboard.Lobby{Title: p.Title, Line: p.Line, TeamCap: p.TeamCap, Names: blaze.TeamNames, Winner: p.Winner,
+			Empty: p.Empty, Counts: p.Counts}
 		for t, fs := range p.Teams {
 			for _, f := range fs {
-				b.Teams[t] = append(b.Teams[t], scoreboard.LobbyFace{Name: f.Name, Host: f.Host, Icon: icons.Image(f.Avatar, f.AvatarItem)})
+				face := scoreboard.LobbyFace{Name: f.Name, Host: f.Host, Sub: f.Sub, Score: f.Score}
+				if f.Class != "" {
+					face.Icon = shapers.Image(content.AssetID(f.Class), f.Class)
+				}
+				if face.Icon == nil {
+					face.Icon = icons.Image(f.Avatar, f.AvatarItem)
+				}
+				b.Teams[t] = append(b.Teams[t], face)
 			}
 		}
 		return r.JPEG(b)

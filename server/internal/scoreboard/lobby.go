@@ -35,29 +35,35 @@ const (
 	LobbyHeader   = "header.jpg"
 	LobbyTextFont = "Hybrid_Medium.ttf"
 	LobbyHeadFont = "MasonSanAltBol.ttf"
+	LobbyBoldFont = "Hybrid_Bold.ttf"
 )
 
-// LobbyFace is a player: Icon is its picture (nil: the name's first letter).
+// LobbyFace is a player: Icon is its picture (nil: the name's first letter), Sub the line under the name (the Shaper;
+// "" none) and Score at that line's end ("9/4/14").
 type LobbyFace struct {
-	Name string
-	Host bool
-	Icon image.Image
+	Name, Sub, Score string
+	Host             bool
+	Icon             image.Image
 }
 
-// Lobby is what the picture shows. Winner 1 or 2 marks that team.
+// Lobby is what the picture shows. Winner 1 or 2 frames that team and dims the other. Empty is what a seat without a
+// player says ("Open seat"; "Bot" also draws one); Counts shows each team's "4/5".
 type Lobby struct {
 	Title, Line string
 	TeamCap     int
 	Names       [2]string
 	Teams       [2][]LobbyFace
 	Winner      int
+	Empty       string
+	Counts      bool
 }
 
 // LobbyRenderer draws lobbies; safe for concurrent use.
 type LobbyRenderer struct {
 	r      *Renderer
 	header image.Image
-	Note   string // what it draws with, for the start-up log
+	bold   *sfnt.Font // the scores
+	Note   string     // what it draws with, for the start-up log
 }
 
 // LoadLobby is a renderer from the art beside a content file; whatever is missing is left out.
@@ -83,7 +89,13 @@ func LoadLobby(contentFile string) *LobbyRenderer {
 	}
 	text := pick(goregular.TTF, filepath.Join(dir, LobbyTextFont), filepath.Join(fonts, TextFont))
 	head := pick(gobold.TTF, filepath.Join(dir, LobbyHeadFont), filepath.Join(fonts, HeadFont))
-	l := &LobbyRenderer{r: New(text, head, "", "")}
+	bold := text // beside a text face of the operator's own, never another family's
+	if f := filepath.Join(dir, LobbyBoldFont); contentFile != "" {
+		if ft, err := loadFont(f); err == nil {
+			bold = ft
+		}
+	}
+	l := &LobbyRenderer{r: New(text, head, "", ""), bold: bold}
 	if b, err := os.ReadFile(filepath.Join(dir, LobbyHeader)); err == nil && contentFile != "" {
 		if cfg, _, err := image.DecodeConfig(bytes.NewReader(b)); err == nil && cfg.Width <= 4096 && cfg.Height <= 4096 {
 			if im, _, err := image.Decode(bytes.NewReader(b)); err == nil {
@@ -149,13 +161,13 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 		g, err := opentype.NewFace(fb, &opentype.FaceOptions{Size: size, DPI: 72})
 		return face{main: m, fb: g, font: f}, err
 	}
-	var title, line, team, count, name face
+	var title, line, team, count, name, sub, bold face
 	for _, s := range []struct {
 		dst   *face
 		f, fb *sfnt.Font
 		size  float64
 	}{{&title, r.headF, r.fbHead, 70}, {&line, r.textF, r.fbText, 40}, {&team, r.headF, r.fbHead, 38},
-		{&count, r.textF, r.fbText, 32}, {&name, r.textF, r.fbText, 42}} {
+		{&count, r.textF, r.fbText, 32}, {&name, r.textF, r.fbText, 42}, {&sub, r.textF, r.fbText, 32}, {&bold, l.bold, r.fbHead, 32}} {
 		f, err := mk(s.f, s.fb, s.size)
 		if err != nil {
 			return nil, err
@@ -194,16 +206,15 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 		panel := image.Rect(x0, lobTeamsY, x0+pw, lobTeamsY+lobTeamHead+cap*lobRow)
 		gradient(img, panel, lobTeam[t], 12)
 		fillOver(img, image.Rect(panel.Min.X+1, panel.Min.Y+1, panel.Max.X-1, panel.Min.Y+lobTeamHead), color.RGBA{0xff, 0xff, 0xff, 0x14})
-		if b.Winner == t+1 {
-			fill(img, image.Rect(panel.Min.X+10, panel.Min.Y, panel.Max.X-10, panel.Min.Y+5), lobCrown)
-		}
 		base := baseline(count, panel.Min.Y, lobTeamHead)
-		end := r.text(img, team, x0+24, base, b.Names[t], lobWhite)
-		if b.Winner == t+1 {
-			crown(img, end+18, panel.Min.Y+(lobTeamHead-36)/2)
+		r.text(img, team, x0+24, base, b.Names[t], lobWhite)
+		c, cc := "", lobWhite
+		if b.Counts {
+			c = fmt.Sprintf("%d/%d", len(b.Teams[t]), cap)
+		} else if b.Winner == t+1 {
+			c, cc = "Victory", lobCrown
 		}
-		c := fmt.Sprintf("%d/%d", len(b.Teams[t]), cap)
-		r.text(img, count, panel.Max.X-24-r.measure(count, c), base, c, lobWhite)
+		r.text(img, count, panel.Max.X-24-r.measure(count, c), base, c, cc)
 		for i := range cap {
 			y := panel.Min.Y + lobTeamHead + i*lobRow
 			fillOver(img, image.Rect(x0, y, panel.Max.X, y+1), color.RGBA{0xff, 0xff, 0xff, 0x20})
@@ -212,7 +223,10 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 			nx, nb := ix+lobIcon+24, baseline(name, y, lobRow)
 			if i >= len(b.Teams[t]) {
 				dashed(img, icon, color.RGBA{0xff, 0xff, 0xff, 0x70})
-				r.text(img, name, nx, nb, "Open seat", mix(lobWhite, lobTeam[t][1], 0.62))
+				if b.Empty == "Bot" {
+					robot(img, icon)
+				}
+				r.text(img, name, nx, nb, b.Empty, mix(lobWhite, lobTeam[t][1], 0.62))
 				continue
 			}
 			p := b.Teams[t][i]
@@ -229,14 +243,72 @@ func (l *LobbyRenderer) Draw(b Lobby) (*image.RGBA, error) {
 				r.centred(img, title, icon.Min.X+lobIcon/2, baseline(title, icon.Min.Y, lobIcon), letter, lobGold)
 			}
 			room := panel.Max.X - 24 - nx
+			cy := y + (lobRow-36)/2
+			if p.Sub != "" || p.Score != "" {
+				nb, cy = y+48, y+16
+				sb, end := y+86, panel.Max.X-24
+				if p.Score != "" {
+					end -= r.measure(bold, p.Score)
+					r.text(img, bold, end, sb, p.Score, lobWhite)
+					end -= 12
+				}
+				r.text(img, sub, nx, sb, r.fit(sub, p.Sub, end-nx), mix(lobWhite, lobTeam[t][1], 0.76))
+			}
 			if p.Host {
 				room -= 58
-				crown(img, panel.Max.X-24-44, y+(lobRow-36)/2)
+				crown(img, panel.Max.X-24-44, cy)
 			}
 			r.text(img, name, nx, nb, r.fit(name, p.Name, room), lobWhite)
 		}
+		if b.Winner == t+1 {
+			frame(img, panel, 12, 4, lobCrown)
+		} else if b.Winner == 2-t {
+			dim(img, panel)
+		}
 	}
 	return img, nil
+}
+
+// frame draws a rounded frame w wide inside rc.
+func frame(img *image.RGBA, rc image.Rectangle, radius, w float64, c color.RGBA) {
+	cx, cy := float64(rc.Min.X+rc.Max.X)/2, float64(rc.Min.Y+rc.Max.Y)/2
+	hx, hy := float64(rc.Dx())/2-radius, float64(rc.Dy())/2-radius
+	for y := rc.Min.Y; y < rc.Max.Y; y++ {
+		for x := rc.Min.X; x < rc.Max.X; x++ {
+			qx, qy := math.Abs(float64(x)+0.5-cx)-hx, math.Abs(float64(y)+0.5-cy)-hy
+			// how far inside the rounded edge
+			in := radius - math.Hypot(math.Max(qx, 0), math.Max(qy, 0)) - math.Min(math.Max(qx, qy), 0)
+			if k := clamp(in+0.5) * clamp(w-in+0.5); k > 0 {
+				img.SetRGBA(x, y, mix(c, img.RGBAAt(x, y), k))
+			}
+		}
+	}
+}
+
+// dim takes color and light from the team that lost.
+func dim(img *image.RGBA, rc image.Rectangle) {
+	for y := rc.Min.Y; y < rc.Max.Y; y++ {
+		for x := rc.Min.X; x < rc.Max.X; x++ {
+			c := img.RGBAAt(x, y)
+			g := 0.299*float64(c.R) + 0.587*float64(c.G) + 0.114*float64(c.B)
+			f := func(v uint8) uint8 { return uint8((g + (float64(v)-g)*0.45) * 0.72) }
+			img.SetRGBA(x, y, color.RGBA{f(c.R), f(c.G), f(c.B), 0xff})
+		}
+	}
+}
+
+// robot draws a bot's sign in an empty seat's icon.
+func robot(img *image.RGBA, icon image.Rectangle) {
+	c := color.RGBA{0xff, 0xff, 0xff, 0xb0}
+	x, y := icon.Min.X+icon.Dx()/2, icon.Min.Y+icon.Dy()/2
+	head := image.Rect(x-22, y-10, x+22, y+20)
+	for _, r := range []image.Rectangle{
+		{head.Min, image.Pt(head.Max.X, head.Min.Y+4)}, {image.Pt(head.Min.X, head.Max.Y-4), head.Max},
+		{image.Pt(head.Min.X, head.Min.Y+4), image.Pt(head.Min.X+4, head.Max.Y-4)},
+		{image.Pt(head.Max.X-4, head.Min.Y+4), image.Pt(head.Max.X, head.Max.Y-4)},
+		image.Rect(x-2, y-22, x+2, y-10), image.Rect(x-11, y+2, x-6, y+7), image.Rect(x+6, y+2, x+11, y+7)} {
+		fillOver(img, r, c)
+	}
 }
 
 // drawHeader puts the header's art on the right, fading into the plain header under the name and into the back below.

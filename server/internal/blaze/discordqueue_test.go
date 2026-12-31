@@ -23,6 +23,8 @@ func (f *fakeQueueHook) Post(m discordhook.Message) *discordhook.Ref {
 	return nil
 }
 
+func (f *fakeQueueHook) Delete(*discordhook.Ref) {}
+
 func (f *fakeQueueHook) Edit(_ *discordhook.Ref, m discordhook.Message) { f.add("edit", m) }
 
 func (f *fakeQueueHook) add(op string, m discordhook.Message) {

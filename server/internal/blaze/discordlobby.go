@@ -2,10 +2,13 @@ package blaze
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
 	"dawngate/server/internal/discordhook"
+	"dawngate/server/internal/progress"
+	"dawngate/server/internal/rules"
 )
 
 // The lobby post in Discord (LOBBYPOST; --discord-webhook-lobby, off without its own webhook): a public custom game
@@ -17,7 +20,8 @@ import (
 // (rematch.go).
 //
 // Its card style (discordlobbycard.go; --discord-lobby-style card, the default) shows the same as a picture of both
-// teams with a Join button, and follows the match to its end.
+// teams with a Join button, and follows the match to its end. A card whose lobby closed without a match is removed after
+// LobbyTidyAfter.
 
 // LobbyPostDelay is how long a lobby is open before its message [our choice] (a variable for the launcher's test).
 var LobbyPostDelay = time.Minute
@@ -25,37 +29,44 @@ var LobbyPostDelay = time.Minute
 const (
 	// lobbyPostHostGap is the least time between two new messages for the same host's lobbies [our choice].
 	lobbyPostHostGap = 10 * time.Minute
+	// LobbyTidyAfter is how long the card of a lobby that never became a match stays [Brad's choice].
+	LobbyTidyAfter = 10 * time.Minute
 )
 
 const lobbyClosedText = "**Custom game closed**"
 
-// LobbyView is a lobby as its message shows it. Open: public and joinable, not started; Started: the match runs.
+// LobbyView is a lobby as its message shows it. Open: public and joinable, not started; Started: its host pressed START;
+// Picking: a draft runs, or it started and shaper select isn't over; Private: not public any more.
 type LobbyView struct {
 	Host                    int64
 	HostName                string
 	Players, Capacity, Bots int
 	BotsFill, Open, Started bool
+	Picking, Private        bool
 	// For the card and the join page: who sits in each team (0 Mortal, 1 Spirit) in the order they joined, each team's
-	// seats, the map, when the match began and how it ended.
+	// seats, the map, how Shapers are picked ("Blind pick"), when the match began (after shaper select) and how it ended.
 	Teams     [2][]LobbySeat
 	TeamCap   int
-	Map       string
+	Map, Pick string
 	StartedAt time.Time
 	Over      LobbyOver
 }
 
-// LobbySeat is a player in a team.
+// LobbySeat is a player in a team. Shaper is what they play and Portrait its PlayerClass ("PC_Alpha"), both only once
+// shaper select is over (nobody may read the other team's picks in Discord); Score their "9/4/14" at the match's end.
 type LobbySeat struct {
-	ID   int64
-	Name string
-	Host bool
+	ID                      int64
+	Name                    string
+	Host                    bool
+	Shaper, Portrait, Score string
 }
 
-// LobbyOver is how a match ended: Winner 1 or 2 (else none), Length its game time (0 unknown). Done false: it hasn't.
+// LobbyOver is how a match ended: Winner 1 or 2 (else none), Length its game time (0 unknown), At when. Done false: it hasn't.
 type LobbyOver struct {
 	Done   bool
 	Winner int
 	Length time.Duration
+	At     time.Time
 }
 
 // DiscordLobbies keeps the lobby messages in step with the lobbies. Its methods are safe for concurrent use; a nil
@@ -71,6 +82,7 @@ type DiscordLobbies struct {
 	posts    map[int64]*lobbyPost // by game id: a lobby seen open, until it started or ended
 	lastPost map[int64]time.Time  // by host: the last new message
 	stopped  bool
+	tidy     map[*discordhook.Ref]bool // closed cards waiting for their removal
 
 	card *lobbyCards // the card style (nil: text)
 }
@@ -98,7 +110,7 @@ func NewDiscordLobbies(h *discordhook.Hook, set discordhook.Settings) *DiscordLo
 
 func newDiscordLobbies(h queueHook, names bool, now func() time.Time, after func(time.Duration, func())) *DiscordLobbies {
 	return &DiscordLobbies{hook: h, names: names, now: now, after: after, logf: func(string, ...any) {},
-		posts: map[int64]*lobbyPost{}, lastPost: map[int64]time.Time{}}
+		posts: map[int64]*lobbyPost{}, lastPost: map[int64]time.Time{}, tidy: map[*discordhook.Ref]bool{}}
 }
 
 // Changed shows lobby gid as view says it is now. view is called with the keeper's lock held, so a later state can't
@@ -154,7 +166,7 @@ func (d *DiscordLobbies) first(gid int64) {
 }
 
 func (d *DiscordLobbies) showLocked(gid int64, p *lobbyPost) {
-	v := p.view()
+	v := d.viewLocked(p)
 	switch {
 	case v.Started && (d.card == nil || !p.posted), v.Over.Done:
 		d.endLocked(gid, p, v)
@@ -194,7 +206,7 @@ func (d *DiscordLobbies) messageLocked(gid int64, p *lobbyPost, v LobbyView) (di
 	switch {
 	case v.Started:
 		text = lobbyStartedText(v)
-	case v.Open:
+	case v.Open, v.Picking:
 		text = lobbyText(v, d.names)
 	}
 	return discordhook.Message{Content: text}, text
@@ -209,6 +221,31 @@ func (d *DiscordLobbies) endLocked(gid int64, p *lobbyPost, v LobbyView) {
 	if m, key := d.messageLocked(gid, p, v); key != p.shown {
 		d.hook.Edit(p.ref, m)
 	}
+	if d.card == nil || v.Started {
+		return
+	}
+	if d.stopped { // nobody would be there to remove it later
+		d.hook.Delete(p.ref)
+		return
+	}
+	d.tidy[p.ref] = true
+	d.after(LobbyTidyAfter, func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		if d.tidy[p.ref] {
+			delete(d.tidy, p.ref)
+			d.hook.Delete(p.ref)
+		}
+	})
+}
+
+// viewLocked is p's lobby as its message may show it: a card shows nothing of a lobby gone private, also not its match.
+func (d *DiscordLobbies) viewLocked(p *lobbyPost) LobbyView {
+	v := p.view()
+	if d.card != nil && v.Private {
+		return LobbyView{}
+	}
+	return v
 }
 
 // Gone ends lobby gid's message: the lobby closed before a match, or (the card) its match is over. A started match
@@ -220,7 +257,7 @@ func (d *DiscordLobbies) Gone(gid int64) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if p := d.posts[gid]; p != nil {
-		v := p.view()
+		v := d.viewLocked(p)
 		if d.card != nil && v.Started && !v.Over.Done {
 			d.showLocked(gid, p)
 			return
@@ -242,11 +279,18 @@ func (d *DiscordLobbies) Stop() {
 	d.stopped = true
 	for gid, p := range d.posts {
 		v := LobbyView{}
-		if now := p.view(); now.Started {
+		if now := d.viewLocked(p); now.Started && !(d.card != nil && now.Picking) {
 			v = now
-			v.Over = LobbyOver{Done: true} // its match ends with the server
+			v.Picking = false
+			if !v.Over.Done {
+				v.Over = LobbyOver{Done: true, At: d.now()} // its match ends with the server
+			}
 		}
 		d.endLocked(gid, p, v)
+	}
+	for ref := range d.tidy {
+		delete(d.tidy, ref)
+		d.hook.Delete(ref)
 	}
 }
 
@@ -259,6 +303,9 @@ func lobbyText(v LobbyView, names bool) string {
 	s := fmt.Sprintf("%s opened a custom game · %d/%d players · ", who, v.Players, v.Capacity)
 	if v.Players >= v.Capacity {
 		return s + "full"
+	}
+	if v.Picking {
+		return s + "they choose their Shapers"
 	}
 	s += "join it from the custom games list"
 	if v.BotsFill {
@@ -276,25 +323,40 @@ func lobbyStartedText(v LobbyView) string {
 	return s
 }
 
-// lobbyView is hg as its Discord message shows it: seated players only, no spectators.
+// lobbyPostChanged brings hg's Discord message up to date where the game browser has nothing to change.
+func (hg *hostedGame) lobbyPostChanged() {
+	if hg.custom != nil {
+		hg.s.discordLobbies.Load().Changed(hg.game.ID, hg.lobbyView)
+	}
+}
+
+// lobbyView is hg as its Discord message shows it: seated players only, no spectators. A match keeps the players who
+// were in it when it started, also one who left. A lobby whose match never got past shaper select counts as closed.
 func (hg *hostedGame) lobbyView() LobbyView {
 	hg.mu.Lock()
 	defer hg.mu.Unlock()
 	c := hg.custom
-	if c == nil || !c.browsable || hg.ended && hg.inGameAt.IsZero() {
+	if c == nil || !c.browsable || hg.ended && !hg.over.Done && hg.playingAt.IsZero() {
 		return LobbyView{}
 	}
 	v := LobbyView{Capacity: int(2 * hg.game.TeamCap), BotsFill: c.bots, Started: !hg.inGameAt.IsZero(),
-		TeamCap: int(hg.game.TeamCap), Map: LevelDisplay(hg.s.gameLevel(hg.game)), StartedAt: hg.inGameAt, Over: hg.over}
+		TeamCap: int(hg.game.TeamCap), Map: LevelDisplay(hg.s.gameLevel(hg.game)), StartedAt: hg.playingAt, Over: hg.over,
+		Pick: rules.OptionName(rules.Pick, c.rules.Normal().Pick), Private: attrValue(hg.game.Attrs, AttrPrivateMatch) == "1"}
+	v.Picking = !v.Over.Done && !hg.ended && (c.draft != nil || v.Started && hg.playingAt.IsZero())
+	playing := v.Started && !v.Picking
 	if hg.ended && !v.Over.Done { // a match that ended without a result
-		v.Over = LobbyOver{Done: true}
+		v.Over = LobbyOver{Done: true, At: hg.s.Now()}
 	}
-	v.Open = c.ready && !v.Started && !hg.heldLocked() && len(c.admins) > 0 && attrValue(hg.game.Attrs, AttrPrivateMatch) != "1"
+	v.Open = c.ready && !v.Started && c.draft == nil && !hg.heldLocked() && len(c.admins) > 0 && !v.Private
 	if len(c.admins) > 0 {
 		v.Host = c.admins[0]
 	}
+	here := map[int64]bool{}
 	for _, hp := range hg.players {
-		if hp.removed {
+		here[hp.p.ID] = here[hp.p.ID] || !hp.removed
+	}
+	for _, hp := range hg.players {
+		if hp.removed && !(v.Started && hp.atStart && !here[hp.p.ID]) { // here: back as a new hostedPlayer
 			continue
 		}
 		if hp.p.ID == v.Host {
@@ -302,13 +364,33 @@ func (hg *hostedGame) lobbyView() LobbyView {
 		}
 		if hp.p.Team == 0 || hp.p.Team == 1 {
 			v.Players++
-			v.Teams[hp.p.Team] = append(v.Teams[hp.p.Team], LobbySeat{ID: hp.p.ID, Name: hp.p.Name, Host: hp.p.ID == v.Host})
+			seat := LobbySeat{ID: hp.p.ID, Name: hp.p.Name, Host: hp.p.ID == v.Host}
+			if playing && hp.shaper != "" {
+				seat.Shaper, seat.Portrait = hg.s.shaperShown(hp.shaper)
+			}
+			if f, ok := hg.finishes[hp.p.ID]; ok && v.Over.Done && len(f.Stats) > 0 {
+				seat.Score = fmt.Sprintf("%d/%d/%d", f.Stats[progress.StatKills], f.Stats[progress.StatDeaths], f.Stats[progress.StatAssists])
+			}
+			v.Teams[hp.p.Team] = append(v.Teams[hp.p.Team], seat)
 		}
 	}
 	if c.bots {
 		v.Bots = max(v.Capacity-v.Players, 0)
 	}
 	return v
+}
+
+// shaperShown is the name and the PlayerClass of the Shaper with a PlayerClass short name (hostedPlayer.shaper).
+func (s *Server) shaperShown(short string) (name, class string) {
+	class = "PC_" + strings.TrimPrefix(short, "PC_")
+	if s.Content != nil {
+		for _, sh := range s.Content.Shapers {
+			if sh.Name == class && sh.Title != "" {
+				return sh.Title, class
+			}
+		}
+	}
+	return strings.TrimPrefix(short, "PC_"), class
 }
 
 // SetDiscordLobbies turns the lobby messages on (d from NewDiscordLobbies; nil = off). dgserver calls it once the

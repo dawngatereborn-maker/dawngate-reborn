@@ -9,8 +9,8 @@ import (
 
 // The lobby post's card style: an embed with who opened the lobby, the open seats and how long it has been open, a
 // picture of both teams the server draws (internal/scoreboard's Lobby) and a link button to the join page
-// (rebornapi's /join/<code>). When the match starts the card says so and counts the match's time, and at its end it
-// keeps the winner and the exact length. The times are Discord's own relative timestamps: they count by themselves.
+// (rebornapi's /join/<code>). While they choose their Shapers it says only that; once the match runs it shows who plays
+// which Shaper and counts the match's time, and at its end it keeps the winner, the scores and the exact length. The times are Discord's own relative timestamps: they count by themselves.
 //
 // The button is there only while a newcomer can join, with a code the server gives out itself (publicJoinCode); the
 // code alone is in the link, never the server's address or key. Without a renderer, or when drawing fails, the teams
@@ -36,13 +36,17 @@ type LobbyPicture struct {
 	Line    string // "The Dawngate · 9 of 10 players"
 	TeamCap int
 	Teams   [2][]LobbyFace
-	Winner  int // 1 or 2 after the match
+	Winner  int    // 1 or 2 after the match
+	Empty   string // what a seat without a player is: "Open seat", "Bot"
+	Counts  bool   // the teams' "4/5"
 }
 
-// LobbyFace is a player on the picture and the join page.
+// LobbyFace is a player on the picture and the join page. Sub is the line under the name (the Shaper, "Choosing"),
+// Class the Shaper's PlayerClass, whose portrait takes the player icon's place, Score "9/4/14".
 type LobbyFace struct {
-	Name string
-	Host bool
+	Name              string
+	Host              bool
+	Sub, Class, Score string
 	Portrait
 }
 
@@ -61,7 +65,15 @@ func (c *lobbyCards) joinURL(code string) string { return c.Join + "/join/" + co
 
 func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (discordhook.Message, string) {
 	c := d.card
-	if v.Open || v.Started {
+	if !v.Open && p.last.Host != 0 { // the match keeps the name it opened with, whoever leaves
+		v.Host, v.HostName = p.last.Host, p.last.HostName
+		for t := range v.Teams {
+			for i := range v.Teams[t] {
+				v.Teams[t][i].Host = v.Teams[t][i].ID == v.Host
+			}
+		}
+	}
+	if v.Open || v.Picking || v.Started {
 		p.last = v
 	}
 	host := func(v LobbyView) string {
@@ -75,35 +87,25 @@ func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (disco
 	picture := true
 	switch {
 	case v.Over.Done:
-		e.Title, e.Color = "Match over", lobbyGray
-		var parts []string
+		e.Title, e.Color, e.Description = "Match ended without a result", lobbyGray, "The match stopped before a team won"
 		if w := v.Over.Winner; w == 1 || w == 2 {
-			parts = append(parts, "**"+TeamNames[w-1]+" won**")
+			var parts []string
+			if v.Over.Length > 0 {
+				parts = append(parts, "Game time **"+clock(v.Over.Length)+"**")
+			}
+			e.Title, e.Description = TeamNames[w-1]+" won", strings.Join(append(parts, "ended "+discordhook.Timestamp(v.Over.At, "R")), " · ")
 		}
-		if v.Over.Length > 0 {
-			parts = append(parts, "game time "+clock(v.Over.Length))
-		}
-		e.Description = strings.Join(parts, " · ")
+	case v.Picking:
+		e.Title, e.Color, e.Description = "Match starting", lobbyGreen, "Players are choosing their Shapers"
 	case v.Started:
-		e.Title, e.Color = "Custom game started", lobbyGreen
-		who := plural(v.Players, "player")
-		if v.Bots > 0 {
-			who += " + " + plural(v.Bots, "bot")
-		}
-		e.Description = "**" + who + "** · match started " + discordhook.Timestamp(v.StartedAt, "R")
+		e.Title, e.Color, e.Description = "Match running", lobbyGreen, "Started "+discordhook.Timestamp(v.StartedAt, "R")
 	case v.Open:
 		who := "A player"
 		if n := host(v); n != "" {
 			who = discordhook.Escape(n)
 		}
 		e.Title, e.Color = who+" opened a custom game", lobbyGold
-		seats := "The lobby is full"
-		if left := v.Capacity - v.Players; left == 1 {
-			seats = "1 seat left"
-		} else if left > 1 {
-			seats = fmt.Sprintf("%d open seats", left)
-		}
-		e.Description = "**" + seats + "** · opened " + discordhook.Timestamp(p.openedAt, "R")
+		e.Description = lobbySeats(v) + " · opened " + discordhook.Timestamp(p.openedAt, "R")
 		if v.BotsFill && v.Players < v.Capacity {
 			e.Description += "\nBots fill the open seats"
 		}
@@ -148,6 +150,25 @@ func (c *lobbyCards) logf(format string, args ...any) {
 	}
 }
 
+// lobbySeats says how many seats are free, and in which team when only one has any.
+func lobbySeats(v LobbyView) string {
+	left, s := v.Capacity-v.Players, "The lobby is full"
+	switch {
+	case left == 1:
+		s = "**1 seat left**"
+	case left > 1:
+		s = fmt.Sprintf("**%d open seats**", left)
+	default:
+		return s
+	}
+	for t := range v.Teams {
+		if len(v.Teams[t]) < v.TeamCap && len(v.Teams[1-t]) >= v.TeamCap {
+			s += " in the " + TeamNames[t]
+		}
+	}
+	return s
+}
+
 // draw is v's picture; a renderer's panic is an error.
 func (c *lobbyCards) draw(v LobbyView, names bool) (img []byte, err error) {
 	if c.Draw == nil {
@@ -162,11 +183,45 @@ func (c *lobbyCards) draw(v LobbyView, names bool) (img []byte, err error) {
 }
 
 func (c *lobbyCards) picture(v LobbyView, names bool) LobbyPicture {
-	p := LobbyPicture{Title: "Custom game", Line: fmt.Sprintf("%s · %d of %d players", v.Map, v.Players, v.Capacity),
-		TeamCap: v.TeamCap, Winner: v.Over.Winner, Teams: c.faces(v, names)}
+	p := LobbyPicture{Title: "Custom game", TeamCap: v.TeamCap, Winner: v.Over.Winner, Teams: c.faces(v, names),
+		Empty: "Open seat", Counts: v.Over.Winner == 0}
+	match := v.Started || v.Picking
 	if names && v.HostName != "" {
 		p.Title = v.HostName + "'s lobby"
+		if match {
+			p.Title = v.HostName + "'s match"
+		}
 	}
+	if match {
+		p.Empty = "Empty seat"
+		if v.Bots > 0 {
+			p.Empty = "Bot"
+		}
+	}
+	line := []string{v.Map}
+	who := fmt.Sprintf("%d of %d players", v.Players, v.Capacity)
+	switch w := v.Over.Winner; {
+	case w == 1 || w == 2:
+		who = TeamNames[w-1] + " won"
+		if v.Over.Length > 0 {
+			who += " in " + clock(v.Over.Length)
+		}
+	case v.Over.Done:
+		who = "ended without a result"
+	case v.Picking:
+		who = "choosing Shapers"
+	default:
+		if v.Pick != "" {
+			line = append(line, v.Pick)
+		}
+		if v.Started {
+			who = plural(v.Players, "player")
+			if v.Bots > 0 {
+				who += " and " + plural(v.Bots, "bot")
+			}
+		}
+	}
+	p.Line = strings.Join(append(line, who), " · ")
 	return p
 }
 
@@ -174,7 +229,10 @@ func (c *lobbyCards) picture(v LobbyView, names bool) LobbyPicture {
 func (c *lobbyCards) faces(v LobbyView, names bool) (out [2][]LobbyFace) {
 	for t, seats := range v.Teams {
 		for _, s := range seats {
-			f := LobbyFace{Name: "Player", Host: s.Host}
+			f := LobbyFace{Name: "Player", Host: s.Host, Sub: s.Shaper, Class: s.Portrait, Score: s.Score}
+			if v.Picking {
+				f.Sub = "Choosing"
+			}
 			if names {
 				f.Name = s.Name
 				if c.face != nil {
@@ -200,9 +258,15 @@ func lobbyFields(v LobbyView, names bool) []discordhook.Field {
 			if s.Host {
 				n += " (host)"
 			}
+			if s.Shaper != "" {
+				n += ", " + discordhook.Escape(s.Shaper)
+			}
+			if s.Score != "" {
+				n += " " + s.Score
+			}
 			lines = append(lines, n)
 		}
-		if open := v.TeamCap - len(seats); open > 0 && !v.Started {
+		if open := v.TeamCap - len(seats); open > 0 && v.Open {
 			lines = append(lines, fmt.Sprintf("*%d open*", open))
 		}
 		out = append(out, discordhook.Field{Name: fmt.Sprintf("%s %d/%d", TeamNames[t], len(seats), v.TeamCap),
@@ -248,7 +312,9 @@ func (s *Server) JoinLobby(code string) JoinLobby {
 	switch {
 	case v.Over.Done:
 		return JoinLobby{State: "closed"}
-	case v.Started:
+	case v.Private:
+		return JoinLobby{State: "closed"}
+	case v.Started, v.Picking:
 		return JoinLobby{State: "started"}
 	case !v.Open:
 		return JoinLobby{State: "closed"}
