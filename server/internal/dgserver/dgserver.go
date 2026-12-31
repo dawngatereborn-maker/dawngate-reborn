@@ -919,6 +919,7 @@ func start(cfg config) (*instance, error) {
 			httpSrv.Redirects["/"+web.DownloadPagePath] = in.website.url + site.PageDownload
 		}
 	}
+	icons := playerIcons(cfg) // LOBBYPOST: the card's and the join page's
 	if cfg.rebornAPIPort > 0 {
 		statusFn := websiteStatus(bz, in.hosts)
 		if in.rebornAPI, err = rebornapi.Start(rebornapi.Config{
@@ -935,6 +936,7 @@ func start(cfg config) (*instance, error) {
 					MatchesRunning: st.MatchesRunning,
 				}
 			},
+			Join: joinPage(cfg, bz, icons),
 			Live: func() rebornapi.LiveStatus {
 				st := statusFn()
 				players := bz.OnlineUserNames()
@@ -1126,7 +1128,13 @@ func start(cfg config) (*instance, error) {
 	bz.SetResultPosts(blaze.ResultPosts{Hook: in.discord.Hook(discordhook.Result), Settings: cfg.discord, Image: draw})
 	bz.SetDiscordQueue(blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord)) // DISCORD2b
 	in.stopLobbies = bz.StopDiscordLobbies                                                     // LOBBYPOST
-	bz.SetDiscordLobbies(blaze.NewDiscordLobbies(in.discord.Hook(discordhook.Lobby), cfg.discord))
+	lobbies := blaze.NewDiscordLobbies(in.discord.Hook(discordhook.Lobby), cfg.discord)
+	if lobbies != nil && cfg.discord.LobbyStyle != discordhook.StyleText {
+		draw, note := lobbyPicture(cfg, icons)
+		log.Log("stub", note)
+		bz.SetDiscordLobbyCards(lobbies, blaze.LobbyCards{Draw: draw, Join: cfg.discord.LobbyJoin})
+	}
+	bz.SetDiscordLobbies(lobbies)
 	return in, nil
 }
 

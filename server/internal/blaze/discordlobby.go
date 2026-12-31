@@ -9,16 +9,20 @@ import (
 )
 
 // The lobby post in Discord (LOBBYPOST; --discord-webhook-lobby, off without its own webhook): a public custom game
-// that has been open for lobbyPostDelay gets one message ("**Alice** opened a custom game · 2/10 players · join it
+// that has been open for LobbyPostDelay gets one message ("**Alice** opened a custom game · 2/10 players · join it
 // from the custom games list"), edited as its players change and ended with "Custom game started: 9 players" or
 // "Custom game closed". It pings nobody: no role, and discordhook sends every message with allowed_mentions parse []
 // and the names escaped. The lobby's own name is never shown (anyone can type anything there). A private game, a
 // practice group or a lobby gone within the delay has no message; a rematch's delay starts after its head start
 // (rematch.go).
+//
+// Its card style (discordlobbycard.go; --discord-lobby-style card, the default) shows the same as a picture of both
+// teams with a Join button, and follows the match to its end.
+
+// LobbyPostDelay is how long a lobby is open before its message [our choice] (a variable for the launcher's test).
+var LobbyPostDelay = time.Minute
 
 const (
-	// lobbyPostDelay is how long a lobby is open before its message [our choice].
-	lobbyPostDelay = time.Minute
 	// lobbyPostHostGap is the least time between two new messages for the same host's lobbies [our choice].
 	lobbyPostHostGap = 10 * time.Minute
 )
@@ -31,6 +35,27 @@ type LobbyView struct {
 	HostName                string
 	Players, Capacity, Bots int
 	BotsFill, Open, Started bool
+	// For the card and the join page: who sits in each team (0 Mortal, 1 Spirit) in the order they joined, each team's
+	// seats, the map, when the match began and how it ended.
+	Teams     [2][]LobbySeat
+	TeamCap   int
+	Map       string
+	StartedAt time.Time
+	Over      LobbyOver
+}
+
+// LobbySeat is a player in a team.
+type LobbySeat struct {
+	ID   int64
+	Name string
+	Host bool
+}
+
+// LobbyOver is how a match ended: Winner 1 or 2 (else none), Length its game time (0 unknown). Done false: it hasn't.
+type LobbyOver struct {
+	Done   bool
+	Winner int
+	Length time.Duration
 }
 
 // DiscordLobbies keeps the lobby messages in step with the lobbies. Its methods are safe for concurrent use; a nil
@@ -46,9 +71,14 @@ type DiscordLobbies struct {
 	posts    map[int64]*lobbyPost // by game id: a lobby seen open, until it started or ended
 	lastPost map[int64]time.Time  // by host: the last new message
 	stopped  bool
+
+	card *lobbyCards // the card style (nil: text)
 }
 
 type lobbyPost struct {
+	openedAt time.Time
+	last     LobbyView // the newest view that was a lobby or match (the card's end needs its host)
+	sent     int       // the card's pictures so far
 	view     func() LobbyView
 	posted   bool
 	skipped  bool // no message for this lobby (its host's gap)
@@ -87,8 +117,8 @@ func (d *DiscordLobbies) Changed(gid int64, view func() LobbyView) {
 		if !view().Open {
 			return
 		}
-		d.posts[gid] = &lobbyPost{view: view}
-		d.after(lobbyPostDelay, func() { d.first(gid) })
+		d.posts[gid] = &lobbyPost{view: view, openedAt: d.now()}
+		d.after(LobbyPostDelay, func() { d.first(gid) })
 		return
 	}
 	d.showLocked(gid, p)
@@ -117,26 +147,23 @@ func (d *DiscordLobbies) first(gid int64) {
 		d.logf("discord lobby post: none for game %d: its host's last one is less than %s ago", gid, lobbyPostHostGap)
 		return
 	}
-	text := lobbyText(v, d.names)
+	m, key := d.messageLocked(gid, p, v)
 	d.lastPost[v.Host] = now
-	p.ref, p.posted, p.shown, p.lastSend = d.hook.Post(discordhook.Message{Content: text}), true, text, now
+	p.ref, p.posted, p.shown, p.lastSend = d.hook.Post(m), true, key, now
 	d.logf("discord lobby post for game %d: %d/%d players", gid, v.Players, v.Capacity)
 }
 
 func (d *DiscordLobbies) showLocked(gid int64, p *lobbyPost) {
 	v := p.view()
 	switch {
-	case v.Started:
-		d.endLocked(gid, p, lobbyStartedText(v))
+	case v.Started && (d.card == nil || !p.posted), v.Over.Done:
+		d.endLocked(gid, p, v)
 		return
 	case !p.posted:
 		return
 	}
-	text := lobbyClosedText // private for now: it may open again
-	if v.Open {
-		text = lobbyText(v, d.names)
-	}
-	if text == p.shown {
+	m, key := d.messageLocked(gid, p, v)
+	if key == p.shown {
 		return
 	}
 	now := d.now()
@@ -154,19 +181,38 @@ func (d *DiscordLobbies) showLocked(gid int64, p *lobbyPost) {
 		}
 		return
 	}
-	d.hook.Edit(p.ref, discordhook.Message{Content: text})
-	p.shown, p.lastSend = text, now
+	d.hook.Edit(p.ref, m)
+	p.shown, p.lastSend = key, now
 }
 
-// endLocked ends lobby gid's message with text, at once, and forgets the lobby.
-func (d *DiscordLobbies) endLocked(gid int64, p *lobbyPost, text string) {
+// messageLocked is the message for v and a key that differs when the message does.
+func (d *DiscordLobbies) messageLocked(gid int64, p *lobbyPost, v LobbyView) (discordhook.Message, string) {
+	if d.card != nil {
+		return d.cardLocked(gid, p, v)
+	}
+	text := lobbyClosedText // private for now: it may open again
+	switch {
+	case v.Started:
+		text = lobbyStartedText(v)
+	case v.Open:
+		text = lobbyText(v, d.names)
+	}
+	return discordhook.Message{Content: text}, text
+}
+
+// endLocked ends lobby gid's message as v says, at once, and forgets the lobby.
+func (d *DiscordLobbies) endLocked(gid int64, p *lobbyPost, v LobbyView) {
 	delete(d.posts, gid)
-	if p.posted && text != p.shown {
-		d.hook.Edit(p.ref, discordhook.Message{Content: text})
+	if !p.posted {
+		return
+	}
+	if m, key := d.messageLocked(gid, p, v); key != p.shown {
+		d.hook.Edit(p.ref, m)
 	}
 }
 
-// Gone ends lobby gid's message: the lobby closed before a match.
+// Gone ends lobby gid's message: the lobby closed before a match, or (the card) its match is over. A started match
+// also leaves the game browser, which isn't its end.
 func (d *DiscordLobbies) Gone(gid int64) {
 	if d == nil {
 		return
@@ -174,7 +220,15 @@ func (d *DiscordLobbies) Gone(gid int64) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if p := d.posts[gid]; p != nil {
-		d.endLocked(gid, p, lobbyClosedText)
+		v := p.view()
+		if d.card != nil && v.Started && !v.Over.Done {
+			d.showLocked(gid, p)
+			return
+		}
+		if !v.Over.Done {
+			v = LobbyView{}
+		}
+		d.endLocked(gid, p, v)
 	}
 }
 
@@ -187,7 +241,12 @@ func (d *DiscordLobbies) Stop() {
 	defer d.mu.Unlock()
 	d.stopped = true
 	for gid, p := range d.posts {
-		d.endLocked(gid, p, lobbyClosedText)
+		v := LobbyView{}
+		if now := p.view(); now.Started {
+			v = now
+			v.Over = LobbyOver{Done: true} // its match ends with the server
+		}
+		d.endLocked(gid, p, v)
 	}
 }
 
@@ -222,10 +281,14 @@ func (hg *hostedGame) lobbyView() LobbyView {
 	hg.mu.Lock()
 	defer hg.mu.Unlock()
 	c := hg.custom
-	if c == nil || !c.browsable || hg.ended {
+	if c == nil || !c.browsable || hg.ended && hg.inGameAt.IsZero() {
 		return LobbyView{}
 	}
-	v := LobbyView{Capacity: int(2 * hg.game.TeamCap), BotsFill: c.bots, Started: !hg.inGameAt.IsZero()}
+	v := LobbyView{Capacity: int(2 * hg.game.TeamCap), BotsFill: c.bots, Started: !hg.inGameAt.IsZero(),
+		TeamCap: int(hg.game.TeamCap), Map: LevelDisplay(hg.s.gameLevel(hg.game)), StartedAt: hg.inGameAt, Over: hg.over}
+	if hg.ended && !v.Over.Done { // a match that ended without a result
+		v.Over = LobbyOver{Done: true}
+	}
 	v.Open = c.ready && !v.Started && !hg.heldLocked() && len(c.admins) > 0 && attrValue(hg.game.Attrs, AttrPrivateMatch) != "1"
 	if len(c.admins) > 0 {
 		v.Host = c.admins[0]
@@ -239,6 +302,7 @@ func (hg *hostedGame) lobbyView() LobbyView {
 		}
 		if hp.p.Team == 0 || hp.p.Team == 1 {
 			v.Players++
+			v.Teams[hp.p.Team] = append(v.Teams[hp.p.Team], LobbySeat{ID: hp.p.ID, Name: hp.p.Name, Host: hp.p.ID == v.Host})
 		}
 	}
 	if c.bots {

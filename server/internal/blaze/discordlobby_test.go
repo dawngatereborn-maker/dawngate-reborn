@@ -1,9 +1,11 @@
 package blaze
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -41,7 +43,7 @@ func TestDiscordLobbySequence(t *testing.T) {
 	r.set(1, open(7, "Alice", 1))
 	r.set(1, open(7, "Alice", 2))
 	r.expect("within the delay")
-	r.advance(lobbyPostDelay)
+	r.advance(LobbyPostDelay)
 	r.fire()
 	r.expect("first post", "post: **Alice** opened a custom game · 2/10 players"+tail)
 	r.set(1, open(7, "Alice", 3)) // within the throttle: one edit later, with the newest state
@@ -68,7 +70,7 @@ func TestDiscordLobbySequence(t *testing.T) {
 	v = open(8, "Bob", 1)
 	v.BotsFill = true
 	r.set(3, v)
-	r.advance(lobbyPostDelay)
+	r.advance(LobbyPostDelay)
 	r.fire()
 	r.expect("gap", "post: **Bob** opened a custom game · 1/10 players"+tail+", bots fill the open seats")
 	r.d.Gone(2)
@@ -188,4 +190,148 @@ func TestDiscordLobbyServer(t *testing.T) {
 		return len(r.hook.ops) > 0
 	})
 	r.expect("start", "edit: **Custom game started**: 2 players")
+}
+
+// The card style: the picture, the button while a seat is free, the times, the match's start, winner and length.
+func TestDiscordLobbyCard(t *testing.T) {
+	r := newLobbyRig(t, true)
+	var drawn []LobbyPicture
+	fail := false
+	r.d.card = &lobbyCards{LobbyCards: LobbyCards{Join: "https://example.org/api", Draw: func(p LobbyPicture) ([]byte, error) {
+		if fail {
+			panic("no paint")
+		}
+		drawn = append(drawn, p)
+		return []byte("jpeg"), nil
+	}}, code: func(gid int64) string { return "CODE" + strconv.FormatInt(gid, 10) }}
+	h := &cardHook{}
+	r.d.hook = h
+	view := func(n int) LobbyView {
+		v := open(7, "Al*ce", n)
+		v.TeamCap, v.Map = 5, "The Dawngate"
+		for i := range n {
+			v.Teams[i%2] = append(v.Teams[i%2], LobbySeat{ID: int64(i + 7), Name: fmt.Sprintf("P%d", i), Host: i == 0})
+		}
+		return v
+	}
+	r.set(1, view(3))
+	opened := discordhook.Timestamp(r.now, "R")
+	r.advance(LobbyPostDelay)
+	r.fire()
+	step := func(what, title, desc string, button, picture bool) discordhook.Message {
+		t.Helper()
+		m, ok := h.take()
+		if !ok {
+			t.Fatalf("%s: nothing sent", what)
+		}
+		e := m.Embeds[0]
+		if e.Title != title || e.Description != desc || (len(m.Buttons) > 0) != button || (e.Image != nil) != picture || (len(m.Files) > 0) != picture || !m.Live {
+			t.Errorf("%s: %+v", what, m)
+		}
+		return m
+	}
+	m := step("open", `Al\*ce opened a custom game`, "**7 open seats** · opened "+opened, true, true)
+	if m.Buttons[0].URL != "https://example.org/api/join/CODE1" {
+		t.Errorf("button %q", m.Buttons[0].URL)
+	}
+	if p := drawn[0]; p.Title != "Al*ce's lobby" || p.Line != "The Dawngate · 3 of 10 players" || len(p.Teams[0]) != 2 || !p.Teams[0][0].Host {
+		t.Errorf("picture %+v", p)
+	}
+	next := func(v LobbyView) { r.advance(time.Minute); r.set(1, v) }
+	next(view(9))
+	step("nine", `Al\*ce opened a custom game`, "**1 seat left** · opened "+opened, true, true)
+	next(view(10))
+	step("full", `Al\*ce opened a custom game`, "**The lobby is full** · opened "+opened, false, true)
+	v := view(10)
+	v.Open, v.Started, v.StartedAt = false, true, r.now
+	next(v)
+	step("started", "Custom game started", "**10 players** · match started "+discordhook.Timestamp(v.StartedAt, "R"), false, true)
+	r.d.Gone(1) // out of the game browser: not the match's end
+	if m, ok := h.take(); ok {
+		t.Errorf("the started match's leaving the browser sent %+v", m)
+	}
+	v.Over = LobbyOver{Done: true, Winner: 2, Length: 32*time.Minute + 10*time.Second}
+	next(v)
+	step("over", "Match over", "**Spirit Team won** · game time 32:10", false, true)
+	r.d.Gone(1)
+	if m, ok := h.take(); ok {
+		t.Errorf("after the end: %+v", m)
+	}
+	// a renderer that fails: the names as text; closed: no picture, no button
+	fail = true
+	r.advance(lobbyPostHostGap)
+	r.set(2, view(3))
+	r.fire()
+	m, _ = h.take()
+	if f := m.Embeds[0].Fields; len(f) != 2 || f[0].Name != "Mortal Team 2/5" || f[0].Value != "P0 (host)\nP2\n*3 open*" || len(m.Files) != 0 {
+		t.Errorf("without a picture: %+v", m)
+	}
+	r.d.Gone(2)
+	step("closed", "Custom game closed", `Hosted by **Al\*ce**`, false, false)
+}
+
+// cardHook keeps the messages as the sender would send them (built).
+type cardHook struct{ ms []discordhook.Message }
+
+func (h *cardHook) add(m discordhook.Message) {
+	if m.Build != nil {
+		m = m.Build()
+	}
+	h.ms = append(h.ms, m)
+}
+func (h *cardHook) Post(m discordhook.Message) *discordhook.Ref    { h.add(m); return nil }
+func (h *cardHook) Edit(_ *discordhook.Ref, m discordhook.Message) { h.add(m) }
+func (h *cardHook) take() (discordhook.Message, bool) {
+	if len(h.ms) == 0 {
+		return discordhook.Message{}, false
+	}
+	m := h.ms[0]
+	h.ms = h.ms[1:]
+	return m, true
+}
+
+// The server's own code for a public lobby: anyone may redeem it, it opens the join page, and it dies with the lobby
+// going private or starting. A member's own code never opens the page.
+func TestPublicJoinCode(t *testing.T) {
+	r := newLobbyRig(t, true)
+	ts := newTCPServer(t, func(s *Server) { s.SetDiscordLobbyCards(r.d, LobbyCards{}); s.SetDiscordLobbies(r.d) })
+	g := golden.Load(t)
+	a, b := ts.client("alpha@example.com"), ts.client("bravo@example.com")
+	a.openLobby(g)
+	hg := ts.s.hosted.get(1)
+	st, _ := ts.s.joinStateOf(joinTarget{JoinTargetGame, 1})
+	own := ts.s.joins.issue(joinTarget{JoinTargetGame, 1}, st.members[0], st)
+	if j := ts.s.JoinLobby(own); j.State != "closed" {
+		t.Errorf("a member's own code opens the join page: %+v", j)
+	}
+	code := ts.s.publicJoinCode(1)
+	if code == "" || code != ts.s.publicJoinCode(1) {
+		t.Fatalf("code %q", code)
+	}
+	if j := ts.s.JoinLobby(code); j.State != "open" || j.Players != 1 || len(j.Teams[0])+len(j.Teams[1]) != 1 || j.Title != a.name+"'s lobby" {
+		t.Errorf("join page %+v", j)
+	}
+	_, p, _ := ts.s.Store.PersonaByName(b.name)
+	if out, note := ts.s.redeemJoinCode(p.ID, code); out.Reason != JoinOK || note == nil {
+		t.Errorf("redeem: %+v", out)
+	}
+	ts.s.joins.mu.Lock() // the member that also had it leaves: the code stays
+	ts.s.joins.byCode[code].holders = []int64{publicHolder}
+	ts.s.joins.mu.Unlock()
+	ts.s.sweepJoinCodes()
+	if ts.s.publicJoinCode(1) != code {
+		t.Error("the public code went with its member")
+	}
+	hg.mu.Lock()
+	hg.game.Attrs = mergeAttrs(hg.game.Attrs, []tdf.Pair{tdf.KV(AttrPrivateMatch, "1")})
+	hg.mu.Unlock()
+	if c := ts.s.publicJoinCode(1); c != "" {
+		t.Errorf("a private lobby's code %q", c)
+	}
+	if out, note := ts.s.redeemJoinCode(p.ID, code); out.Reason == JoinOK || note != nil {
+		t.Errorf("private: %+v", out)
+	}
+	if j := ts.s.JoinLobby(code); j.State != "closed" || j.Title != "" {
+		t.Errorf("private join page %+v", j)
+	}
 }

@@ -157,6 +157,7 @@ type hostedGame struct {
 	hostPhase string    // last reportGMSUpdate.Phase from the match host (loading, preGame, inGame, postGame)
 	inGameAt  time.Time // when state first became IN_GAME (zero before)
 	ended     bool
+	over      LobbyOver // how the match ended (its Discord lobby post, discordlobby.go); zero before
 	finishes map[int64]gmshost.PlayerFinish // the host's playerFinish per user (B7c), used at finishGame
 	held     map[int64]*heldRewards         // D8c: the rewards that wait for the karma vote, by user
 
@@ -604,6 +605,9 @@ func (hg *hostedGame) events() gmshost.Events {
 		},
 		Finish: func(mt *gmshost.Match, f gmshost.FinishGame) {
 			hg.stopPause()
+			hg.mu.Lock()
+			hg.over = LobbyOver{Done: true, Winner: f.WinnerTeam, Length: time.Duration(f.DurationMs) * time.Millisecond}
+			hg.mu.Unlock()
 			s.Log.Logf("blaze", "   game %d finished: winner team %d, %.1f s, %s", gid, f.WinnerTeam,
 				float64(f.DurationMs)/1000, f.Reason)
 			pushes := hg.persist(mt, f)

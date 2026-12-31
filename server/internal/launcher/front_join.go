@@ -86,10 +86,15 @@ func parseJoinSecret(v string) (joinSecret, error) {
 		return joinSecret{}, errors.New("the server key")
 	}
 	copy(s.Pin[:], pin)
-	if len(s.Code) < 16 || len(s.Code) > 64 || strings.Trim(s.Code, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
+	if !validJoinCode(s.Code) {
 		return joinSecret{}, errors.New("the join code")
 	}
 	return s, nil
+}
+
+// validJoinCode says whether v can be a join code: 16 to 64 characters of base64url.
+func validJoinCode(v string) bool {
+	return len(v) >= 16 && len(v) <= 64 && strings.Trim(v, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") == ""
 }
 
 // partyIDOf is the Discord party id for a join code: the same for every member who got the code, not the code.
@@ -161,8 +166,9 @@ type frontJoin struct {
 
 // pendingJoin is a friend's Join waiting for its login.
 type pendingJoin struct {
-	s      joinSecret
-	tag    string // the list's server (after placeJoin)
+	s      joinSecret // a link's holds only the code
+	link   bool       // from the join page (joinlink.go): for whichever server the player is logged in on
+	tag    string     // the list's server (after placeJoin)
 	at     time.Time
 	noted  string // the server a "log in there" note was written for
 	waited bool   // a "finish the match" note was written
@@ -518,11 +524,11 @@ func (f *Front) joinGuest() {
 		f.join.mu.Unlock()
 	}
 	if f.Now().Sub(p.at) > joinPendingTTL {
-		f.logf("discord join: the Join for %s waited %s for a login there; dropped", p.s.Address, joinPendingTTL)
+		f.logf("discord join: the Join for %s waited %s for a login there; dropped", firstNonEmpty(p.s.Address, "a lobby's link"), joinPendingTTL)
 		drop()
 		return
 	}
-	if p.tag == "" {
+	if p.tag == "" && !p.link {
 		tag, err := f.placeJoin(p.s)
 		if err != nil {
 			f.logf("discord join: refused: %v", err)
@@ -544,6 +550,9 @@ func (f *Front) joinGuest() {
 	if s == nil {
 		return
 	}
+	if p.link {
+		p.tag = s.b.Tag
+	}
 	b, _ := f.Bookmarks.Find(p.tag)
 	if s.b.Tag != p.tag {
 		if ready && p.noted != s.b.Tag {
@@ -557,7 +566,7 @@ func (f *Front) joinGuest() {
 		return
 	}
 	// the key the player confirmed at the login must be the one the friend's secret names: the code belongs to that server
-	if known, ok := f.trustedPin(b); !ok || !tunnel.SamePin(known, p.s.Pin) {
+	if known, ok := f.trustedPin(b); !p.link && (!ok || !tunnel.SamePin(known, p.s.Pin)) {
 		f.logf("discord join: the Join names the key %s, %s is trusted with another: refused", p.s.Pin.Fingerprint(), p.tag)
 		drop()
 		f.note(bc, "This Join from Discord names another key for this server than the one you trust: it wasn't used.")

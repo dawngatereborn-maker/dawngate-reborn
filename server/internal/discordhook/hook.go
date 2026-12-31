@@ -209,13 +209,14 @@ func (h *Hook) Post(m Message) *Ref {
 // Edit replaces the message ref with m (PATCH .../messages/<id>), after the post and any earlier edits, since one
 // goroutine sends them in order. Edits not sent yet are coalesced: only the newest is sent. When the post failed (no
 // id) or the message is gone (deleted in Discord: 404), m is posted as a new message and ref takes its id. A nil hook
-// or ref does nothing. An edit never uploads: m's Files are dropped (only the result post has a file, and results
-// are never edited).
+// or ref does nothing. An edit uploads m's Files only when m is Live (the lobby post); else they are dropped.
 func (h *Hook) Edit(ref *Ref, m Message) {
 	if h == nil || ref == nil {
 		return
 	}
-	m.Files = nil
+	if !m.Live {
+		m.Files = nil
+	}
 	ref.mu.Lock()
 	ref.next = &m
 	queued := ref.editQueued
@@ -301,7 +302,7 @@ func (h *Hook) do(j *job) {
 	h.noteDrops()
 	switch j.kind {
 	case jobPost:
-		id, err := h.send(http.MethodPost, h.url+"?wait=true", j.msg)
+		id, err := h.send(http.MethodPost, h.url+"?wait=true", j.msg.built())
 		if err != nil {
 			h.logf("discord %s: a post failed: %v", h.label, err)
 		}
@@ -315,6 +316,7 @@ func (h *Hook) do(j *job) {
 		if m == nil {
 			return
 		}
+		*m = m.built()
 		if id != "" {
 			_, err := h.send(http.MethodPatch, h.url+"/messages/"+id, *m)
 			var se *statusError
@@ -359,9 +361,38 @@ func (e *statusError) Error() string {
 	return fmt.Sprintf("Discord answered %d", e.code)
 }
 
-// send sends one request, waiting for its turn (rate limit, back-off) and trying again after a 429 (up to 5 times)
-// or a network error or 5xx (up to 3 times); another 4xx is final. It returns the message id of Discord's answer.
+// built is m, or what its Build makes.
+func (m Message) built() Message {
+	if m.Build != nil {
+		return m.Build()
+	}
+	return m
+}
+
+// send sends a message (try); one with buttons goes with ?with_components=true, and once more without its buttons when
+// Discord refuses it (400), so a post never fails because of them.
 func (h *Hook) send(method, u string, m Message) (string, error) {
+	at := u
+	if m.components() {
+		sep := "?"
+		if strings.Contains(u, "?") {
+			sep = "&"
+		}
+		at += sep + "with_components=true"
+	}
+	id, err := h.try(method, at, m)
+	var se *statusError
+	if len(m.Buttons) > 0 && errors.As(err, &se) && se.code == http.StatusBadRequest {
+		h.logf("discord %s: refused with its button (%v); sent without it", h.label, err)
+		m.Buttons = nil
+		id, err = h.try(method, at, m)
+	}
+	return id, err
+}
+
+// try sends one request, waiting for its turn (rate limit, back-off) and trying again after a 429 (up to 5 times)
+// or a network error or 5xx (up to 3 times); another 4xx is final. It returns the message id of Discord's answer.
+func (h *Hook) try(method, u string, m Message) (string, error) {
 	body, ctype, err := EncodeBody(m) // once: every retry sends the same bytes
 	if err != nil {
 		return "", err
