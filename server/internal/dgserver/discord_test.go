@@ -16,6 +16,7 @@ func TestDiscordFlagsChecked(t *testing.T) {
 	for _, args := range [][]string{
 		{"--discord-webhook=https://example.com/api/webhooks/1/" + hookToken},
 		{"--discord-webhook-server=http://127.0.0.1:9/api/webhooks/1/" + hookToken},
+		{"--discord-webhook-lobby=http://127.0.0.1:9/api/webhooks/1/" + hookToken},
 		{"--discord-queue-ping=@everyone"},
 		{"--discord-names=maybe"},
 		{"--discord-result-modes=pvp,ranked"},
@@ -51,7 +52,7 @@ func TestDiscordStartLine(t *testing.T) {
 		t.Errorf("the webhook's token is in the log:\n%s", log)
 	}
 	if !strings.Contains(log, "discord webhooks: queue on (local test receiver 127.0.0.1:9, webhook id …6789), result on (") ||
-		!strings.Contains(log, "server off") || !strings.Contains(log, "results of pvp,custom as text") {
+		!strings.Contains(log, "server off, lobby off") || !strings.Contains(log, "results of pvp,custom as text") {
 		t.Errorf("no start-up line:\n%s", log)
 	}
 }

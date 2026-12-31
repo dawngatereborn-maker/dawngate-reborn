@@ -279,7 +279,7 @@ func TestOpenSharesAndDescribes(t *testing.T) {
 	if err != nil || none.Any() || none.Hook(Queue) != nil {
 		t.Fatalf("no URL: %v %v", none, err)
 	}
-	if got := none.Describe(); got != "discord webhooks: off (queue off, result off, server off)" {
+	if got := none.Describe(); got != "discord webhooks: off (queue off, result off, server off, lobby off)" {
 		t.Errorf("off: %s", got)
 	}
 	var nilHooks *Hooks

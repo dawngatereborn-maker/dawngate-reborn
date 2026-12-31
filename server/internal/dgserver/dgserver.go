@@ -545,6 +545,8 @@ type instance struct {
 	gmsUDP    *net.UDPConn     // the GMS address announced in NotifyGameSetup (logged only)
 	hosts     *gmshost.Manager // the match hosts (--gms-dir)
 	ports     []int            // actual ports, in config order
+	// LOBBYPOST: ends the open lobby messages in Discord, before the posts' last flush (Run)
+	stopLobbies func()
 	// B14: stops the broadcast file's watcher (nil without --broadcast-file)
 	stopWatch func()
 	ui        *uichannel.Server // the game UI's own channel
@@ -1119,6 +1121,8 @@ func start(cfg config) (*instance, error) {
 	}
 	bz.SetResultPosts(blaze.ResultPosts{Hook: in.discord.Hook(discordhook.Result), Settings: cfg.discord, Image: draw})
 	bz.SetDiscordQueue(blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord)) // DISCORD2b
+	in.stopLobbies = bz.StopDiscordLobbies                                                     // LOBBYPOST
+	bz.SetDiscordLobbies(blaze.NewDiscordLobbies(in.discord.Hook(discordhook.Lobby), cfg.discord))
 	return in, nil
 }
 
@@ -1859,6 +1863,7 @@ func Run(args []string, h Hooks) int {
 	}
 	status.online()
 	waitForStop(*seconds, h.Stop)
+	in.stopLobbies()
 	status.down(in.discord, in.matches(), discordFlush)
 	in.stop()
 	return 0

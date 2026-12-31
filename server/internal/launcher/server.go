@@ -228,10 +228,13 @@ default_rules =
 ;   discord_webhook_result  the match results' own channel
 ;   discord_webhook_server  the server's status (online, going down, back after a crash): only this one, never
 ;                           discord_webhook
+;   discord_webhook_lobby   public custom games: one message per lobby, edited as players join. It never pings anyone.
+;                           Only this one, never discord_webhook
 discord_webhook =
 discord_webhook_queue =
 discord_webhook_result =
 discord_webhook_server =
+discord_webhook_lobby =
 
 ; The queue message: the id of a role it pings (empty: none), at most every discord_ping_cooldown and not when the
 ; match starts within discord_ping_min_wait anyway; discord_queue_edit on: one message edited live, off: a new post
