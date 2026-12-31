@@ -99,6 +99,8 @@ package {
         private var cachedItemsSig:String = "";
         private var cachedItemsVimMin:Number = 0;
         private var lastSideCheckAt:int = -100000;
+        private var watchedUrl:String = "";   // spectating: the watched player's portrait
+        private var watchedSide:String = "";  // and their team on the scoreboard, "" while it can't be told
 
         private var cfg:Object = null;
         private var frames:int = 0;
@@ -188,7 +190,7 @@ package {
 
         private function onFrame(e:Event):void {
             frames++;
-            if (!hooked && !off && parent != null && !HudKit.spectating(parent)) {
+            if (!hooked && !off && parent != null && !HudKit.standDown(parent, cfg)) {
                 HudKit.cloak(parent);
             }
             if (stage != null) {
@@ -216,9 +218,9 @@ package {
             if (hooked) {
                 HudKit.here(this, letGo);
             }
-            if (HudKit.spectating(parent)) {
+            if (HudKit.standDown(parent, cfg)) {
                 HudKit.uncloak(parent);
-                return; // spectators keep the game's own layout (Amom)
+                return; // the game's own layout for spectators
             }
             if (!hooked) {
                 if (parent == null || parent["mcIcon"] == null || parent["mcCoins"] == null) {
@@ -799,7 +801,63 @@ package {
             rateText.y = Math.round((h - rateText.height) * 0.5) + 1;
         }
 
+        // Spectating: this panel shows the player being watched. With another one picked, nothing counted for the last
+        // one stays (their vim steps, Spiritstones and items)
+        private function watchPlayer():void {
+            var icon:Object = host["mcIcon"];
+            var url:String = HudKit.iconUrl(icon != null ? icon["mcIcon"] : null);
+            if (url != watchedUrl) {
+                watchedUrl = url;
+                watchedSide = "";
+                lastSideCheckAt = -100000;
+                cachedPerkVimMin = -1;
+                cachedItemsSig = "";
+                cachedItemsVimMin = 0;
+                steps = [];
+                lastVim = NaN;
+            }
+            var now:int = getTimer();
+            if (now - lastSideCheckAt < 2000) {
+                return;
+            }
+            lastSideCheckAt = now;
+            watchedSide = sideOf(url);
+        }
+
+        // the scoreboard side with this portrait, "" when neither or both have it (the same Shaper on both teams)
+        private function sideOf(url:String):String {
+            if (url == "") {
+                return "";
+            }
+            if (boardRef == null || (boardRef is DisplayObject && DisplayObject(boardRef).stage == null)) {
+                boardRef = HudKit.findByChildren(stage, ["mcBlue0", "mcRed0"], 8);
+            }
+            var found:String = "";
+            for each (var side:String in ["mcBlue", "mcRed"]) {
+                for (var i:int = 0; boardRef != null && i < 5; i++) {
+                    var row:Object = boardRef[side + i];
+                    var player:Object = row != null ? row["mcPlayer"] : null;
+                    if (player != null && HudKit.iconUrl(player["mcIcon"]).toLowerCase() == url.toLowerCase()) {
+                        if (found != "" && found != side) {
+                            return "";
+                        }
+                        found = side;
+                    }
+                }
+            }
+            return found;
+        }
+
         private function texts():void {
+            var spec:Boolean = HudKit.spectating(parent);
+            if (spec) {
+                watchPlayer();
+            }
+            var hud:Object = HudKit.shared(stage);
+            if (hud != null) { // for the item shop's guides: whose they are ("-": nobody is watched)
+                var cls:String = spec && parent.visible ? HudKit.classOf(watchedUrl) : "";
+                hud["watched"] = spec && cls == "" ? "-" : cls;
+            }
             var coins:TextField = host["mcCoins"] as TextField;
             var changed:Boolean = false;
             if (coins != null && vimText.text != coins.text) {
@@ -860,6 +918,9 @@ package {
         }
 
         private function sharedSide():String {
+            if (HudKit.spectating(parent)) {
+                return watchedSide; // never the side of a match played before
+            }
             var bus:Object = HudKit.shared(stage);
             var sd:String = bus != null && bus.ownSide != "" ? String(bus.ownSide) : "";
             if (sd != "") {
@@ -903,17 +964,21 @@ package {
         // the own team's flame number (Spirit Wells vim/min), NaN if it can't be read
         private function ownFlame():Number {
             var sd:String = sharedSide();
+            if (sd == "") {
+                return NaN; // hostRate() gives way to the measured rate
+            }
             var bus:Object = HudKit.shared(stage);
             if (bus != null) {
                 var bv:Number = Number(sd == "mcRed" ? bus["flameRed"] : bus["flameBlue"]);
-                if (!isNaN(bv)) {
+                if (!isNaN(bv) && bv >= 0 && bv < 9000) {
                     return bv;
                 }
             }
             var f:TextField = HudKit.flameFields[sd] as TextField;
             if (f != null && f.text != "") {
-                var n1:Number = Number(Str.keep(f.text, Str.DIGITS + "."));
-                if (!isNaN(n1)) {
+                var k1:String = Str.keep(f.text, Str.DIGITS + ".");
+                var n1:Number = k1 != "" ? Number(k1) : NaN;
+                if (!isNaN(n1) && n1 >= 0 && n1 < 9000) {
                     return n1;
                 }
             }
@@ -921,7 +986,11 @@ package {
             if (scoreRef != null) {
                 var sf:TextField = scoreRef[sd == "mcRed" ? "mcRedPotential" : "mcBluePotential"] as TextField;
                 if (sf != null && sf.text != "") {
-                    return Number(Str.keep(sf.text, Str.DIGITS + "."));
+                    var k2:String = Str.keep(sf.text, Str.DIGITS + ".");
+                    var n2:Number = k2 != "" ? Number(k2) : NaN;
+                    if (!isNaN(n2) && n2 >= 0 && n2 < 9000) {
+                        return n2;
+                    }
                 }
             }
             return NaN;

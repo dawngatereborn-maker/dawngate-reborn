@@ -396,7 +396,7 @@ func TestJoinActivityJSON(t *testing.T) {
 		t.Errorf("joinable activity should omit buttons: %s", jb)
 	}
 	aSolo := &Activity{Details: "In match · PvP", LargeImage: "logo", LargeText: "Dawngate Reborn", Buttons: DefaultButtons}
-	if sb, _ := json.Marshal(aSolo.JSON()); !strings.Contains(string(sb), `"label":"Play"`) || !strings.Contains(string(sb), `"label":"Join Community"`) {
+	if sb, _ := json.Marshal(aSolo.JSON()); !strings.Contains(string(sb), `"label":"Play Dawngate Reborn"`) || !strings.Contains(string(sb), `"label":"Join the community"`) {
 		t.Errorf("non-joinable activity missing buttons: %s", sb)
 	}
 	// no secret without a free seat, without a party id, equal to the party id, or too long: no privacy either

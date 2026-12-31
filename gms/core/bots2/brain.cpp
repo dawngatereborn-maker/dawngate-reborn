@@ -70,10 +70,15 @@ int OwnMinionsWithin(const World& w, int team, const Vec3& p, float range) {
   return n;
 }
 
+// A point inside the enemy fountain's kill zone (never walked to or dived into).
+bool InEnemyLocus(const World& w, int team, const Vec3& p, const Tuning& t) {
+  const TeamBase& eb = w.base[Enemy(team)];
+  return eb.hasLocus && Dist(p, eb.locus) < t.locusAvoid;
+}
+
 // A unit (or a point) the bot shouldn't step into: an enemy structure that would shoot it there, or the enemy Locus.
 bool Unsafe(const World& w, const Shaper& me, const Vec3& p, const Tuning& t) {
-  const TeamBase& eb = w.base[Enemy(me.team)];
-  if (eb.hasLocus && Dist(p, eb.locus) < t.locusAvoid) return true;
+  if (InEnemyLocus(w, me.team, p, t)) return true;
   const Structure* s = EnemyStructureCovering(w, me.team, p, t.towerMargin);
   return s && !StructureSafe(w, me, *s, t);
 }
@@ -527,14 +532,28 @@ void Brain::PlanObjective(const World& w, int team, TeamPlan& p) {
   const Structure* obj = nullptr;
   float best = kHuge;
   const float len = lane ? lane->Length() : 0.f;
-  const Vec3 laneEnd = lane ? LanePoint(*lane, team, len) : w.base[enemy].spawn;
+  const bool ownBaseOk = w.base[team].ok && w.base[enemy].hasGuardian;
+  const Vec3 ownSpawn = w.base[team].spawn;
+  const Vec3 enemyGuard = w.base[enemy].guardian;
+  const float enemyGuardD = ownBaseOk ? Dist(enemyGuard, ownSpawn) : 0.f;
+  // Never anchor behind the enemy Guardian (SM_Map_v5's Team 1 spline starts behind Blue's Guardian): step back along
+  // the lane until the anchor sits on the own-base side of the Guardian so front Cores are picked before rear ones.
+  Vec3 laneEnd = ownBaseOk ? Toward(enemyGuard, ownSpawn, 40.f) : w.base[enemy].spawn;
+  if (lane) {
+    float probe = len;
+    laneEnd = LanePoint(*lane, team, probe);
+    while (ownBaseOk && probe > 0.f && Dist(laneEnd, ownSpawn) > enemyGuardD) {
+      probe = std::max(0.f, probe - 10.f);
+      laneEnd = LanePoint(*lane, team, probe);
+    }
+  }
   // round 9: at the enemy base the Core nearest the team's bots there (else the push lane's end), a damaged one first,
   // the current one kept unless another is clearly nearer (round 8's `_d2`: the plan held one far Core for 20 minutes
   // while the classic brain's bots killed the other four, which then regrew; the Guardian needs all five dead)
   Vec3 anchor = laneEnd;
+  int n = 0;
   {
     float sx = 0.f, sy = 0.f;
-    int n = 0;
     for (const Shaper& s : w.shapers)
       if (s.team == team && s.alive && s.bot && Dist(s.pos, w.base[enemy].spawn) <= t_.siegeAnchorRange) {
         sx += s.pos.x;
@@ -542,6 +561,14 @@ void Brain::PlanObjective(const World& w, int team, TeamPlan& p) {
         ++n;
       }
     if (n > 0) anchor = V(sx / static_cast<float>(n), sy / static_cast<float>(n));
+  }
+  bool hasFrontCore = false;
+  if (n == 0 && ownBaseOk) {
+    for (const Structure& s : w.structures)
+      if (s.team == enemy && s.kind == Kind::kCore && !s.shielded && Dist(s.pos, ownSpawn) <= enemyGuardD + 5.f) {
+        hasFrontCore = true;
+        break;
+      }
   }
   for (const Structure& s : w.structures) {
     if (s.team != enemy || s.kind == Kind::kLocus || s.shielded) continue;
@@ -552,7 +579,9 @@ void Brain::PlanObjective(const World& w, int team, TeamPlan& p) {
       key = team == 1 ? arc : len - arc;  // its distance from the own base along the lane
     } else if (s.kind == Kind::kCore) {
       const float frac = s.maxHp > 0.f ? s.hp / s.maxHp : 1.f;
-      key = 10000.f + Dist(s.pos, anchor) + t_.siegeCoreHpWeight * frac - (s.id == p.objective ? t_.siegeKeep : 0.f);
+      const float rearPenalty = (hasFrontCore && Dist(s.pos, ownSpawn) > enemyGuardD + 5.f) ? 2000.f : 0.f;
+      key = 10000.f + rearPenalty + Dist(s.pos, anchor) + t_.siegeCoreHpWeight * frac -
+            (s.id == p.objective ? t_.siegeKeep : 0.f);
     } else {
       key = 20000.f;
     }
@@ -949,9 +978,17 @@ void Brain::PlanGuardian(const World& w, int team, TeamPlan& p) {
     return;
   }
   // the target: kept while it lives and can be hit (a stable staging point while the group gathers), else the plan's
-  // objective (the Core nearest the team's bots there, damaged first; the Guardian once unshielded)
+  // objective (the Core nearest the team's bots there, damaged first; the Guardian once unshielded). Do not stay
+  // locked on a rear Core behind the Guardian while gathering if a front Core is now the objective.
   const Structure* kept = p.guardTarget ? w.FindStructure(p.guardTarget) : nullptr;
-  const Structure* target = kept && !kept->shielded ? kept : objective;
+  const bool ownBaseOk = w.base[team].ok && w.base[enemy].hasGuardian;
+  const Vec3 ownSpawn = w.base[team].spawn;
+  const float enemyGuardD = ownBaseOk ? Dist(w.base[enemy].guardian, ownSpawn) : 0.f;
+  const bool rearLockedWhileFrontLives =
+      p.guard == TeamPlan::kGuardGather && kept && kept->kind == Kind::kCore && objective->kind == Kind::kCore &&
+      ownBaseOk && Dist(kept->pos, ownSpawn) > enemyGuardD + 5.f &&
+      Dist(objective->pos, ownSpawn) <= enemyGuardD + 5.f;
+  const Structure* target = kept && !kept->shielded && !rearLockedWhileFrontLives ? kept : objective;
   const bool newTarget = target->id != p.guardTarget;
   if (newTarget) {
     // the staging point: outside the target's reach and every shooting enemy structure's, toward the own base, and
@@ -960,7 +997,7 @@ void Brain::PlanGuardian(const World& w, int team, TeamPlan& p) {
     for (int pass = 0; pass < 2; ++pass) {
       for (const Structure& s : w.structures) {
         if (s.team != enemy || !s.Shoots()) continue;
-        const float keep = s.reach + t_.towerMargin + 2.f;
+        const float keep = s.reach + t_.towerMargin + (s.kind == Kind::kBinding ? t_.routeClear : 2.f);
         const float d = Dist(st, s.pos);
         if (d < keep) st = d > 0.5f ? Toward(s.pos, st, keep) : Toward(s.pos, w.base[team].spawn, keep);
       }
@@ -1084,11 +1121,44 @@ bool Brain::GuardianIntent(const World& w, const Shaper& me, Memory& m, Intent* 
     *out = AttackIt(target->id, true, target->kind == Kind::kGuardian, "guardian: engage");
     return true;
   }
+  // While gathering (not backing off), do not walk blindly past an exposed living Binding or safe minion-tanked Core
+  // right beside the bot.
+  const bool backingOff = member && w.now - p.guardBackOffAt < t_.guardRetryS;
+  if (p.guard == TeamPlan::kGuardGather && !backingOff) {
+    bool beingShot = false;
+    for (const Structure& s : w.structures)
+      if (s.team != me.team && s.Shoots() && s.target == me.id) {
+        beingShot = true;
+        break;
+      }
+    if (!beingShot) {
+      const Structure* exposed = nullptr;
+      float ed = kHuge;
+      for (const Structure& s : w.structures) {
+        if (s.team == me.team || s.shielded) continue;
+        if (s.kind != Kind::kBinding && s.kind != Kind::kCore) continue;
+        const float d = Dist(s.pos, me.pos);
+        const float range = std::max(s.reach, 16.f) + 12.f;
+        if (d > range) continue;
+        const bool safe = s.kind == Kind::kBinding
+                              ? StructureSafe(w, me, s, t_)
+                              : (!Unsafe(w, me, s.pos, t_) &&
+                                 OwnMinionsWithin(w, me.team, s.pos, 25.f) >= t_.towerMinMinions);
+        if (safe && d < ed) {
+          ed = d;
+          exposed = &s;
+        }
+      }
+      if (exposed) {
+        *out = AttackIt(exposed->id, false, false, "guardian: clear exposed structure");
+        return true;
+      }
+    }
+  }
   const char* why = p.guard == TeamPlan::kGuardEngage ? "guardian: wait at the staging point (the group is in)"
-                    : member && w.now - p.guardBackOffAt < t_.guardRetryS
-                        ? "guardian: back off together"
-                        : Dist(me.pos, p.staging) > t_.guardStageRadius ? "guardian: to the staging point"
-                                                                         : "guardian: wait for the group";
+                    : backingOff ? "guardian: back off together"
+                                 : Dist(me.pos, p.staging) > t_.guardStageRadius ? "guardian: to the staging point"
+                                                                                 : "guardian: wait for the group";
   const bool wasLane = m.routeLane;
   *out = MoveTo(RouteTo(w, me, p.staging, p.pushLane, &m.routeLane), why);
   if (m.routeLane != wasLane) ++stats_.routeSwitches;
@@ -1208,7 +1278,8 @@ Intent Brain::Done(const World& w, const Shaper& me, Memory& m, State s, Intent 
     const LaneSlot slot = LaneSlotOf(w, me, t_);
     const float side = me.lane > 0 ? slot.side : WalkSideOf(me.id);
     const float by = t_.walkSpread * (1.f + 0.5f * static_cast<float>(slot.rank) + (me.lane == 2 ? 0.25f : 0.f));
-    in.point = Beside(in.point, V(in.point.x - me.pos.x, in.point.y - me.pos.y), side, by);
+    const Vec3 spreadPt = Beside(in.point, V(in.point.x - me.pos.x, in.point.y - me.pos.y), side, by);
+    if (!Unsafe(w, me, spreadPt, t_)) in.point = spreadPt;
   }
   return Finish(m, s, in, w.now, inBase);
 }
@@ -1265,6 +1336,7 @@ const Shaper* Brain::FightTarget(const World& w, const Shaper& me, Memory& m) {
     }
     const float chase = lane && m.fightMode == Memory::kFightKill ? t_.laneChaseRange : t_.chaseRange;
     if (keep && Dist(m.engagePoint, s->pos) > chase) keep = false;
+    if (keep && InEnemyLocus(w, me.team, s->pos, t_)) keep = false;
     if (keep && Unsafe(w, me, s->pos, t_) && !(s->Frac() <= t_.diveHp && hp >= t_.diveSelfHp)) keep = false;
     const float odds = keep ? FightOdds(w, me, s, t_) : 0.f;
     const float commit = lane && m.fightMode == Memory::kFightTrade ? t_.tradeS : t_.fightCommitS;
@@ -1291,6 +1363,7 @@ const Shaper* Brain::FightTarget(const World& w, const Shaper& me, Memory& m) {
     const float d = Dist(e.pos, me.pos);
     const bool hitMe = m.hitBy == e.id && now - m.hitByAt <= t_.hitBackS;
     if (d > t_.engageRange && !(hitMe && d <= t_.engageRange + 10.f)) continue;
+    if (InEnemyLocus(w, me.team, e.pos, t_)) continue;
     if (Unsafe(w, me, e.pos, t_) && !(e.Frac() <= t_.diveHp && hp >= t_.diveSelfHp)) continue;
     const float odds = FightOdds(w, me, &e, t_);
     int mode = Memory::kFightKill;
@@ -2007,7 +2080,21 @@ Intent Brain::Decide(const World& w, std::uint32_t bot) {
   const Structure* siegeObj = sp.siege ? w.FindStructure(sp.objective) : nullptr;
   const bool sieging = guardIn || (siegeObj && sp.siegeEdge && hp >= t_.diveSelfHp &&
                                    Dist(me.pos, siegeObj->pos) <= std::max(siegeObj->reach, 8.f) + t_.rallyBack + 10.f);
-  if (!inBase && !sieging) {
+  if (!inBase) {
+    bool inEnemyFountain = InEnemyLocus(w, me.team, me.pos, t_);
+    if (!inEnemyFountain) {
+      for (const Structure& s : w.structures)
+        if (s.team != me.team && s.kind == Kind::kLocus && s.target == me.id) {
+          inEnemyFountain = true;
+          break;
+        }
+    }
+    if (inEnemyFountain) {
+      if (!m.escaping) ++stats_.towerEscapes;
+      m.escaping = true;
+      m.farmTarget = 0;
+      return Done(w, me, m, State::kRetreat, MoveTo(HomeOf(w, me), "retreat: out of enemy fountain"), inBase);
+    }
     bool finishing = false;  // a low enemy shaper the team sees right beside it, and HP enough for the dive
     for (const Shaper& e : w.shapers)
       if (e.team != me.team && Seen(e, me.team) && e.Frac() <= t_.diveHp && Dist(e.pos, me.pos) <= 10.f &&
@@ -2015,6 +2102,7 @@ Intent Brain::Decide(const World& w, std::uint32_t bot) {
         finishing = true;
     for (const Structure& s : w.structures) {
       if (finishing || s.team == me.team || !s.Shoots() || s.kind == Kind::kLocus || s.target != me.id) continue;
+      if (sieging && !(s.kind == Kind::kBinding && !guardIn)) continue;
       if (Dist(s.pos, me.pos) > s.reach + t_.towerMargin) continue;
       if (!m.escaping) ++stats_.towerEscapes;
       m.escaping = true;

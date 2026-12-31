@@ -148,6 +148,7 @@ package {
         private var pinned:String = "";
         private var cur:String = "";              // the shown guide's id
         private var voted:Object = {};
+        private var counted:Object = {}; // guide id -> the part of voted that the server's total already holds
         private var tabNow:String = "";
         private var opened:Boolean = false;
         private var wasVisible:Boolean = false;
@@ -158,6 +159,7 @@ package {
         private var vimTf:TextField = null; // the vim total as the mock writes it (1,450); the game's own field is hidden
         private var vimArt:Array = null; // the game's own vim box art, hidden
         private var barLine:TextField = null; // the bar's vim line, rewritten in place
+        private var upPrices:Array = []; // [{k, pr, p, ok}], refreshed live as vim changes
         private var codeField:TextField = null, statusText:TextField = null;
         private var listScroll:Number = 0, bodyScroll:Number = 0, listMax:Number = 0, bodyMax:Number = 0;
         private var drawn:String = "", barDrawn:String = "";
@@ -178,10 +180,17 @@ package {
             channel.on("guides.match", onMatch);
             channel.on("guides.saved", function (d:Object):void {
                 status("Imported: it is one of your guides now.");
-                send("guides.match", matchArgs());
+                again();
             });
             channel.on("guides.votes", function (d:Object):void {
-                send("guides.match", matchArgs());
+                var id:String = d != null ? String(d.id) : "";
+                for each (var v:Object in guides) {
+                    if (v != null && String(v.id) == id) {
+                        v.votes = int(d.votes);
+                        counted[id] = int(d.mine);
+                    }
+                }
+                again();
             });
             channel.on("guides.code", function (d:Object):void {
                 linger();
@@ -212,8 +221,42 @@ package {
             });
         }
 
+        // A spectator's shop is the watched player's: its guides are for that player's Shaper, not for the chat's name
+        // of the local user ("Spectator"). HudShaper puts the class on the HUD's shared clip: "" for a player, "-"
+        // while nobody is watched.
+        private var watched:String = "";
+
+        private function followWatched():void {
+            var hud:Object = stage != null ? stage.getChildByName("__dgHudBus") : null;
+            var w:String = hud != null && hud["watched"] is String ? String(hud["watched"]) : "";
+            if (w == "" && shop != null && shop["isSpectating"] === true) {
+                w = "-"; // the HUD hasn't said yet
+            }
+            if (w == watched) {
+                return;
+            }
+            watched = w;
+            hint = "";
+            for each (var c:String in CLASSES) {
+                if (c.toLowerCase() == w.toLowerCase()) {
+                    hint = c;
+                }
+            }
+            shaperName = "";
+            guides = [];
+            pinned = "";
+            pinLocal = null;
+            cur = "";
+            drawn = "";
+            fetched = fetching = false;
+            retryAt = frames;
+        }
+
         private function onFrame(e:Event):void {
             frames++;
+            if (frames % 10 == 0) {
+                followWatched();
+            }
             if (frames < 12) {
                 return;
             }
@@ -394,7 +437,7 @@ package {
                     placeNative();
                     if (bus.items != null) {
                         findShaper();
-                        if (!fetched && !fetching && frames >= retryAt && (hint != "" || frames >= 60)) {
+                        if (!fetched && !fetching && frames >= retryAt && (hint != "" || frames >= 60 && watched == "")) {
                             fetching = true;
                             send("guides.match", matchArgs());
                         }
@@ -414,7 +457,7 @@ package {
                 }
                 return;
             }
-            if (!fetched && !fetching && frames >= retryAt) {
+            if (!fetched && !fetching && frames >= retryAt && (watched == "" || hint != "")) {
                 fetching = true;
                 send("guides.match", matchArgs());
             }
@@ -445,6 +488,9 @@ package {
             drawBar(); // cheap when unchanged (sig check); runs every frame so Sell/Refund switches without delay
             if (justOpened || frames % 3 == 0 || barDrawn == "") {
                 placeVim();
+                if (t == "guides") {
+                    refreshUpPrices();
+                }
             }
         }
 
@@ -1065,10 +1111,10 @@ package {
 
         // which Shaper is played: its PlayerClass for the server (hint) and its name for the heading (shaperName)
         private function findShaper():void {
-            if (hint == "") {
+            if (hint == "" && watched == "") {
                 hint = shaperHint();
             }
-            if (hint == "" || shaperName == "") {
+            if (watched == "" && (hint == "" || shaperName == "")) {
                 var ch:String = chatShaper();
                 if (hint == "" && ch != "") {
                     hint = ch;
@@ -1080,6 +1126,10 @@ package {
             fetching = false;
             linger();
             if (d == null || !(d.guides is Array)) {
+                return;
+            }
+            if (watched != "" && d.shaper is String && String(d.shaper) != hint) {
+                retryAt = frames + 30; // the answer for the player watched before: ask for this one
                 return;
             }
             fetched = true;
@@ -1249,7 +1299,7 @@ package {
                 var tw:Number = 136;
                 // the vote count at the right of the title's first line (as the design); if the title's first word
                 // can't sit beside it, on the badges' line
-                var n:int = int(g.votes) + int(voted[String(g.id)] || 0);
+                var n:int = voteTotal(g);
                 var vc:Sprite = votes(n);
                 var vw:Number = votesW(vc);
                 vc.x = 147 - vw;
@@ -1402,6 +1452,7 @@ package {
 
         private function drawBody(held:Object):void {
             clear(body);
+            upPrices = [];
             var g:Object = guide();
             var bb:Shape = (body.parent as Sprite).getChildByName("bar") as Shape;
             if (g == null) {
@@ -1498,14 +1549,45 @@ package {
             nm.y = 80;
             s.addChild(nm);
             var p:Object = bus.price(k);
-            if (p.p >= 0) {
+            var pr:Sprite = new Sprite();
+            pr.y = 100;
+            if (p != null && p.p >= 0) {
                 var pt:Sprite = priceTag(String(p.p), p.ok, 13);
                 pt.x = Math.round((173 - tagW) / 2);
-                pt.y = 100;
-                s.addChild(pt);
+                pr.addChild(pt);
             }
+            s.addChild(pr);
+            upPrices.push({k: k, pr: pr, p: p != null ? int(p.p) : -1, ok: p != null ? Boolean(p.ok) : false});
             tileButton(s, k, "", 173, 141);
             return s;
+        }
+
+        private function refreshUpPrices():void {
+            if (bus == null || bus.price == null || upPrices.length == 0) {
+                return;
+            }
+            for each (var u:Object in upPrices) {
+                var p:Object = bus.price(String(u.k));
+                if (p == null) {
+                    continue;
+                }
+                var np:int = int(p.p);
+                var nok:Boolean = Boolean(p.ok);
+                if (np == int(u.p) && nok == Boolean(u.ok)) {
+                    continue;
+                }
+                u.p = np;
+                u.ok = nok;
+                var holder:Sprite = u.pr as Sprite;
+                if (holder != null) {
+                    clear(holder);
+                    if (np >= 0) {
+                        var pt:Sprite = priceTag(String(np), nok, 13);
+                        pt.x = Math.round((173 - tagW) / 2);
+                        holder.addChild(pt);
+                    }
+                }
+            }
         }
 
         // a section: its title, a line, its items (repeats as xN), its tip
@@ -1743,7 +1825,7 @@ package {
             up.y = y + 1;
             info.addChild(up);
             var vn:TextField = txt(20, VOTE);
-            vn.text = String(int(g.votes) + my);
+            vn.text = String(voteTotal(g));
             vn.x = SIDE_X + 40;
             vn.y = y - 1;
             vn.width = vn.textWidth + 8;
@@ -1854,6 +1936,12 @@ package {
 
         private var phField:TextField = null;
 
+        // The server's total, and a vote of ours that it doesn't hold yet
+        private function voteTotal(g:Object):int {
+            var id:String = String(g.id);
+            return int(g.votes) + int(voted[id] || 0) - int(counted[id] || 0);
+        }
+
         private function vote(dir:int):void {
             var g:Object = guide();
             if (g == null) {
@@ -1958,7 +2046,16 @@ package {
             lingerUntil = getTimer() + LINGER_MS;
         }
 
+        private function again():void {
+            if (watched == "" || hint != "") { // a spectator watching nobody has no Shaper to ask for
+                send("guides.match", matchArgs());
+            }
+        }
+
         private function matchArgs():Object {
+            if (watched != "") {
+                return hint != "" ? {shaper: hint} : {};
+            }
             if (hint == "") {
                 hint = shaperHint();
             }

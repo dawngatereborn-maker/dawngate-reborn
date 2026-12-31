@@ -227,3 +227,63 @@ func TestHostedGameReconnect(t *testing.T) {
 	}
 	_ = store.FirstPersonaID
 }
+
+// A spectator whose client crashes or closes abruptly must not be forced into a reconnect prompt on next login,
+// whether they joined directly as a spectator or swapped from a player team to spectator before disconnecting.
+func TestSpectatorDisconnectDoesNotForceReconnect(t *testing.T) {
+	ts := newTCPServer(t, nil)
+	spec := ts.client("spec@example.com")
+	swapper := ts.client("swapper@example.com")
+	player := ts.client("player@example.com")
+
+	playerConn := &Conn{}
+	specConn := &Conn{}
+	swapperConn := &Conn{}
+	hg := &hostedGame{
+		s:    ts.s,
+		game: Game{ID: 7, PersistedID: PersistedGameID(7), State: GameStateInGame},
+		players: []*hostedPlayer{
+			{p: Player{ID: player.id, Team: 0}, conn: playerConn},
+			{p: Player{ID: spec.id, Team: SpectatorTeam}, conn: specConn},
+			{p: Player{ID: swapper.id, Team: 0}, conn: swapperConn},
+		},
+	}
+	ts.s.hosted.add(hg)
+	pgid := PersistedGameID(7)
+
+	// 1. Direct spectator saving PGID via setGameID is ignored so getGameID stays empty.
+	id := spec.send(ComponentBGOps, CmdBGOpsSetGameID, tdf.NewWriter().Int("ACID", 0).String("GMID", pgid).Bytes())
+	spec.reply(ComponentBGOps, CmdBGOpsSetGameID, id)
+	id = spec.send(ComponentBGOps, CmdBGOpsGetGameID, tdf.NewWriter().Int("ACID", 0).Bytes())
+	if gmid, _ := decode(t, spec.reply(ComponentBGOps, CmdBGOpsGetGameID, id)).Str("GMID"); gmid != "" {
+		t.Fatalf("spectator getGameID = %q, want empty", gmid)
+	}
+
+	// 2. User who saved PGID while on team 0 and later switched to SpectatorTeam also gets empty getGameID.
+	id = swapper.send(ComponentBGOps, CmdBGOpsSetGameID, tdf.NewWriter().Int("ACID", 0).String("GMID", pgid).Bytes())
+	swapper.reply(ComponentBGOps, CmdBGOpsSetGameID, id)
+	hg.mu.Lock()
+	hg.playerLocked(swapper.id).p.Team = SpectatorTeam
+	hg.mu.Unlock()
+	id = swapper.send(ComponentBGOps, CmdBGOpsGetGameID, tdf.NewWriter().Int("ACID", 0).Bytes())
+	if gmid, _ := decode(t, swapper.reply(ComponentBGOps, CmdBGOpsGetGameID, id)).Str("GMID"); gmid != "" {
+		t.Fatalf("swapped spectator getGameID = %q, want empty", gmid)
+	}
+
+	// 3. Abrupt spectator disconnect via leave() clears any stored reconnect ID immediately.
+	ts.s.reconnect.set(spec.id, pgid)
+	if !hg.leave(specConn, spec.id, RemovedBlazeServerConnLost) {
+		t.Fatal("expected spectator leave to succeed")
+	}
+	if got := ts.s.reconnect.get(spec.id); got != "" {
+		t.Fatalf("reconnect id after spectator leave = %q, want empty", got)
+	}
+
+	// 4. Regular team participant still receives their saved PGID for reconnect.
+	id = player.send(ComponentBGOps, CmdBGOpsSetGameID, tdf.NewWriter().Int("ACID", 0).String("GMID", pgid).Bytes())
+	player.reply(ComponentBGOps, CmdBGOpsSetGameID, id)
+	id = player.send(ComponentBGOps, CmdBGOpsGetGameID, tdf.NewWriter().Int("ACID", 0).Bytes())
+	if gmid, _ := decode(t, player.reply(ComponentBGOps, CmdBGOpsGetGameID, id)).Str("GMID"); gmid != pgid {
+		t.Fatalf("team player getGameID = %q, want %q", gmid, pgid)
+	}
+}

@@ -37,6 +37,8 @@ package {
     public class HudInfoPing extends MovieClip {
         private static const START_MS:int = 5000;
         private static const WALK_MS:int = 500;
+        private static const LEAVE_MS:int = 1500;
+        private static const LEFTOVER_MS:int = 3000;
         private static const POLL_MS:int = 250;
         private static const SYNC_MIN_MS:int = 1200;
         private static const HEARTBEAT_MS:int = 25000;
@@ -155,6 +157,16 @@ package {
         private var hudRoot:DisplayObjectContainer = null;
         private var lastMouseDownEvt:MouseEvent = null;
         private var buffHitProxy:Sprite = null;
+        // The top bar takes no clicks itself. Its solid parts, each as [x, y, width, height] in the units of the game's own
+        // clips: the crest (ScorePanel) and the K/D/A strip (mcRightSide)
+        private static const CREST_PARTS:Array = [[16, 0, 556, 33], [155, 33, 278, 20], [238, 53, 112, 14], [262, 67, 64, 20]];
+        private static const STRIP_PARTS:Array = [[4, 0, 408, 27]];
+        private var crestCatcher:Sprite = null;
+        private var stripCatcher:Sprite = null;
+        private var proxyAreas:Array = [];  // its click areas (Shape), kept and moved
+        private var proxyUsed:int = 0;
+        private var barArea:Rectangle = null; // while the bar's buttons are gone through: the box around them so far
+        private var inBar:Boolean = false;
         private var modKeysHeld:Boolean = false;
         private var lastProxySync:int = -10000;
         private var hud2Root:DisplayObjectContainer = null;
@@ -183,6 +195,12 @@ package {
         private var hudScaleIdx:int = HUD_SCALE_DEFAULT_IDX;
         private var hudScale:Number = 1.0;
         private var hudEntries:Object = {};
+        private var wasPlaying:Boolean = false;
+        private var playingSince:int = 0;
+        private var lastPlayingAsk:int = -10000;
+        private var leftAt:int = 0;
+        private var wrappedPanels:Array = [];
+        private var leftovers:Array = [];
         private var hudOptWasOpen:Boolean = false;
         private var lastHudOptCheck:int = -10000;
         private var lastHudOptRead:int = -10000;
@@ -293,6 +311,10 @@ package {
                 bindStageListeners();
             }
 
+            if (matchJustLeft(now)) {
+                return;
+            }
+
             // Detect match end (previously found HUD removed from stage)
             if (hudRoot != null && hudRoot.stage == null) {
                 wasInMatchHud = false;
@@ -333,6 +355,7 @@ package {
                     resetMatchState();
                 } else {
                     resetHudScale();
+                    keepChatOnScreen(stageRef.stageWidth, stageRef.stageHeight);
                     clearJungleCampTimers();
                     clearPauseBanner();
                     if (bus != null && (bus["pauseText"] != "" || int(bus["pauseExpireAt"]) != 0)) {
@@ -455,6 +478,129 @@ package {
             if (isOnScreen(scoreboard)) {
                 updateScoreboardAllyOverlays(now, bus);
             }
+        }
+
+        // The game takes its panels off the stage when a match is left, but it can't take one that sits in our
+        // scale wrapper. Such a panel stayed on the stage: visible over Home, and in the next match the pings
+        // kept reading the old Shaper from it. So when the game says no match runs any more, the panels go back
+        // to their own place, the game gets LEAVE_MS to remove them, and what is still there counts as a leftover.
+        // Returns true while waiting.
+        private function matchJustLeft(now:int):Boolean {
+            if (leftAt != 0) {
+                if (now - leftAt < LEAVE_MS) {
+                    return true;
+                }
+                leftAt = 0;
+                keepLeftovers();
+                return false;
+            }
+            if (now - lastPlayingAsk < WALK_MS) {
+                return false;
+            }
+            lastPlayingAsk = now;
+            var playing:* = null;
+            try {
+                playing = ExternalInterface.call("Global.IsLocalUserPlayingGame");
+            } catch (e:Error) {
+            }
+            if (playing === true) {
+                if (!wasPlaying) {
+                    wasPlaying = true;
+                    playingSince = now;
+                }
+                if (leftovers.length > 0 && now - playingSince >= LEFTOVER_MS) {
+                    settleLeftovers();
+                }
+                return false;
+            }
+            if (playing !== false || !wasPlaying) {
+                return false; // no answer: everything works as it did before
+            }
+            wasPlaying = false;
+            resetMatchState();
+            leftAt = now;
+            return true;
+        }
+
+        // Every panel that was in a wrapper during this match. hudEntries can't tell: it is emptied as soon as the
+        // panels are hidden, which happens on Leave before the game says that the match is over.
+        private function noteWrapped(key:String, obj:DisplayObject):void {
+            if (key == "chatWinRef") {
+                return; // the only wrapped panel that outlives the match
+            }
+            for each (var w:Object in wrappedPanels) {
+                if (w.obj == obj) {
+                    return;
+                }
+            }
+            wrappedPanels.push({ key: key, obj: obj });
+        }
+
+        private function keepLeftovers():void {
+            for each (var w:Object in wrappedPanels) {
+                var o:DisplayObject = w.obj as DisplayObject;
+                if (o != null && o.stage != null && !isLeftover(o)) {
+                    leftovers.push({ key: w.key, obj: o, shown: o.visible });
+                    o.visible = false;
+                }
+            }
+            wrappedPanels = [];
+        }
+
+        // In the next match: one new panel means that the game has built its HUD anew, so all leftovers go for good.
+        // All of them, because a spectator who watches nobody has no new bar. With no new panel at all the game
+        // still uses the old ones, so they come back.
+        private function settleLeftovers():void {
+            var old:Array = leftovers;
+            var rebuilt:Boolean = false;
+            var l:Object;
+            for each (l in old) {
+                var fresh:DisplayObject = panelNamed(l.key);
+                if (fresh != null && fresh != l.obj && fresh.stage != null) {
+                    rebuilt = true;
+                }
+            }
+            leftovers = [];
+            for each (l in old) {
+                var o:DisplayObject = l.obj as DisplayObject;
+                if (o == null || o.stage == null) {
+                    continue;
+                }
+                if (!rebuilt) {
+                    o.visible = l.shown;
+                    continue;
+                }
+                try {
+                    o.parent.removeChild(o);
+                } catch (e:Error) {
+                }
+            }
+        }
+
+        private function panelNamed(key:String):DisplayObject {
+            switch (key) {
+                case "abilityPanel": return abilityPanel;
+                case "buffsPanel": return buffsPanel;
+                case "channelBarPanel": return channelBarPanel;
+                case "shaperPanel": return shaperPanel;
+                case "minimapPanel": return minimapPanel;
+                case "scorePanel": return scorePanel;
+                case "targetPanel": return targetPanel;
+                case "targetBuffsPanel": return targetBuffsPanel;
+                case "teamPanel": return teamPanel;
+                case "enemyTeamPanel": return enemyTeamPanel;
+                case "hudMessagesPanel": return hudMessagesPanel;
+            }
+            return null;
+        }
+
+        private function isLeftover(o:DisplayObject):Boolean {
+            for each (var l:Object in leftovers) {
+                if (l.obj == o) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private function resetMatchState():void {
@@ -597,14 +743,149 @@ package {
                 }
                 buffHitProxy = null;
             }
+            proxyAreas = [];
+            proxyUsed = 0;
+        }
+
+        private function makeCatcher(parts:Array):Sprite {
+            var c:Sprite = new Sprite();
+            c.name = "__dgTopBarCatcher";
+            c.mouseChildren = false;
+            for each (var p:Array in parts) {
+                var area:Shape = new Shape(); // one shape per part, see addProxyArea
+                area.graphics.beginFill(0x000000, 0.004);
+                area.graphics.drawRect(0, 0, p[2], p[3]);
+                area.graphics.endFill();
+                area.x = p[0];
+                area.y = p[1];
+                c.addChild(area);
+            }
+            return c;
+        }
+
+        // Lays a catcher over the clip it stands for, below everything else of the HUD: a portrait or button that
+        // overlaps the bar gets its own clicks.
+        private function fitCatcher(c:Sprite, over:DisplayObject):void {
+            if (!isOnScreen(over)) {
+                dropCatcher(c);
+                return;
+            }
+            var a:Point = hudRoot.globalToLocal(over.localToGlobal(new Point(0, 0)));
+            var b:Point = hudRoot.globalToLocal(over.localToGlobal(new Point(100, 100)));
+            var k:Number = (b.x - a.x) / 100;
+            var wide:Point = hudRoot.globalToLocal(new Point(stageRef.stageHeight, 0));
+            var zero:Point = hudRoot.globalToLocal(new Point(0, 0));
+            if (!(k > 0.05) || k * 600 > wide.x - zero.x) { // a wrong size must not cover the ground
+                dropCatcher(c);
+                return;
+            }
+            c.x = a.x;
+            c.y = a.y;
+            c.scaleX = k;
+            c.scaleY = (b.y - a.y) / 100;
+            if (c.parent != hudRoot) {
+                hudRoot.addChildAt(c, 0);
+            }
+        }
+
+        private function dropCatcher(c:Sprite):void {
+            if (c != null && c.parent != null) {
+                c.parent.removeChild(c);
+            }
+        }
+
+        private function syncTopBar(show:Boolean):void {
+            if (!show) {
+                dropCatcher(crestCatcher);
+                dropCatcher(stripCatcher);
+                return;
+            }
+            if (crestCatcher == null) {
+                crestCatcher = makeCatcher(CREST_PARTS);
+                stripCatcher = makeCatcher(STRIP_PARTS);
+            }
+            fitCatcher(crestCatcher, scorePanel);
+            fitCatcher(stripCatcher, getProp(scorePanel, "mcRightSide") as DisplayObject);
         }
 
         private function clearBuffHitProxy():void {
             modKeysHeld = false;
+            syncTopBar(false);
             disposeBuffHitProxy();
         }
 
-        private function drawBuffProxyPanel(g:Object, panel:DisplayObjectContainer):int {
+        /**
+         * One click area of the catcher: a small shape of its own that starts at its own (0,0) and is moved into place.
+         * All areas used to be drawn into the catcher's one Graphics. The client counts the pen's start at (0,0) in, so that
+         * shape reached from the stage's top left corner to the HUD bar and swallowed ground pings across the left and
+         * middle of the screen. An area far larger than any HUD button is left out, so that one wrong size can't cover
+         * the ground either. r is in stage pixels; returns 1 if the area is in use.
+         */
+        private function addProxyArea(r:Rectangle, pad:Number):int {
+            if (r == null || !(r.width > 2) || !(r.height > 2) || stageRef == null) return 0;
+            if (r.width > stageRef.stageHeight * 0.6 || r.height > stageRef.stageHeight * 0.15) return 0;
+            if (inBar) {
+                barArea = barArea == null ? r.clone() : barArea.union(r);
+            }
+            return placeProxyArea(r, pad);
+        }
+
+        private function placeProxyArea(r:Rectangle, pad:Number):int {
+            var tl:Point = hudRoot.globalToLocal(new Point(r.x - pad, r.y - pad));
+            var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + pad, r.y + r.height + pad));
+            var area:Shape;
+            if (proxyUsed < proxyAreas.length) {
+                area = proxyAreas[proxyUsed];
+            } else {
+                area = new Shape();
+                area.graphics.beginFill(0x000000, 0.004);
+                area.graphics.drawRect(0, 0, 100, 100);
+                area.graphics.endFill();
+                proxyAreas.push(area);
+                buffHitProxy.addChild(area);
+            }
+            proxyUsed++;
+            area.x = tl.x;
+            area.y = tl.y;
+            area.scaleX = (br.x - tl.x) / 100;
+            area.scaleY = (br.y - tl.y) / 100;
+            area.visible = true;
+            return 1;
+        }
+
+        /**
+         * The bare parts of the HUD bar between and below its buttons (the rank marks beside Q W E R, the frame): the box
+         * around the bar's own buttons, down to the screen's bottom edge. A click there sends nothing and pings nothing.
+         */
+        private function addBarArea():int {
+            var b:Rectangle = barArea;
+            barArea = null;
+            inBar = false;
+            if (b == null) return 0;
+            var sh:Number = stageRef.stageHeight;
+            if (sh - b.bottom > 0 && sh - b.bottom < sh * 0.03) {
+                b.bottom = sh;
+            }
+            if (b.width > sh * 1.2 || b.height > sh * 0.18 || b.y < sh * 0.75) return 0;
+            return placeProxyArea(b, 2);
+        }
+
+        /** The "48ms 144fps" text HudScore draws in the top right strip, which takes no clicks itself. */
+        private function addNetTextArea():int {
+            var rs:DisplayObjectContainer = getProp(scorePanel, "mcRightSide") as DisplayObjectContainer;
+            if (rs == null || !isOnScreen(rs)) return 0;
+            for (var i:int = 0; i < rs.numChildren; i++) {
+                var t:TextField = rs.getChildAt(i) as TextField;
+                if (t != null && t.visible && t.text != null && t.text.indexOf("ms") >= 0) {
+                    var a:Point = rs.localToGlobal(new Point(t.x, t.y));
+                    var c:Point = rs.localToGlobal(new Point(t.x + t.width, t.y + t.height));
+                    return addProxyArea(new Rectangle(a.x, a.y, c.x - a.x, c.y - a.y), 0);
+                }
+            }
+            return 0;
+        }
+
+        private function drawBuffProxyPanel(panel:DisplayObjectContainer):int {
             if (panel == null || !isOnScreen(panel)) return 0;
             var arr:Array = getProp(panel, "BuffButtons") as Array;
             var count:int = (arr != null && arr.length > 0) ? arr.length : 12;
@@ -613,21 +894,13 @@ package {
             for (var i:int = 0; i < count; i++) {
                 var btn:Object = (arr != null && i < arr.length && arr[i] != null) ? arr[i] : getProp(panel, "mcB" + i);
                 if (btn is DisplayObject && DisplayObject(btn).visible && DisplayObject(btn).alpha > 0.01) {
-                    var r:Rectangle = DisplayObject(btn).getBounds(stageRef);
-                    if (r != null && r.width > 2 && r.height > 2) {
-                        var tl:Point = hudRoot.globalToLocal(new Point(r.x - 2, r.y - 2));
-                        var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + 2, r.y + r.height + 2));
-                        g.beginFill(0x000000, 0.004);
-                        g.drawRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-                        g.endFill();
-                        drew++;
-                    }
+                    drew += addProxyArea(DisplayObject(btn).getBounds(stageRef), 2);
                 }
             }
             return drew;
         }
 
-        private function drawProxyObj(g:Object, obj:Object, pad:Number, preferIcon:Boolean):int {
+        private function drawProxyObj(obj:Object, pad:Number, preferIcon:Boolean):int {
             if (!(obj is DisplayObject) || !isOnScreen(DisplayObject(obj))) return 0;
             var target:DisplayObject = DisplayObject(obj);
             if (preferIcon) {
@@ -639,14 +912,7 @@ package {
                     }
                 }
             }
-            var r:Rectangle = target.getBounds(stageRef);
-            if (r == null || r.width <= 2 || r.height <= 2) return 0;
-            var tl:Point = hudRoot.globalToLocal(new Point(r.x - pad, r.y - pad));
-            var br:Point = hudRoot.globalToLocal(new Point(r.x + r.width + pad, r.y + r.height + pad));
-            g.beginFill(0x000000, 0.004);
-            g.drawRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-            g.endFill();
-            return 1;
+            return addProxyArea(target.getBounds(stageRef), pad);
         }
 
         /**
@@ -660,6 +926,7 @@ package {
         private function syncBuffHitProxy(show:Boolean):void {
             if (!show || isSpectating || hudRoot == null || hudRoot.stage == null ||
                 isChatInputFocused() || isOnScreen(itemShop) || isOnScreen(scoreboard)) {
+                syncTopBar(false);
                 if (buffHitProxy != null) {
                     buffHitProxy.visible = false;
                     buffHitProxy.mouseEnabled = false;
@@ -682,67 +949,77 @@ package {
             } else if (hudRoot.getChildIndex(buffHitProxy) != hudRoot.numChildren - 1) {
                 hudRoot.setChildIndex(buffHitProxy, hudRoot.numChildren - 1);
             }
-            var g:Object = buffHitProxy.graphics;
-            g.clear();
+            proxyUsed = 0;
+            barArea = null;
+            inBar = false;
             var drew:int = 0;
             if (isOnScreen(buffsPanel)) {
-                drew += drawBuffProxyPanel(g, buffsPanel);
+                drew += drawBuffProxyPanel(buffsPanel);
             }
             if (isOnScreen(targetBuffsPanel)) {
-                drew += drawBuffProxyPanel(g, targetBuffsPanel);
+                drew += drawBuffProxyPanel(targetBuffsPanel);
             }
+            inBar = true;
             if (isOnScreen(abilityPanel)) {
                 var i:int;
-                drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcPassive"), 2, true);
+                drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcPassive"), 2, true);
                 for (i = 0; i < 4; i++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcAbility" + i), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcAbility" + i), 2, true);
                 }
                 for (i = 0; i < 3; i++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcSpell" + i), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcSpell" + i), 2, true);
                 }
-                drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcWard"), 3, true);
+                drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcWard"), 3, true);
                 for (i = 0; i < 2; i++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(abilityPanel, "mcCons" + i), 3, true);
+                    drew += drawProxyObj(unwrapHudBtn(abilityPanel, "mcCons" + i), 3, true);
                 }
                 var hpObj:Object = getProp(abilityPanel, "xmcHpResource");
                 if (hpObj == null) hpObj = unwrapHudBtn(abilityPanel, "mcHpResource");
-                drew += drawProxyObj(g, hpObj, 2, false);
+                drew += drawProxyObj(hpObj, 2, false);
                 if (hpObj != null) {
-                    drew += drawProxyObj(g, getProp(hpObj, "mcEmptyBar"), 2, false);
-                    drew += drawProxyObj(g, getProp(hpObj, "mcResEmpty"), 2, false);
+                    drew += drawProxyObj(getProp(hpObj, "mcEmptyBar"), 2, false);
+                    drew += drawProxyObj(getProp(hpObj, "mcResEmpty"), 2, false);
                 }
             }
             if (isOnScreen(shaperPanel)) {
                 var j:int;
                 for (j = 0; j < 6; j++) {
-                    drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcItem" + j), 2, true);
+                    drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcItem" + j), 2, true);
                 }
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcIcon"), 2, true);
-                drew += drawProxyObj(g, getProp(shaperPanel, "mcLevel"), 3, false);
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcRole"), 3, false);
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcPerk"), 3, false);
-                drew += drawProxyObj(g, getProp(shaperPanel, "mcXpEmpty"), 3, false);
-                drew += drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcShopBtn"), 2, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcIcon"), 2, true);
+                drew += drawProxyObj(getProp(shaperPanel, "mcLevel"), 3, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcRole"), 3, false);
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcPerk"), 3, false);
+                drew += drawProxyObj(getProp(shaperPanel, "mcXpEmpty"), 3, false);
+                inBar = false; // the shop button and the stats can stand outside the bar
+                drew += drawProxyObj(unwrapHudBtn(shaperPanel, "mcShopBtn"), 2, false);
                 var hudBus:Object = stageRef != null ? stageRef.getChildByName("__dgHudBus") : null;
                 var cells:Array = (hudBus != null && hudBus.hasOwnProperty("statCells")) ? (hudBus["statCells"] as Array) : null;
                 if (cells != null && cells.length > 0) {
                     for (j = 0; j < cells.length; j++) {
                         var sc:Object = cells[j];
                         if (sc == null) continue;
-                        var addedStat:int = drawProxyObj(g, sc.tipObj, 2, false);
-                        if (addedStat == 0) addedStat = drawProxyObj(g, sc.valueObj, 4, false);
+                        var addedStat:int = drawProxyObj(sc.tipObj, 2, false);
+                        if (addedStat == 0) addedStat = drawProxyObj(sc.valueObj, 4, false);
                         drew += addedStat;
                     }
                 } else {
                     for (j = 0; j < 6; j++) {
-                        var stAdded:int = drawProxyObj(g, unwrapHudBtn(shaperPanel, "mcStatTip" + j), 2, false);
-                        if (stAdded == 0) stAdded = drawProxyObj(g, getProp(shaperPanel, "mcStat" + j), 4, false);
+                        var stAdded:int = drawProxyObj(unwrapHudBtn(shaperPanel, "mcStatTip" + j), 2, false);
+                        if (stAdded == 0) stAdded = drawProxyObj(getProp(shaperPanel, "mcStat" + j), 4, false);
                         drew += stAdded;
                     }
                 }
             }
+            inBar = false;
+            syncTopBar(true);
+            drew += addBarArea();
+            drew += addNetTextArea();
             if (isOnScreen(minimapPanel)) {
-                drew += drawProxyObj(g, unwrapHudBtn(minimapPanel, "mcReturnToBase"), 4, false);
+                drew += drawProxyObj(unwrapHudBtn(minimapPanel, "mcReturnToBase"), 4, false);
+            }
+            for (var rest:int = proxyUsed; rest < proxyAreas.length; rest++) {
+                proxyAreas[rest].visible = false;
             }
             buffHitProxy.visible = (drew > 0);
             buffHitProxy.mouseEnabled = (drew > 0);
@@ -836,8 +1113,18 @@ package {
             if (!modHeld) {
                 return;
             }
+            // An enemy portrait of our own row (HudTeam): its own listener, right after this one, sends the ping
+            if (e.target is DisplayObject && DisplayObject(e.target).name == "__dgFoe") {
+                return;
+            }
 
-            if (isOnScreen(itemShop) && hitRect(itemShop, sx, sy)) {
+            // A click that landed on the HUD beside the open shop is the HUD's: its buttons carry mRollOverId like the
+            // shop's items, so an ability came out as "Can purchase Shadoweave" and an ally's portrait as item "4"
+            var onBar:Boolean = isDescendantOf(e.target as DisplayObject, abilityPanel) ||
+                isDescendantOf(e.target as DisplayObject, shaperPanel) ||
+                isDescendantOf(e.target as DisplayObject, teamPanel) ||
+                isDescendantOf(e.target as DisplayObject, targetPanel);
+            if (!onBar && isOnScreen(itemShop) && hitRect(itemShop, sx, sy)) {
                 handled = handleItemShopClick(e.target as DisplayObject, sx, sy);
             }
             if (!handled && isOnScreen(abilityPanel)) {
@@ -1841,17 +2128,20 @@ package {
             var pingTf:DisplayObject = getProp(scorePanel, "Ping") as DisplayObject;
             var pingLbl:DisplayObject = getProp(scorePanel, "PingLabel") as DisplayObject;
             var rs:DisplayObjectContainer = getProp(scorePanel, "mcRightSide") as DisplayObjectContainer;
-            var hitPing:Boolean = (pingTf != null && hitRectPad(pingTf, sx, sy, 6)) ||
-                (pingLbl != null && hitRectPad(pingLbl, sx, sy, 6));
+            var hitPing:Boolean = (isOnScreen(pingTf) && hitRectPad(pingTf, sx, sy, 6)) ||
+                (isOnScreen(pingLbl) && hitRectPad(pingLbl, sx, sy, 6));
             var netMs:int = -1;
             if (!hitPing && rs != null && rs.stage != null && rs.visible) {
-                // HudScore hides mcPing/mcPingLabel and draws "48ms 144fps" in the right box of mcRightSide.mcBg2
+                // HudScore hides mcPing/mcPingLabel and draws "48ms 144fps" in the right box of mcRightSide.mcBg2. Measured
+                // in the strip's own units, as HudScore places that text: in stage pixels the box came out over the fifth
+                // enemy portrait at HUD Scale 150 %
+                var rp:Point = rs.globalToLocal(new Point(sx, sy));
                 var bg2:DisplayObject = getProp(rs, "mcBg2") as DisplayObject;
                 if (bg2 != null && bg2.stage != null) {
-                    var br:Rectangle = bg2.getBounds(stageRef);
+                    var br:Rectangle = bg2.getBounds(rs);
                     if (br.width > 20 && br.height > 8 &&
-                        sx >= br.x + br.width * 0.72 && sx <= br.x + br.width + 6 &&
-                        sy >= br.y - 4 && sy <= br.y + br.height + 4) {
+                        rp.x >= br.x + br.width * 0.72 && rp.x <= br.x + br.width + 2 &&
+                        rp.y >= br.y - 2 && rp.y <= br.y + br.height) {
                         hitPing = true;
                     }
                 }
@@ -1860,7 +2150,8 @@ package {
                     if (rch is TextField && rch.visible) {
                         var rt:String = TextField(rch).text;
                         if (rt != null && rt.indexOf("ms") >= 0) {
-                            if (hitRectPad(rch, sx, sy, 6)) {
+                            if (rp.x >= rch.x - 4 && rp.x <= rch.x + rch.width + 4 &&
+                                rp.y >= rch.y - 4 && rp.y <= rch.y + rch.height + 4) {
                                 hitPing = true;
                             }
                             if (netMs < 0) {
@@ -2751,7 +3042,11 @@ package {
 
             if (scoreboard == null || scoreboard.stage == null) ensureScoreboardFound();
             if (itemShop == null || itemShop.stage == null) ensureItemShopFound();
-            if (chatWinRef == null || chatWinRef.stage == null) chatWinRef = findGameChatOnStage(stageRef);
+            if (chatWinRef != null && (chatWinRef.stage == null || !isRealGameChatWindow(chatWinRef))) {
+                unwrapHudEntry("chatWinRef");
+                chatWinRef = null;
+            }
+            if (chatWinRef == null) chatWinRef = findGameChatOnStage(stageRef);
 
             if (scoreboard != null && scoreboard.stage != null && !scoreboardHitEnabled) {
                 enableScoreboardRowHits();
@@ -2857,7 +3152,7 @@ package {
                     var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
                     var d:int = dq[qi];
                     qi++;
-                    if (cur == null) continue;
+                    if (cur == null || isLeftover(cur)) continue;
                     if (cur.getChildByName("mcB0") != null && cur.getChildByName("mcB1") != null) {
                         var cs:String = String(cur);
                         var isTB:Boolean = (cs.indexOf("TargetBuffs") >= 0);
@@ -3088,7 +3383,7 @@ package {
                 var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
                 var d:int = dq[qi];
                 qi++;
-                if (cur == null) continue;
+                if (cur == null || isLeftover(cur)) continue;
                 if (cur.getChildByName(c1) != null && cur.getChildByName(c2) != null) {
                     return cur;
                 }
@@ -3116,7 +3411,7 @@ package {
                 var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
                 var d:int = dq[qi];
                 qi++;
-                if (cur == null) continue;
+                if (cur == null || isLeftover(cur)) continue;
                 if ((abilityPanel == null || abilityPanel.stage == null) && cur.getChildByName("mcAbility0") != null && cur.getChildByName("mcHpResource") != null) {
                     abilityPanel = cur;
                 } else if ((shaperPanel == null || shaperPanel.stage == null) && cur.getChildByName("mcCoins") != null && cur.getChildByName("mcItem0") != null) {
@@ -3170,7 +3465,195 @@ package {
             }
         }
 
+        private function getChatManager():Object {
+            try {
+                var cmCls:Object = getDefinitionByName("maxis.chat.manager.ChatManager");
+                if (cmCls != null) {
+                    return cmCls["GetChatManager"]();
+                }
+            } catch (e:Error) {
+            }
+            return null;
+        }
+
+        private function isRealGameChatWindow(obj:Object):Boolean {
+            if (obj == null) return false;
+            try {
+                if (obj is DisplayObject) {
+                    var nm:String = DisplayObject(obj).name;
+                    if (nm == "m_postGameChat" || nm == "m_customGameChat" || nm == "m_practiceGameChat" ||
+                        nm == "m_shaperSelectChat" || nm == "m_pvpLobbyChat") {
+                        return false;
+                    }
+                    if (nm == "m_inGameChat") {
+                        return true;
+                    }
+                }
+                var qn:String = getQualifiedClassName(obj);
+                if (qn != null) {
+                    if (qn.indexOf("PostGame") >= 0 || qn.indexOf("LobbyChat") >= 0 ||
+                        qn.indexOf("ShaperSelect") >= 0 || qn.indexOf("CustomGame") >= 0 ||
+                        qn.indexOf("Practice") >= 0 || qn.indexOf("PvP") >= 0) {
+                        return false;
+                    }
+                    if (qn == "Chat_GameChatWindow" || qn == "maxis.chat.windows::GameChatWindow" ||
+                        (qn.length >= 16 && qn.substr(qn.length - 16) == "::GameChatWindow")) {
+                        return true;
+                    }
+                }
+                if (obj.hasOwnProperty("showWithoutFocus")) {
+                    return true;
+                }
+            } catch (e:Error) {
+            }
+            return false;
+        }
+
+        private function isInGameChatContext():Boolean {
+            try {
+                var cm:Object = getChatManager();
+                if (cm != null && cm.hasOwnProperty("GetContext")) {
+                    return int(cm["GetContext"]()) == 5;
+                }
+            } catch (e:Error) {
+            }
+            return true;
+        }
+
+        private function unwrapContainerWraps(container:DisplayObjectContainer):void {
+            if (container == null) return;
+            for (var i:int = container.numChildren - 1; i >= 0; i--) {
+                var ch:DisplayObject = container.getChildAt(i);
+                if (ch is Sprite && ch.name != null && ch.name.indexOf("__dgHudWrap_") == 0) {
+                    var sp:Sprite = Sprite(ch);
+                    var insertAt:int = i;
+                    while (sp.numChildren > 0) {
+                        var inner:DisplayObject = sp.getChildAt(0);
+                        container.addChildAt(inner, insertAt);
+                        insertAt++;
+                    }
+                    if (sp.parent == container) {
+                        container.removeChild(sp);
+                    }
+                }
+            }
+        }
+
+        private function unwrapOrphanedChatWraps():void {
+            try {
+                var cm:Object = getChatManager();
+                if (cm != null) {
+                    var clip:DisplayObjectContainer = null;
+                    if (cm.hasOwnProperty("GetClip")) {
+                        clip = cm["GetClip"]() as DisplayObjectContainer;
+                    }
+                    if (clip != null) {
+                        unwrapContainerWraps(clip);
+                    }
+                }
+                if (chatWinRef != null && chatWinRef.parent != null && chatWinRef.parent.parent != null &&
+                    chatWinRef.parent.name != null && chatWinRef.parent.name.indexOf("__dgHudWrap_") == 0) {
+                    unwrapContainerWraps(chatWinRef.parent.parent);
+                }
+            } catch (e:Error) {
+            }
+        }
+
+        private function clampChatWindowToStage(win:DisplayObject, sw:Number, sh:Number, allowNativeReposition:Boolean, cm:Object):void {
+            if (win == null || win.stage == null || !win.visible || win.parent == null || sw < 200 || sh < 200) {
+                return;
+            }
+            try {
+                if (Math.abs(win.scaleX - 1.0) > 0.005 || Math.abs(win.scaleY - 1.0) > 0.005) {
+                    win.scaleX = 1.0;
+                    win.scaleY = 1.0;
+                }
+                var b:Rectangle = win.getBounds(stageRef);
+                if (b == null || b.width < 20 || b.height < 20) {
+                    return;
+                }
+                var offScreen:Boolean = (b.left < -12 || b.right > sw + 12 || b.top < -12 || b.bottom > sh + 12);
+                if (!offScreen) {
+                    return;
+                }
+                if (allowNativeReposition && cm != null && cm.hasOwnProperty("UpdateGameChatPosition")) {
+                    try {
+                        cm["UpdateGameChatPosition"]();
+                    } catch (eu:Error) {
+                    }
+                    b = win.getBounds(stageRef);
+                    if (b == null || (b.left >= -12 && b.right <= sw + 12 && b.top >= -12 && b.bottom <= sh + 12)) {
+                        return;
+                    }
+                }
+                var dx:Number = 0;
+                var dy:Number = 0;
+                if (b.left < 0) {
+                    dx = -b.left;
+                } else if (b.right > sw) {
+                    dx = sw - b.right;
+                }
+                if (b.top < 0) {
+                    dy = -b.top;
+                } else if (b.bottom > sh) {
+                    dy = sh - b.bottom;
+                }
+                if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+                    var p0:Point = win.parent.globalToLocal(new Point(0, 0));
+                    var p1:Point = win.parent.globalToLocal(new Point(dx, dy));
+                    win.x += (p1.x - p0.x);
+                    win.y += (p1.y - p0.y);
+                }
+            } catch (ec:Error) {
+            }
+        }
+
+        private function keepChatOnScreen(sw:Number, sh:Number):void {
+            unwrapOrphanedChatWraps();
+            if (stageRef == null || sw < 200 || sh < 200) {
+                return;
+            }
+            try {
+                var cm:Object = getChatManager();
+                if (cm != null) {
+                    var clip:DisplayObjectContainer = cm.hasOwnProperty("GetClip") ? (cm["GetClip"]() as DisplayObjectContainer) : null;
+                    var ig:DisplayObject = getProp(cm, "m_inGameChat") as DisplayObject;
+                    if (ig == null && clip != null) ig = clip.getChildByName("m_inGameChat");
+                    clampChatWindowToStage(ig, sw, sh, true, cm);
+
+                    var pg:DisplayObject = getProp(cm, "m_postGameChat") as DisplayObject;
+                    if (pg == null && clip != null) pg = clip.getChildByName("m_postGameChat");
+                    clampChatWindowToStage(pg, sw, sh, false, cm);
+                } else if (chatWinRef != null) {
+                    clampChatWindowToStage(chatWinRef, sw, sh, false, null);
+                }
+            } catch (e:Error) {
+            }
+        }
+
         private function findGameChatOnStage(root:DisplayObjectContainer):DisplayObjectContainer {
+            var cm:Object = getChatManager();
+            if (cm != null) {
+                var direct:DisplayObjectContainer = getProp(cm, "m_inGameChat") as DisplayObjectContainer;
+                if (direct == null && cm.hasOwnProperty("GetClip")) {
+                    var clip:DisplayObjectContainer = cm["GetClip"]() as DisplayObjectContainer;
+                    if (clip != null) {
+                        direct = clip.getChildByName("m_inGameChat") as DisplayObjectContainer;
+                    }
+                }
+                if (direct != null && direct.stage != null) {
+                    return direct;
+                }
+            }
+            if (stageRef != null) {
+                var bus:Object = PingChatFmt.getBus(stageRef);
+                if (bus != null && bus["chatWin"] is DisplayObjectContainer) {
+                    var bw:DisplayObjectContainer = DisplayObjectContainer(bus["chatWin"]);
+                    if (bw.stage != null && isRealGameChatWindow(bw)) {
+                        return bw;
+                    }
+                }
+            }
             var q:Array = [root];
             var dq:Array = [0];
             var qi:int = 0;
@@ -3180,7 +3663,7 @@ package {
                 var d:int = dq[qi];
                 qi++;
                 if (cur == null) continue;
-                if (cur.hasOwnProperty("m_chatText") && cur.hasOwnProperty("m_textInput") && cur.hasOwnProperty("OnTeamMessage")) {
+                if (cur.hasOwnProperty("m_chatText") && cur.hasOwnProperty("m_textInput") && isRealGameChatWindow(cur)) {
                     return cur;
                 }
                 if (d < 6) {
@@ -3750,6 +4233,7 @@ package {
                 }
             }
             hudEntries = {};
+            unwrapOrphanedChatWraps();
             lastMmX = -1;
             lastMmY = -1;
             lastMmW = -1;
@@ -3797,7 +4281,7 @@ package {
 
             // Detect stage dimension change missed by RESIZE listener
             if (hudLastSW > 0 && (Math.abs(sw - hudLastSW) > 1 || Math.abs(sh - hudLastSH) > 1)) {
-                hudEntries = {};
+                resetHudScale();
                 hudRebaseFrames = 2;
                 lastMmX = -1;
                 lastMmY = -1;
@@ -3839,6 +4323,7 @@ package {
             var allHudHidden:Boolean = !isOnScreen(abilityPanel) && !isOnScreen(minimapPanel) && !isOnScreen(scorePanel);
             if (allHudHidden) {
                 resetHudScale();
+                keepChatOnScreen(sw, sh);
                 return;
             }
 
@@ -3849,10 +4334,10 @@ package {
                     hudBusScale["scoreScale"] = 1.0;
                 }
             }
-            var hudMapOwns:Boolean = (!isSpectating && hudBusScale != null && hudBusScale.hasOwnProperty("hudMapActive") && hudBusScale["hudMapActive"] === true);
-            var hudTeamOwns:Boolean = (!isSpectating && hudBusScale != null && hudBusScale.hasOwnProperty("hudTeamActive") && hudBusScale["hudTeamActive"] === true);
+            var hudMapOwns:Boolean = (hudBusScale != null && hudBusScale.hasOwnProperty("hudMapActive") && hudBusScale["hudMapActive"] === true);
+            var hudTeamOwns:Boolean = (hudBusScale != null && hudBusScale.hasOwnProperty("hudTeamActive") && hudBusScale["hudTeamActive"] === true);
 
-            // If HudMap or HudTeam owns its panel for players, unwrap any stale wrapper so it scales cleanly with zero flicker
+            // If HudMap or HudTeam owns its panel (they say so on the bus, spectating or not), unwrap any stale wrapper so it scales cleanly with zero flicker
             if (hudMapOwns) {
                 unwrapHudEntry("minimapPanel");
             }
@@ -3883,7 +4368,12 @@ package {
                 scaleHudPanel("enemyTeamPanel", enemyTeamPanel, 1.0, 0.0, false, false, false, sw, sh, s);
             }
             scaleHudPanel("hudMessagesPanel", hudMessagesPanel, 0.5, 0.0, true, false, false, sw, sh, s);
-            scaleHudPanel("chatWinRef", chatWinRef, 0.0, 1.0, false, false, false, sw, sh, s);
+            if (chatWinRef != null && isRealGameChatWindow(chatWinRef) && isInGameChatContext()) {
+                scaleHudPanel("chatWinRef", chatWinRef, 0.0, 1.0, false, false, false, sw, sh, s);
+            } else {
+                unwrapHudEntry("chatWinRef");
+                unwrapOrphanedChatWraps();
+            }
         }
 
         private function unwrapHudEntry(key:String):void {
@@ -4031,6 +4521,7 @@ package {
                 w.addChild(obj);
                 e = { obj: obj, wrap: w, parent: p, ax: ax };
                 hudEntries[key] = e;
+                noteWrapped(key, obj);
                 if (isScorePanel) {
                     buildScoreRightGroup(e, obj, sw);
                 }

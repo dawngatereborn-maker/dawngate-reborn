@@ -2078,3 +2078,116 @@ GMS_TEST(BotsFlipRescueHolds) {
   v.rescue = false;
   CHECK(ChooseDriver(v, t) == HybridDriver::kClassic);  // a task's takeover keeps hybridHoldS only
 }
+
+GMS_TEST(Bots2BaseSiegePicksFrontCore) {
+  Brain b;
+  World w = MapWorld(1200.0);
+  // Team 1's five Cores around Blue Guardian (-182, -182): three front, two rear behind the Guardian
+  AddStructure(w, 60, 1, Kind::kCore, -149.2f, -149.5f, 0.f);  // front center
+  AddStructure(w, 61, 1, Kind::kCore, -198.9f, -138.9f, 0.f);  // front top
+  AddStructure(w, 62, 1, Kind::kCore, -138.9f, -198.9f, 0.f);  // front bot
+  AddStructure(w, 64, 1, Kind::kCore, -229.0f, -178.0f, 0.f);  // rear top (behind Guardian)
+  AddStructure(w, 65, 1, Kind::kCore, -178.0f, -229.0f, 0.f);  // rear bot (behind Guardian)
+  Structure& g = AddStructure(w, 66, 1, Kind::kGuardian, -182.f, -182.f, 30.f);
+  g.shielded = true;
+  // Team 2 bots pushing down Top lane from mid-map (none inside Blue base yet)
+  for (std::uint32_t id = 11; id <= 15; ++id)
+    AddShaper(w, id, 2, -60.f + static_cast<float>(id), 60.f, 1.f, true, gms::bots::kLaneTop);
+  Think(b, w, 11);
+  const TeamPlan& p = b.Plan(2);
+  CHECK(p.guard == TeamPlan::kGuardGather);
+  CHECK(p.objective == 60u || p.objective == 61u || p.objective == 62u);
+  CHECK_EQ(p.guardTarget, p.objective);
+  const float guardD = Dist(w.base[1].guardian, w.base[2].spawn);
+  CHECK(Dist(p.staging, w.base[2].spawn) <= guardD + 5.f);
+  CHECK(Dist(p.staging, w.base[1].locus) >= b.tuning().locusAvoid - 0.5f);
+
+  // Even if Team 2 briefly anchored near a rear Core while gathering, once they regroup outside the base with front
+  // Cores still alive, guardTarget unlocks from the rear Core instead of staying stuck behind the Guardian.
+  Brain b2;
+  World w2 = w;
+  w2.shapers[0].pos = V(-215.f, -175.f);  // one bot beside Rear Top Core 64
+  Think(b2, w2, 11);
+  CHECK_EQ(b2.Plan(2).guardTarget, 64u);
+  w2.shapers[0].pos = V(180.f, 180.f);  // respawned / regrouping outside Blue base
+  w2.now += 1.0;
+  Think(b2, w2, 11);
+  CHECK(b2.Plan(2).objective == 60u || b2.Plan(2).objective == 61u || b2.Plan(2).objective == 62u);
+  CHECK_EQ(b2.Plan(2).guardTarget, b2.Plan(2).objective);
+}
+
+GMS_TEST(Bots2GatherClearsExposedAndAvoidsFountain) {
+  // 1. Gathering bot right beside a minion-tanked living enemy Binding hits it instead of walking blindly past.
+  {
+    Brain b;
+    World w = MapWorld(1200.0);
+    AddStructure(w, 60, 2, Kind::kCore, 149.2f, 149.5f, 0.f);
+    Structure& g = AddStructure(w, 61, 2, Kind::kGuardian, 182.f, 182.f, 30.f);
+    g.shielded = true;
+    AddStructure(w, 50, 2, Kind::kBinding, 115.f, 152.f, 28.f);  // exposed enemy Binding beside the bot
+    AddShaper(w, 1, 1, 95.f, 145.f, 1.f);                        // 21.2 from Binding
+    for (std::uint32_t id = 2; id <= 5; ++id) AddShaper(w, id, 1, -180.f, -180.f + static_cast<float>(id), 1.f);
+    AddMinion(w, 70, 1, 108.f, 148.f);
+    AddMinion(w, 71, 1, 110.f, 146.f);
+    const Intent in = Think(b, w, 1);
+    CHECK(b.Plan(1).guard == TeamPlan::kGuardGather);
+    CHECK(in.act == Act::kAttack && in.target == 50u);
+    CHECK(std::string(in.why) == "guardian: clear exposed structure");
+  }
+
+  // 2. Gathering bot right beside an exposed minion-tanked Core hits it instead of walking past.
+  {
+    Brain b;
+    World w = MapWorld(1200.0);
+    AddStructure(w, 60, 2, Kind::kCore, 149.2f, 149.5f, 0.f);
+    AddStructure(w, 61, 2, Kind::kCore, 198.9f, 138.9f, 0.f);
+    Structure& g = AddStructure(w, 62, 2, Kind::kGuardian, 182.f, 182.f, 30.f);
+    g.shielded = true;
+    AddShaper(w, 1, 1, 138.f, 140.f, 1.f);  // right beside Core 60
+    for (std::uint32_t id = 2; id <= 5; ++id) AddShaper(w, id, 1, -180.f, -180.f + static_cast<float>(id), 1.f);
+    AddMinion(w, 70, 1, 145.f, 146.f);
+    AddMinion(w, 71, 1, 147.f, 144.f);
+    const Intent in = Think(b, w, 1);
+    CHECK(b.Plan(1).guard == TeamPlan::kGuardGather);
+    CHECK(in.act == Act::kAttack && in.target == 60u);
+    CHECK(std::string(in.why) == "guardian: clear exposed structure");
+  }
+
+  // 3. Gathering bot taking Binding fire steps out even if siegeEdge is set.
+  {
+    Brain b;
+    World w = MapWorld(1200.0);
+    AddStructure(w, 60, 2, Kind::kCore, 149.2f, 149.5f, 0.f);
+    Structure& bind = AddStructure(w, 50, 2, Kind::kBinding, 125.f, 130.f, 28.f);
+    bind.target = 1;
+    AddShaper(w, 1, 1, 135.f, 140.f, 0.9f);
+    AddShaper(w, 2, 1, 133.f, 138.f, 0.9f);
+    AddShaper(w, 3, 1, 137.f, 136.f, 0.9f);
+    AddMinion(w, 70, 1, 145.f, 145.f);
+    AddMinion(w, 71, 1, 147.f, 147.f);
+    const Intent in = Think(b, w, 1);
+    CHECK(b.Plan(1).guard == TeamPlan::kGuardGather);
+    CHECK(in.act == Act::kMove && std::string(in.why) == "retreat: out of a structure's fire");
+  }
+
+  // 4. Bot inside enemy Locus kill zone retreats out immediately, and FightTarget never dives into enemy Locus.
+  {
+    Brain b;
+    World w = MapWorld(1200.0);
+    AddStructure(w, 60, 2, Kind::kCore, 229.f, 178.f, 0.f);
+    AddStructure(w, 61, 2, Kind::kLocus, 242.f, 242.f, 38.5f);
+    AddShaper(w, 1, 1, 215.f, 215.f, 1.f);  // 38.2 from Team 2 Locus (< locusAvoid 50)
+    AddShaper(w, 9, 2, 232.f, 232.f, 0.1f);  // 10% HP enemy sitting in their fountain
+    const Intent in = Think(b, w, 1);
+    CHECK(in.act == Act::kMove && std::string(in.why) == "retreat: out of enemy fountain");
+
+    // Standing safely outside Locus (dist ~62), must NOT dive the 10% HP enemy inside their Locus.
+    Brain b2;
+    World w2 = MapWorld(1200.0);
+    AddStructure(w2, 60, 2, Kind::kCore, 149.2f, 149.5f, 0.f);
+    AddShaper(w2, 1, 1, 200.f, 195.f, 1.f);  // dist to Locus (242,242) = 63.0 (safe)
+    AddShaper(w2, 9, 2, 215.f, 208.f, 0.1f);  // 20 from bot 1, 43.4 from Locus (< locusAvoid 50)
+    const Intent in2 = Think(b2, w2, 1);
+    CHECK(!(in2.act == Act::kAttack && in2.target == 9u));
+  }
+}

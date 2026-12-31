@@ -402,9 +402,13 @@ func (hg *hostedGame) leave(conn *Conn, playerID, reason int64) bool {
 		spectatorsOnly = hg.onlySpectatorsLeftLocked(hp)
 	}
 	mt, ended := hg.match, hg.ended
+	isSpectator := hp != nil && hp.p.Team == SpectatorTeam
 	hg.mu.Unlock()
 	if hp == nil {
 		return false
+	}
+	if isSpectator {
+		hg.s.reconnect.set(playerID, "")
 	}
 	if ended || mt == nil {
 		return true

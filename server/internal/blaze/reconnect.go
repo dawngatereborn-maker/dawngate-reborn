@@ -95,6 +95,22 @@ func (r *reconnectIDs) get(persona int64) string {
 	return r.byID[persona]
 }
 
+// isSpectatorOf reports whether persona is on SpectatorTeam in the hosted game named by gmid.
+func (s *Server) isSpectatorOf(persona int64, gmid string) bool {
+	id, ok := gameIDOfPersisted(gmid)
+	if !ok {
+		return false
+	}
+	hg := s.hosted.get(id)
+	if hg == nil {
+		return false
+	}
+	hg.mu.Lock()
+	defer hg.mu.Unlock()
+	hp := hg.playerLocked(persona)
+	return hp != nil && hp.p.Team == SpectatorTeam
+}
+
 // PlayerIDListAttrs are the game attributes GetGameInfoForJoinCB finds a player's team in: PlayerIdList_TeamCount and
 // one PlayerIdList_Team_<i> per team (base64 of the team's player ids as u64 little-endian).
 func PlayerIDListAttrs(teams [][]int64) []tdf.Pair {

@@ -10,6 +10,8 @@ sorts after every other one:
     profile   ProfilePage (the Profile page) into UI/Scaleform/CDN/swf/code/UIRuntime.gfx
     guides    CollectionGuides (a Shaper's Guides tab) into the same movie, and its textures (client_ui/collection/guides)
               to UI/Scaleform/Collection/guides/
+              Either of the two also puts the repo's HudInfoPing (client_ui/hudping, the HUD's chat pings) in place of the
+              one the movie has, so that a fix to it ships without a new zz_zzChatLevel.snap.
     shop      ShopGuides and ShopBrowse (the shop rework) into UI/Scaleform/HUD/ItemShopUI.gfx
     hud       HudBar, HudTeam, HudMap, HudShaper and HudScore (the HUD rework) into the panels of
               UI/Scaleform/CDN/swf/art/HUD_001_Source.gfx and HUD_002_Source.gfx, HudScore also into
@@ -61,6 +63,9 @@ GUIDE_ART_PATH = "UI/Scaleform/Collection/guides/"
 # Collection pictures of Shapers the player's own Documents\\Dawngate\\portraits.snap lacks (Rezen), in the game's format:
 # an uncompressed 216 x 320 TGA with RGB rows from the top down
 PORTRAIT_ART = os.path.join(plm.REPO, "client_ui", "collection", "portraits")
+# a class the front end's movie has already: the name of its DoABC tag, and the compiled class that takes its place
+PING_TAG = b"hudinfoping"
+PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -105,6 +110,26 @@ def cut_dds(raw, x, y, w, h):
     return bytes(head) + b"".join(raw[128 + (r * width + x) * 4:128 + (r * width + x + w) * 4] for r in range(y, y + h))
 
 
+def replace_class(raw, tag_name, abc):
+    """The movie's bytes with abc as the code of its one DoABC tag of that name. Every other tag stays as it is."""
+    if len(raw) < 8 or raw[:3] not in (b"CFX", b"CWS"):
+        raise plm.MovieError("not a compressed Scaleform movie (CFX)")
+    try:
+        body = zlib.decompress(raw[8:])
+    except zlib.error as e:
+        raise plm.MovieError(f"zlib: {e}")
+    first = (5 + 4 * (body[0] >> 3) + 7) // 8 + 4
+    at = [(tag, s, e) for code, tag, s, e in plm.tags_of(body, first, len(body))
+          if code == 82 and body[s + 4:e].startswith(tag_name + b"\0")]
+    if len(at) != 1:
+        raise plm.MovieError(f"the movie has {len(at)} classes {tag_name.decode()}, not one")
+    tag, s, e = at[0]
+    data = body[s:s + 4 + len(tag_name) + 1] + abc
+    new = body[:tag] + struct.pack("<HI", 82 << 6 | 63, len(data)) + data + body[e:]
+    (length,) = struct.unpack_from("<I", raw, 4)
+    return raw[:4] + struct.pack("<I", length + len(new) - len(body)) + plm.zlib_stored(new)
+
+
 def solid_windows(raw):
     """The chat movie's bytes with the solid background. Only the one shape (DefineShape3) that has the gradient changes."""
     if len(raw) < 8 or raw[:3] not in (b"CFX", b"CWS"):
@@ -140,7 +165,12 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         archive, raw = movies[spec.movie_path]
         parts = [p for p in spec.parts() if p.class_name in names]
         tags = b"".join(plm.read_tags(p.tags) for p in parts)
-        files.append((spec.movie_path, plm.patch_movie(raw, tags, Only(spec.what, parts))))
+        movie = plm.patch_movie(raw, tags, Only(spec.what, parts))
+        if k == "collection":
+            with open(PING_ABC, "rb") as f:
+                movie = replace_class(movie, PING_TAG, f.read())
+            notes.append(f"{spec.movie_path}: HudInfoPing from the repo")
+        files.append((spec.movie_path, movie))
         files.extend(SETTINGS.get(k, ()))
         notes.append(f"{spec.movie_path}: from {archive}, " + ", ".join(f"{p.class_name} {p.char_id}" for p in parts))
     for src, dst in HUD_TEXTURES if "hud" in sets else ():

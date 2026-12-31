@@ -45,8 +45,8 @@ type Button struct {
 
 // DefaultButtons are Dawngate Reborn's standard Play and Community Discord Rich Presence buttons.
 var DefaultButtons = [2]Button{
-	{Label: "Play", URL: "https://dawngatereborn.com/"},
-	{Label: "Join Community", URL: "https://discord.gg/6xxHSuSE9V"},
+	{Label: "Play Dawngate Reborn", URL: "https://dawngatereborn.com/"},
+	{Label: "Join the community", URL: "https://discord.gg/6xxHSuSE9V"},
 }
 
 // Opcodes of the IPC frames.

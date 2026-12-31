@@ -42,6 +42,7 @@ package {
 
     public class HudScore extends MovieClip {
         private static const VIM_PER_WORKER:Number = 1.5; // gms/core/wells/wells.h
+        private static const MAX_REAL_FLAME:Number = 9000; // movie placeholder is "9999" (9999/1.5 = 6666)
         private static const WELLS_OPEN_S:Number = 900;
         private static const WARN_S:Number = 60;         // the objective plate shows in the last minute
         private static const CLOCK_X:Number = 294;       // the diamond's centre in crest units (mock: wells 237 + 57)
@@ -79,6 +80,7 @@ package {
         // released client at 2560x1440
         // build 11: "0ms 35fps" touched the box's slanted right end, so the text keeps clear of its last 6%
         private static const NET_BOX:Array = [0.75, 0.1, 0.19, 0.65];
+        private static const NET_FULL_W:Number = 412;    // mcRightSide.mcBg2, unfolded
         private static const KDA_LIFT:Number = 4;
         private static const NET_HIDE:Array = ["mcPing", "mcPingLabel", "mcFPS", "mcFPSLabel", "mcPackets", "mcPacketsLabel"];
 
@@ -135,7 +137,7 @@ package {
 
         private function onFrame(e:Event):void {
             frames++;
-            if (!hooked && !off && parent != null && !HudKit.spectating(parent)) {
+            if (!hooked && !off && parent != null && !HudKit.standDown(parent, cfg)) {
                 HudKit.cloak(parent);
             }
             if (stage != null) {
@@ -163,9 +165,17 @@ package {
             if (hooked) {
                 HudKit.here(this, letGo);
             }
-            if (HudKit.spectating(parent)) {
+            if (HudKit.standDown(parent, cfg)) {
+                if (hooked) {
+                    if (plate != null) {
+                        plate.visible = false;
+                    }
+                    for each (var swObj:Object in workers) {
+                        swObj.plate.visible = false;
+                    }
+                }
                 HudKit.uncloak(parent);
-                return; // spectators keep the game's own layout (Amom)
+                return; // the game's own layout for spectators
             }
             if (!hooked) {
                 if (parent == null || parent["mcRightSide"] == null || parent["mcBlueKills"] == null) {
@@ -248,6 +258,7 @@ package {
                     var sp:Sprite = new Sprite();
                     HudKit.noHit(sp);
                     sp.mouseEnabled = false;
+                    sp.visible = false;
                     sp.graphics.beginFill(0x000000, 0.9);
                     sp.graphics.drawRect(-1, -1, w[2] + 2, w[3] + 2);
                     sp.graphics.beginFill(WORKER_FILL);
@@ -393,17 +404,33 @@ package {
                 HudKit.flameFields["mcRed"] = rSrc;
             }
             if (hbus != null) {
-                var bf:Number = bSrc != null && bSrc.text != "" ? Number(Str.keep(bSrc.text, Str.DIGITS + ".")) : NaN;
-                var rf:Number = rSrc != null && rSrc.text != "" ? Number(Str.keep(rSrc.text, Str.DIGITS + ".")) : NaN;
-                if (!isNaN(bf)) hbus["flameBlue"] = bf;
-                if (!isNaN(rf)) hbus["flameRed"] = rf;
+                var bKept:String = bSrc != null ? Str.keep(bSrc.text, Str.DIGITS + ".") : "";
+                var rKept:String = rSrc != null ? Str.keep(rSrc.text, Str.DIGITS + ".") : "";
+                var bf:Number = bKept != "" ? Number(bKept) : NaN;
+                var rf:Number = rKept != "" ? Number(rKept) : NaN;
+                if (!isNaN(bf) && bf >= 0 && bf < MAX_REAL_FLAME) {
+                    hbus["flameBlue"] = bf;
+                } else if (Number(hbus["flameBlue"]) >= MAX_REAL_FLAME) {
+                    delete hbus["flameBlue"];
+                }
+                if (!isNaN(rf) && rf >= 0 && rf < MAX_REAL_FLAME) {
+                    hbus["flameRed"] = rf;
+                } else if (Number(hbus["flameRed"]) >= MAX_REAL_FLAME) {
+                    delete hbus["flameRed"];
+                }
                 var cs:Number = HudKit.seconds(cTxtStr);
                 if (!isNaN(cs)) hbus["clockSec"] = cs;
             }
             for each (var w:Object in workers) {
                 var src:TextField = host[w.source] as TextField;
-                var flame:Number = src != null ? Number(Str.keep(src.text, Str.DIGITS + ".")) : NaN;
-                var n:String = isNaN(flame) ? "" : String(Math.round(flame / VIM_PER_WORKER));
+                var wKept:String = src != null ? Str.keep(src.text, Str.DIGITS + ".") : "";
+                var flame:Number = wKept != "" ? Number(wKept) : NaN;
+                var valid:Boolean = !isNaN(flame) && flame >= 0 && flame < MAX_REAL_FLAME;
+                w.plate.visible = valid;
+                if (!valid) {
+                    continue;
+                }
+                var n:String = String(Math.round(flame / VIM_PER_WORKER));
                 if (w.num.text != n) {
                     w.num.text = n;
                     w.num.width = w.num.textWidth + 5;
@@ -469,6 +496,11 @@ package {
             var line:String = (ping != "" ? ping + "ms" : "") + (ping != "" && fps != "" ? "  " : "") + (fps != "" ? fps + "fps" : "");
             var bg:DisplayObject = rs["mcBg2"] as DisplayObject;
             var b:Rectangle = bg.getBounds(rs);
+            if (b.width < NET_FULL_W * 0.75) {
+                // a spectator watching nobody: the game folds the strip up to its right end (the box) and hides K/D/A;
+                // the box stays where it is, so it is measured from that end
+                b = new Rectangle(b.right - NET_FULL_W, b.y, NET_FULL_W, b.height);
+            }
             var key:String = line + b;
             if (key == netKey) {
                 return;
