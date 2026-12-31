@@ -661,6 +661,13 @@ def main(argv):
                           "add_live_classes: the friends and chat windows get a solid background, nothing else changes")
                 else:
                     check(r == 1, "add_live_classes: a chat movie without exactly one such background is refused")
+            # the main menu: a movie without the one place that turns the plus off is refused
+            import menu_topup
+            with open(os.path.join(tmp, "zz_zzLive.snap"), "wb") as f:
+                f.write(plm.pack_bytes([(menu_topup.PATH, synth())]))
+            check(alc.main([tmp, "menu", "--out", "zz_zzzMenu.snap"]) == 1
+                  and not os.path.exists(os.path.join(tmp, "zz_zzzMenu.snap")),
+                  "add_live_classes: a main menu without the plus beside the Waypoints is refused, nothing written")
         finally:
             sys.stderr = quiet
     if game and os.environ.get("DAWNGATE_COLLECTION_GO"):
@@ -671,8 +678,19 @@ def main(argv):
         with open(go_out, "rb") as f:
             check(f.read() == cbuilt,
                   f"the Go setup's zz_CollectionItems.snap is the same ({len(cbuilt)} bytes, SHA-256 {sha(cbuilt)[:16]})")
+    import crash_prompt
+    ini = "\r\n".join(["[Settings]", "YourEmail=x", "[MainDlg]", "SubHeaderText=Please send us this error report (%s) to",
+                       "YourEmail=the Waystone Games staff (%u/%u)", "SendReport=Send", ""])
+    got = crash_prompt.change(b"\xff\xfe" + ini.encode("utf-16-le"))[2:].decode("utf-16-le").split("\r\n")
+    check(got[:3] + got[5:] == ini.split("\r\n")[:3] + ini.split("\r\n")[5:] and got[3].count("%s") == 1
+          and got[4].count("%u") == 2 and "Waystone" not in "".join(got), "crash_prompt: its two texts change, nothing else")
     if game:
         bsrc = os.path.join(game, "game", "Data", "Battlegrounds.snap")
+        import menu_topup
+        s = snap.Snap(bsrc)
+        old = s.read(next(e for e in s.entries if e.name == menu_topup.PATH))
+        a, b = zlib.decompress(old[8:]), zlib.decompress(menu_topup.hide_plus(old)[8:])
+        check(len(a) == len(b) and 0 < sum(x != y for x, y in zip(a, b)) <= 2, "menu_topup: one name changes in the main menu")
         bbuilt = plm.build(bsrc, spec=mo)
         tmp = tempfile.NamedTemporaryFile(suffix=".snap", delete=False)
         tmp.write(bbuilt)
