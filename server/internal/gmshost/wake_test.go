@@ -133,3 +133,33 @@ func TestWakeRosterChange(t *testing.T) {
 	mt.Abort("test over")
 	rec.wait(t)
 }
+
+// The machine comes late and its host dies after RetryWindow, counted from the start of the wait: the wait gives the retry
+// a third more time, so the game still runs at home; past that it ends, because the client no longer waits.
+func TestWakeLateHostDies(t *testing.T) {
+	for name, c := range map[string]struct {
+		life    time.Duration
+		retries int
+	}{"in time": {time.Second, 1}, "too late": {2500 * time.Millisecond, 0}} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, 2, playUntilKilled, func(c *Config) {
+				c.RetryWindow = 1500 * time.Millisecond // up to 2 s with the wait
+				c.HelloTimeout = 10 * time.Second
+			})
+			f.m.SetRegions("EU", map[string]string{"na1": "na"})
+			f.m.SetRegionWake(10 * time.Second)
+			mt, rec := wakeStart(t, f, 1)
+			time.Sleep(700 * time.Millisecond)
+			f.m.AddTestMachine("na1", &FakeLauncher{Run: func(env Env, p *FakeProcess) { time.Sleep(c.life); p.Exit(1) }},
+				NewPool(21042, 21042), "")
+			if c.retries > 0 {
+				waitReady(t, rec)
+				wantPlacement(t, mt, LocalSite, "eu", "na", FellBackFailed)
+				mt.Abort("test over")
+			}
+			if o := rec.wait(t); o.Retries != c.retries {
+				t.Errorf("outcome %+v, want %d retries", o, c.retries)
+			}
+		})
+	}
+}

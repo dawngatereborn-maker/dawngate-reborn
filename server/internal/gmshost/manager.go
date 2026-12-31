@@ -924,6 +924,7 @@ func (mt *Match) run() {
 	)
 	phase := waitHello
 	since := mt.started     // the start, or for a warm host the moment it got its game
+	var late time.Duration  // what a wait for the region's machine (wake.go) adds to RetryWindow
 	unassignedWarm := false // a warm host left the pool without a game (leaveWarm)
 	var (
 		conn       *ctlConn
@@ -1243,13 +1244,15 @@ func (mt *Match) run() {
 		// wake.go: the wait for the region's machine is over: now the host starts, there or at home
 		if mt.waking != nil && !stopped && !killed && m.afterWake(mt) {
 			launched = time.Now()
+			// the wait took part of RetryWindow; a third more at most (80 s by default), as the client waits 90 s
+			late = min(time.Since(since), cfg.RetryWindow/3)
 			setTimer(cfg.HelloTimeout, fmt.Sprintf("no hello within %v", cfg.HelloTimeout))
 			exit = exitInfo{}
 			exited = waitExit(mt.proc)
 			continue
 		}
 		// M27 (region.go): a host in another region that ended before gameReady: its game starts once more at home
-		if !noGame && m.awayFault(mt, o, exit, stopped, since) {
+		if !noGame && m.awayFault(mt, o, exit, stopped, since.Add(late)) {
 			o = Outcome{ExitCode: -1, Retries: o.Retries + 1}
 			phase, ending, killed, abortCause, exit, portNote = waitHello, false, false, "", exitInfo{}, ""
 			launched = time.Now()
@@ -1274,8 +1277,8 @@ func (mt *Match) run() {
 		switch {
 		case o.Retries > 0:
 			notAgain = "it was started again once already"
-		case time.Since(since) > cfg.RetryWindow:
-			notAgain = fmt.Sprintf("%.1f s since its start, more than %v", time.Since(since).Seconds(), cfg.RetryWindow)
+		case time.Since(since)-late > cfg.RetryWindow:
+			notAgain = fmt.Sprintf("%.1f s since its start, more than %v", time.Since(since).Seconds(), cfg.RetryWindow+late)
 		}
 		if notAgain == "" {
 			if err := m.restart(mt); err != nil {
