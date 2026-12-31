@@ -6721,5 +6721,166 @@
    "Bastion"
   ],
   "desc": "Loadout: Power Armor 16/16."
+ },
+ {
+  "shaper": "MerchantPrincess",
+  "role": "Gladiator",
+  "title": "Attack carry",
+  "vis": "public",
+  "sec": [
+   {
+    "t": "Starting Items",
+    "items": [
+     {
+      "id": "Basic_Hunger"
+     },
+     {
+      "id": "Consumable_Potion_HealingPotion"
+     }
+    ]
+   },
+   {
+    "t": "1st Buyback",
+    "items": [
+     {
+      "id": "Advanced_Desire"
+     },
+     {
+      "id": "Advanced_Force"
+     }
+    ],
+    "tip": "Huge lead: skip lifesteal and rush Dominance"
+   },
+   {
+    "t": "Core Items",
+    "items": [
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Resonance"
+     },
+     {
+      "id": "Legendary_Conquest"
+     }
+    ],
+    "tip": "Dominance comes first, then Resonance"
+   },
+   {
+    "t": "Penetration Items",
+    "items": [
+     {
+      "id": "Legendary_Rage"
+     }
+    ]
+   },
+   {
+    "t": "Mastery Items",
+    "items": [
+     {
+      "id": "Legendary_Pain"
+     },
+     {
+      "id": "Legendary_Dominance"
+     },
+     {
+      "id": "Legendary_Wisdom"
+     },
+     {
+      "id": "Legendary_Divinity"
+     },
+     {
+      "id": "Legendary_Resonance"
+     }
+    ]
+   },
+   {
+    "t": "Power Items",
+    "items": [
+     {
+      "id": "Legendary_Supremacy"
+     },
+     {
+      "id": "Legendary_Wisdom"
+     },
+     {
+      "id": "Legendary_Justice"
+     },
+     {
+      "id": "Legendary_Conquest"
+     },
+     {
+      "id": "Legendary_Pursuit"
+     }
+    ]
+   },
+   {
+    "t": "Defensive Armor",
+    "items": [
+     {
+      "id": "Legendary_Order"
+     },
+     {
+      "id": "Legendary_Preservation"
+     }
+    ]
+   },
+   {
+    "t": "Defensive Magic Resist",
+    "items": [
+     {
+      "id": "Legendary_Faith"
+     },
+     {
+      "id": "Legendary_Betrayal"
+     }
+    ]
+   },
+   {
+    "t": "CC Immunity",
+    "items": [
+     {
+      "id": "Legendary_Momentum"
+     }
+    ]
+   },
+   {
+    "t": "Slow Debuff",
+    "items": [
+     {
+      "id": "Legendary_Pursuit"
+     }
+    ]
+   },
+   {
+    "t": "Heal Debuff",
+    "items": [
+     {
+      "id": "Legendary_Pain"
+     }
+    ]
+   }
+  ],
+  "loadouts": [
+   {
+    "name": "Lifedrain Power %",
+    "code": "2MG61cyOXFjeU3rU2VovtH6JBg"
+   }
+  ],
+  "loadout": "2MG61cyOXFjeU3rU2VovtH6JBg",
+  "skill": [
+   "Q",
+   "E",
+   "W"
+  ],
+  "levels": "QWEQQRQEQEREEWWRWW",
+  "spells": [
+   "Blink",
+   "Dispel",
+   "Blitz",
+   "Bastion",
+   "Stasis"
+  ],
+  "desc": "Loadout: Lifedrain Power %."
  }
 ]

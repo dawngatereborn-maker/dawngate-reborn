@@ -737,3 +737,24 @@ desc Loadout: Power Armor 16/16.
 - Defensive Magic Resist = Faith, Betrayal
 - CC Immunity = Momentum
 - Heal Debuff = Pain
+
+@ mikella Gladiator | Attack carry
+loadout Lifedrain Power % = 2MG61cyOXFjeU3rU2VovtH6JBg
+loadout Power Armor 16/16 = szBiZieWF7Vw7OY9vM0iWQBN7mrH39DuqqIt
+loadout Ravager Power = szBiZbCSe2Kz4U7PWtQXNDoVSGXpXVvycCCp
+loadout Piledriver Lifedrain = egwIcqvudmaOdizKvGvuSPIJShi3
+skill Q E W
+levels Q W E | Q E W
+spells Blink, Dispel, Blitz, Bastion, Stasis
+desc Loadout: Lifedrain Power %.
+- Starting Items = Hunger, Vitality Potion
+- 1st Buyback = Desire, Force | Huge lead: skip lifesteal and rush Dominance
+- Core Items = Dominance, Resonance, Conquest | Dominance comes first, then Resonance
+- Penetration Items = Rage
+- Mastery Items = Pain, Dominance, Wisdom, Divinity, Resonance
+- Power Items = Supremacy, Wisdom, Justice, Conquest, Pursuit
+- Defensive Armor = Order, Preservation
+- Defensive Magic Resist = Faith, Betrayal
+- CC Immunity = Momentum
+- Slow Debuff = Pursuit
+- Heal Debuff = Pain
