@@ -12,7 +12,7 @@ bare = alc.without_class(live, 2000, b"keybindsearch")
 os.makedirs(sys.argv[2], exist_ok=True)
 T = os.path.join(R, "server", "internal", "setup", "moviepatch", "optionskeybinding_tags.hex")
 out = [(n, plm.patch_movie(bare, plm.read_tags(t), plm.SPECS["keybinding"])) for n, t in
-       (("F-fixed.snap", T), ("H-errors-only.snap", os.path.join(H, "H.hex")), ("G-fixed-with-log.snap", os.path.join(H, "G.hex")))]
+       (("F-page.snap", T), ("H-errors-only.snap", os.path.join(H, "H.hex")), ("T-row-by-row.snap", os.path.join(H, "T.hex")))]
 for n, movie in out:
     b = plm.pack_bytes([(P, movie)] + pics)
     open(os.path.join(sys.argv[2], n), "wb").write(b)
