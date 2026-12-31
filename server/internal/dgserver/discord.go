@@ -16,6 +16,8 @@ type discordFlags struct {
 	names, queueEdit, resultModes    *string
 	resultStyle                      *string
 	webhook, queue, result, srv, png *string
+	lobby, lobbyStyle, lobbyJoin     *string
+	crash                            *string
 }
 
 // addDiscordFlags declares the flags on fs.
@@ -25,6 +27,10 @@ func addDiscordFlags(fs *flag.FlagSet) *discordFlags {
 	d.queue = fs.String("discord-webhook-queue", "", "the queue message's own Discord webhook (empty = --discord-webhook)")
 	d.result = fs.String("discord-webhook-result", "", "the match results' own Discord webhook (empty = --discord-webhook)")
 	d.srv = fs.String("discord-webhook-server", "", "the Discord webhook for the server's status (online, going down, back after a crash); only this one, never --discord-webhook; empty = none")
+	d.lobby = fs.String("discord-webhook-lobby", "", "the Discord webhook for public custom games: one message per lobby, edited as players join, never a ping; only this one, never --discord-webhook; empty = none")
+	d.lobbyStyle = fs.String("discord-lobby-style", "card", "how a public custom game is posted: card (a picture of both teams, the time it is open or running, the Join button) or text (one line)")
+	d.lobbyJoin = fs.String("discord-lobby-join", "", "the card's Join button: this server's public https address up to its account API (--reborn-api-port), e.g. https://example.org/reborn-api; the button opens <address>/join/<code>; empty = no button")
+	d.crash = fs.String("discord-webhook-crash", "", "the Discord webhook for a line per crash report a player sent (use a private channel: it holds what the player typed); only this one, never --discord-webhook; empty = none")
 	d.png = fs.String("discord-queue-ping", "", "a Discord role id the queue message pings (empty = no ping)")
 	fs.DurationVar(&d.s.PingCooldown, "discord-ping-cooldown", d.s.PingCooldown, "the queue message pings the role at most this often")
 	fs.DurationVar(&d.s.PingMinWait, "discord-ping-min-wait", d.s.PingMinWait, "no ping when the match starts sooner than this anyway")
@@ -39,7 +45,7 @@ func addDiscordFlags(fs *flag.FlagSet) *discordFlags {
 // settings checks the flags (the error names the flag, never a URL).
 func (d *discordFlags) settings() (discordhook.Settings, error) {
 	s := d.s
-	s.URLs = discordhook.URLs{Default: *d.webhook, Queue: *d.queue, Result: *d.result, Server: *d.srv}
+	s.URLs = discordhook.URLs{Default: *d.webhook, Queue: *d.queue, Result: *d.result, Server: *d.srv, Lobby: *d.lobby, Crash: *d.crash}
 	s.PingRole = *d.png
 	var err error
 	if s.Names, err = discordhook.ParseOnOff(*d.names); err != nil {
@@ -53,6 +59,12 @@ func (d *discordFlags) settings() (discordhook.Settings, error) {
 	}
 	if s.ResultStyle, err = discordhook.ParseStyle(*d.resultStyle); err != nil {
 		return s, fmt.Errorf("--discord-result-style: %v", err)
+	}
+	if s.LobbyStyle, err = discordhook.ParseLobbyStyle(*d.lobbyStyle); err != nil {
+		return s, fmt.Errorf("--discord-lobby-style: %v", err)
+	}
+	if s.LobbyJoin, err = discordhook.ParseLobbyJoin(*d.lobbyJoin); err != nil {
+		return s, fmt.Errorf("--discord-lobby-join: %v", err)
 	}
 	if err := s.Check(); err != nil {
 		return s, fmt.Errorf("--%v", err)

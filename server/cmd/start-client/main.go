@@ -2,7 +2,9 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
+	"time"
 
 	"dawngate/server/internal/launcher"
 	"dawngate/server/internal/mapctool"
@@ -24,6 +26,15 @@ func main() {
 		_ = os.Setenv("DAWNGATE_GUI_CHILD", "1")
 		os.Exit(launcher.RunClient(rest, launcher.StdIO(slices.Contains(rest, "--non-interactive") ||
 			slices.Contains(rest, "-non-interactive"))))
+	}
+	if len(args) > 0 && launcher.IsJoinLink(args[0]) { // the Join button's page; nothing after the link is read
+		if exe, err := os.Executable(); err == nil {
+			_ = launcher.LeaveJoinLink(filepath.Dir(exe), args[0], time.Now())
+		}
+		if !launcher.ClientRunning() { // a running game takes it by itself
+			rebornui.Run(version.String())
+		}
+		return
 	}
 	if os.Getenv("DAWNGATE_CLASSIC") != "" {
 		ensureClassicConsole()

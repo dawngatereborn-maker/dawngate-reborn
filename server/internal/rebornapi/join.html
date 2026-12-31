@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join lobby | Dawngate Reborn</title><link rel="icon" href="/favicon.ico">
+<style>
+@font-face{font-family:Mason;src:url(/assets/fonts/MasonSanAltBol.ttf);font-display:swap}
+@font-face{font-family:Hybrid;src:url(/assets/fonts/Hybrid_Medium.ttf);font-display:swap}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:#090a0e;color:#e8dcce;color-scheme:dark;font:17px/1.5 Hybrid,system-ui,sans-serif;position:relative;isolation:isolate}
+body:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#090a0eee 20%,#090a0e66 75%,#090a0ecc),url(/assets/img/login_bg.webp) center 22%/cover;opacity:.75;z-index:-1}
+header{border-bottom:1px solid #38322f;background:#090a0ed9}
+header a{display:inline-flex;align-items:center;gap:11px;padding:12px 30px;font-family:Mason,Georgia,serif;letter-spacing:.08em;color:#ffe9a8;text-transform:uppercase;text-decoration:none}
+header img{width:32px;height:32px}
+main{max-width:760px;padding:48px 30px}
+h1{font:400 clamp(26px,5vw,38px)/1.15 Mason,Georgia,serif;letter-spacing:.05em;text-transform:uppercase;color:#ffe9a8;margin:0 0 12px;overflow-wrap:anywhere}
+p{margin:0 0 14px;max-width:62ch}#sub{color:#a69d92}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.team{border-radius:6px;overflow:hidden;background:linear-gradient(#24497d,#142640)}.team+.team{background:linear-gradient(#7d2b2a,#3b1518)}
+.team h2{margin:0;padding:9px 14px;font:400 17px/1.3 Mason,Georgia,serif;letter-spacing:.05em;color:#fff;background:#ffffff14;display:flex;justify-content:space-between;gap:8px}
+.team h2 span{font-family:Hybrid,sans-serif}
+.p{display:flex;align-items:center;gap:12px;height:54px;padding:0 10px;border-top:1px solid #ffffff17;color:#fff}
+.p b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p i{width:42px;height:42px;flex:none;border-radius:3px;background:#0006;font:22px/42px Mason,Georgia,serif;text-align:center;color:#ffe9a8}
+.p img{width:42px;height:42px;flex:none;border-radius:3px}
+.p.o{color:#ffffffa8}.p.o i{background:none;border:1.5px dashed #ffffff70}
+.p svg{width:22px;margin-left:auto;flex:none}
+.bt{display:inline-block;font:400 15px/1.5 Mason,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;min-height:46px;padding:11px 22px;border-radius:4px;border:1px solid #ffe9a8;background:linear-gradient(#b88936,#7f5a1d);color:#fff9e6;margin:0 8px 8px 0;cursor:pointer}
+.bt.alt{background:#171922d9;border-color:#d6a95361;color:#ffe9a8}
+.bt:focus-visible,header a:focus-visible{outline:2px solid #ffe9a8;outline-offset:3px}
+footer{margin-top:34px;font-size:14px;color:#a69d92}
+[hidden]{display:none!important}
+@media(max-width:560px){main{padding:32px 16px}header a{padding-inline:16px}.teams{gap:8px}.p{gap:8px;padding:0 8px;font-size:15px}.p i,.p img{width:34px;height:34px;line-height:34px}.team h2{font-size:14px;padding:9px 10px}}
+</style></head><body>
+<header><a href="/"><img src="/assets/img/emblem.png" alt="">Dawngate Reborn</a></header>
+<main><h1 id="h">Finding the lobby</h1><p id="say" aria-live="polite"></p><p id="sub"></p>
+<div class="teams" id="teams" hidden></div>
+<div><a class="bt" id="open" hidden>Open the game</a><button class="bt alt" id="help" hidden>Nothing happened?</button><a class="bt" id="dl" href="/download/" hidden>Download</a></div>
+<noscript><p>This page needs JavaScript. You can also join from the custom games list in the game.</p></noscript><footer>Dawngate Reborn is a fan-made community project. It is not endorsed by or affiliated with EA or its licensors. Dawngate is a trademark of Electronic Arts Inc.</footer></main>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),code=location.pathname.split('/').pop(),link='dawngatereborn://join/'+code;
+const pc=/Windows/.test(navigator.userAgent);
+let opened=false,stuck=false,last='';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function crown(){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 20');s.setAttribute('role','img');s.setAttribute('aria-label','Host');p.setAttribute('d','M2 5l5 5 5-8 5 8 5-5-2 13H4z');p.setAttribute('fill','#ffd76a');s.append(p);return s}
+function teams(l){const box=$('teams');box.replaceChildren(...l.teams.map(t=>{const d=el('div','team'),h=el('h2','',t.name);h.append(el('span','',t.players.length+'/'+l.teamCap));d.append(h);
+ for(let i=0;i<Math.max(l.teamCap,t.players.length);i++){const p=t.players[i],r=el('div','p'+(p?'':' o'));
+  if(p&&p.icon){const m=el('img');m.alt='';m.src='icon/'+p.icon+'.png';r.append(m)}else r.append(el('i','',p?[...p.name][0]:''));
+  r.append(el('b','',p?p.name:'Open seat'));if(p&&p.host)r.append(crown());d.append(r)}
+ return d}));box.hidden=false}
+function show(l){
+ const open=l.state=='open',seen=JSON.stringify(l)+stuck;if(seen==last)return;last=seen;
+ const h={open:'Joining '+l.title,full:'This lobby is full',started:'This match has started',closed:'This lobby is closed'}[l.state]||'This lobby is closed';
+ $('h').textContent=h;
+ $('say').textContent=open?(stuck?'You need Dawngate Reborn on this PC, up to date. Install it and log in once, then try again.':pc?'Your game is opening. If it isn\'t running yet, press Play and log in. Then click Yes on the invite.':'Open this page on the PC where you play. This device can\'t start the game.')
+  :l.state=='full'?'This page keeps looking. A free seat shows up here by itself.':'Look for the next one in Discord, or open your own in the game.';
+ $('sub').textContent=l.map?l.map+' · '+l.players+' of '+l.capacity+' players':'';
+ if(l.state=='open'||l.state=='full')teams(l);else $('teams').hidden=true;
+ $('open').hidden=!open||!pc;$('open').textContent=stuck?'Try again':'Open the game';$('open').href=link;
+ $('help').hidden=!open||!pc||stuck;$('dl').hidden=!open||!stuck;
+ if(open&&pc&&!opened&&!document.hidden){opened=true;location.href=link}
+}
+async function look(){let wait=5000;try{const r=await fetch(code+'.json',{cache:'no-store'});if(r.ok)show(await r.json());else throw 0}catch{if(!last){$('h').textContent='The server doesn\'t answer';$('say').textContent='Trying again in a few seconds.'}wait=10000}
+ setTimeout(look,document.hidden?30000:wait)}
+$('help').onclick=()=>{stuck=true;last='';look1()};
+$('open').onclick=()=>{stuck=false;last='';look1()};
+async function look1(){try{const r=await fetch(code+'.json',{cache:'no-store'});if(r.ok)show(await r.json())}catch{}}
+look();
+})();
+</script></body></html>

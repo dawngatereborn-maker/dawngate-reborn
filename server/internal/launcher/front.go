@@ -352,6 +352,8 @@ func (f *Front) Start() error {
 		f.Presence.mu.Unlock()
 		f.wg.Add(1)
 		go f.joinLoop()
+		f.wg.Add(1)
+		go f.joinLinkLoop()
 	}
 	f.logf("the server picker's front on %s: redirector %d, Blaze %d, QoS %d (TCP and UDP), HTTP %d, telemetry %d, UI channel %d; %d server(s) in %s",
 		f.TunnelIP, f.Ports.Redirector, f.Ports.Blaze, f.Ports.QoS, f.Ports.HTTP, f.Ports.Telemetry, f.Ports.UI, len(f.Bookmarks.List()), f.Bookmarks.path)
@@ -571,7 +573,7 @@ func (f *Front) serveHTTP(c net.Conn) {
 		return
 	}
 	// the game's crash and error reports (CrashRpt: a memory dump, the game's log and preferences, pictures of every
-	// screen) stay on this PC, and its web content is this Start-Client's own copy (front_scrub.go): the front answers them
+	// screen) stay on this PC, but the server gets a clean part of a crash's report the player sends (front_crash.go). Its web content is this Start-Client's own copy (front_scrub.go): the front answers them
 	// itself and passes only the pages' JSON and the home page's news to the server; the history page's item icons come from the server too, but
 	// as the front's own encoding of the picture (front_icons.go)
 	fields := strings.Fields(string(first))
@@ -579,7 +581,11 @@ func (f *Front) serveHTTP(c net.Conn) {
 		f.serveItemIcon(c, bufio.NewReader(rest))
 		return
 	}
-	if len(fields) < 2 || isCrashReportPath(first) || !(isServerData(pathOf(fields[1])) || web.IsHomeNews(pathOf(fields[1]))) {
+	if isCrashReportPath(first) {
+		f.serveCrash(c, bufio.NewReader(rest))
+		return
+	}
+	if len(fields) < 2 || !(isServerData(pathOf(fields[1])) || web.IsHomeNews(pathOf(fields[1]))) {
 		f.httpLocal.ServeConn(&replayConn{Conn: c, r: rest})
 		return
 	}

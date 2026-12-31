@@ -120,17 +120,18 @@ func IsLobbyGame(flags int64) bool {
 type customLobby struct {
 	// who may take a seat (access.go): those its admin removed may not; a practice group takes the invited, a private game
 	// those with its owner's token
-	kicked    map[int64]bool
-	invited   map[int64]bool
-	token     string
-	admins    []int64 // ADMN: the creator
-	started   bool    // advanceGameState IN_GAME came (the host got startGame)
-	startSent bool    // CTLLINE: the startGame passed its last check and went out (sendStart); started may still be undone
-	browsable bool    // the game browser lists it: a custom game (a practice group's isn't)
-	ready     bool    // NotifyGameSetup went out (its host is ready, or it has none): the browser may list it
-	region    string  // the region id it runs in (PREF1; before gameReady the wanted one)
-	psas      string  // the browser's Region (PSAS): region's name, "" with one region (PREF3, region_names.go)
-	nextSlot  int64   // the next joiner's Blaze slot (SID)
+	kicked        map[int64]bool
+	invited       map[int64]bool
+	token         string
+	admins        []int64 // ADMN: the creator
+	started       bool    // advanceGameState IN_GAME came (the host got startGame)
+	startSent     bool    // CTLLINE: the startGame passed its last check and went out (sendStart); started may still be undone
+	browsable     bool    // the game browser lists it: a custom game (a practice group's isn't)
+	noticePlanned bool    // LOBBYNOTE: its notice is planned or was sent (lobbynotice.go)
+	ready         bool    // NotifyGameSetup went out (its host is ready, or it has none): the browser may list it
+	region        string  // the region id it runs in (PREF1; before gameReady the wanted one)
+	psas          string  // the browser's Region (PSAS): region's name, "" with one region (PREF3, region_names.go)
+	nextSlot      int64   // the next joiner's Blaze slot (SID)
 	// the ready check (ready.go)
 	check readyCheck
 	// when lobby.state last went out to everyone, and whether a later one is waiting for its turn (publishLobby)
@@ -164,6 +165,11 @@ type customLobby struct {
 	// lobby.enter and a refused call)
 	draft     *draftRun
 	lastDraft *draftRun
+
+	// REMATCH (rematch.go): the last match whose players this lobby brings together again (nil: none), and until when it
+	// is theirs alone
+	rematch   *rematchGroup
+	heldUntil time.Time
 }
 
 // LobbyPlayer is a custom game's player as NotifyGameSetup's PROS, NotifyPlayerJoining's PDAT and the game browser's
@@ -551,6 +557,9 @@ func (s *Server) startCustomGame(r *Request, g Game, p Player) []byte {
 	}
 	// RULES1: the lobby's starting bots and rules (lobbyrules.go); the name shows both
 	withHost := lobby.browsable && s.Hosts != nil
+	if withHost { // REMATCH: its creator's last match
+		lobby.rematch = s.rematchClaim(p.ID, p.Team, g.ID, attrValue(g.Attrs, AttrPrivateMatch) == "1")
+	}
 	lobby.bots = (s.CustomBots || bots) && withHost
 	lobby.botsAtCreate = lobby.bots
 	lobby.rules = rules.Standard()
@@ -558,6 +567,9 @@ func (s *Server) startCustomGame(r *Request, g Game, p Player) []byte {
 		lobby.rules = s.TestRules.Normal()
 	} else if withHost { // RULES6: the map's suggestion, the server's default_rules (lobbypreset.go)
 		lobby.rules, lobby.rulesFrom = s.startingRules(g.ID, level, s.rulesCreateContext(lobby, g.TeamCap, level))
+		if lobby.rematch != nil {
+			s.rematchRules(lobby.rematch, lobby, g.ID, level, s.rulesCreateContext(lobby, g.TeamCap, level))
+		}
 	}
 	g.Name = lobbyName(s.RulePresets, lobby.label+lobby.mapPrefix, lobby.bots, lobby.unrated, lobby.rules, lobby.baseName)
 	s.Log.Logf("blaze", "   game %d %q: a %s (GameFlags %#x, %d teams of %d, private %v); admin %d", g.ID, g.Name, kind,
@@ -586,6 +598,7 @@ func (s *Server) startCustomGame(r *Request, g Game, p Player) []byte {
 			fill = int(g.TeamCap)
 		}
 		hg, err := s.launchHostedGame(g, gmshost.ModeCustom, fill, []*hostedPlayer{hp}, make(chan struct{}), nil, lobby)
+		s.rematchMade(lobby.rematch, err == nil)
 		if err != nil {
 			r.Fail(ErrNoHostCapacity)
 			return nil
@@ -671,6 +684,16 @@ func (s *Server) joinCustomGame(r *Request, hg *hostedGame) []byte {
 		hp.p.Team = SpectatorTeam
 	}
 	if !back {
+		if rg := hg.custom.rematch; rg != nil {
+			if hg.heldLocked() && !hg.custom.invited[me] && !s.rematchMember(rg, me) {
+				return fail(ErrPermissionDenied, "a rematch: only the last match's players and the invited for now")
+			}
+			if tidx == 0xFFFF && !hg.custom.started {
+				if seat, ok := s.rematchSeat(rg, me); ok && counts[seat] < hg.game.TeamCap {
+					tidx = seat
+				}
+			}
+		}
 		switch {
 		case tidx == SpectatorTeam:
 		case hg.custom.started:
@@ -1137,6 +1160,7 @@ func registerCustomGames(s *Server) {
 					"in its lobby; the draft's end starts the game)", gid)
 				r.Fail(ErrInvalidGameStateAction)
 				r.After(tell)
+				r.After(hg.lobbyPostChanged) // LOBBYPOST: they pick now
 				return nil
 			}
 			sg.Rules, sg.FillTeams = rl, fill

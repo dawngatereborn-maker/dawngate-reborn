@@ -49,7 +49,7 @@ func TestDiscordFlags(t *testing.T) {
 		}
 	}
 	f := DiscordFlags(cfg)
-	want := "--discord-ping-cooldown=15m --discord-ping-min-wait=30s --discord-names=on --discord-queue-edit=on --discord-result-modes=pvp,custom --discord-result-style=text"
+	want := "--discord-lobby-style=card --discord-ping-cooldown=15m --discord-ping-min-wait=30s --discord-names=on --discord-queue-edit=on --discord-result-modes=pvp,custom --discord-result-style=text"
 	if got := strings.Join(f, " "); got != want {
 		t.Errorf("the template's flags:\n got %s\nwant %s", got, want)
 	}
@@ -124,6 +124,36 @@ func TestHalloweenKey(t *testing.T) {
 	}
 	if f := HalloweenFlags(Config{"address": "127.0.0.1"}); len(f) != 0 {
 		t.Errorf("an older file: %v", f)
+	}
+}
+
+// Start-Server.ini's rematch key: in the template, off, and known, passed as --rematch, which dgserver accepts (and
+// refuses a bad value); none from a file without it (dgserver's default, off).
+func TestRematchKey(t *testing.T) {
+	cfg, _, err := LoadOrCreate(filepath.Join(t.TempDir(), ServerConfigName), ServerConfigText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(serverKeys, "rematch") {
+		t.Error("rematch isn't a known key")
+	}
+	f := RematchFlags(cfg)
+	if got := strings.Join(f, " "); got != "--rematch=off" {
+		t.Errorf("the template's flag: %s", got)
+	}
+	for _, v := range []string{"off", "on"} {
+		if code := dgserver.Run(append(RematchFlags(Config{"rematch": v}), "--print-ports"), dgserver.Hooks{}); code != 0 {
+			t.Errorf("rematch = %s: exit %d", v, code)
+		}
+	}
+	if code := dgserver.Run(append(RematchFlags(Config{"rematch": "maybe"}), "--print-ports"), dgserver.Hooks{}); code != 2 {
+		t.Errorf("rematch = maybe: exit %d", code)
+	}
+	if f := RematchFlags(Config{"address": "127.0.0.1"}); len(f) != 0 {
+		t.Errorf("an older file: %v", f)
+	}
+	if code := dgserver.Run([]string{"--rematch=on", "--rematch-menu-delay=5m", "--print-ports"}, dgserver.Hooks{}); code != 2 {
+		t.Errorf("a menu delay of 5m: exit %d", code)
 	}
 }
 

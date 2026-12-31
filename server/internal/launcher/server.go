@@ -80,6 +80,11 @@ shaper_select = on
 ; matches on a server that has it on.
 halloween = off
 
+; Rematch: when a custom game ends, the next custom game that one of its players opens invites the others (everyone who
+; stayed to the end, spectators too; a game with a password invites nobody): on, or off (the default). Only the server
+; needs it, not the players' files.
+rematch = off
+
 ; The map of every match on this server: SM_Map_v5 (The Dawngate, the game's map, the default) or MM_Map_v3 (Anshavar
 ; Pass, the cut one-lane map, unfinished: it plays by the main map's rules; the setup makes its files,
 ; game\Data\zz_MM_Map_v3.snap, from the game's own in every player's game and in the match hosts' copy), or a map
@@ -228,10 +233,22 @@ default_rules =
 ;   discord_webhook_result  the match results' own channel
 ;   discord_webhook_server  the server's status (online, going down, back after a crash): only this one, never
 ;                           discord_webhook
+;   discord_webhook_lobby   public custom games: one message per lobby, edited as players join. It never pings anyone.
+;                           Only this one, never discord_webhook
+;   discord_lobby_style     card: a picture of both teams, how long the lobby is open or the match runs, a Join
+;                           button; text: one line
+;   discord_lobby_join      the Join button: your server's public https address of its account API, e.g.
+;                           https://example.org/reborn-api (the button opens <address>/join/<code>). Empty: no button
+;   discord_webhook_crash   a line per crash report a player sent: only this one, never discord_webhook. Use a
+;                           private channel: it holds what the player typed
 discord_webhook =
 discord_webhook_queue =
 discord_webhook_result =
 discord_webhook_server =
+discord_webhook_lobby =
+discord_lobby_style = card
+discord_lobby_join =
+discord_webhook_crash =
 
 ; The queue message: the id of a role it pings (empty: none), at most every discord_ping_cooldown and not when the
 ; match starts within discord_ping_min_wait anyway; discord_queue_edit on: one message edited live, off: a new post
@@ -295,9 +312,9 @@ var manifest *archive.Manifest
 
 var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "gateway_port", "shaper_select", "dedicated", "signup",
 	"signups_per_address", "log_days", "web_port", "web_domain", "web_email", "web_proxy", "folder", "zip", "server_flags",
-	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_queue_ping",
+	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_webhook_lobby", "discord_webhook_crash", "discord_lobby_style", "discord_lobby_join", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
-	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "map", "custom_maps",
+	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "rematch", "map", "custom_maps",
 	"match_record", "rating_leaderboard", "show_rating", "issues", "rule_presets", "default_rules",
 	"reborn_api_port", "updates_dir"}
 
@@ -745,7 +762,7 @@ func RunServer(args []string, o IO) int {
 		return 0
 	}
 
-	own := append(append(append(loginFlags, web.Flags()...), DiscordFlags(cfg)...), append(append(append(append(append(OnlineCountFlags(cfg), ChatRoomsFlags(cfg)...), MatchHistoryFlags(cfg)...), HalloweenFlags(cfg)...), append(append(append(MatchRecordFlags(cfg), RatingFlags(cfg)...), IssuesFlags(cfg)...), RulesFlags(cfg)...)...), append(append(MapFlags(cfg), MapsFlags(o.ExeDir)...), ServeMapsFlags(cfg)...)...)...)
+	own := append(append(append(loginFlags, web.Flags()...), DiscordFlags(cfg)...), append(append(append(append(append(OnlineCountFlags(cfg), ChatRoomsFlags(cfg)...), MatchHistoryFlags(cfg)...), append(HalloweenFlags(cfg), RematchFlags(cfg)...)...), append(append(append(MatchRecordFlags(cfg), RatingFlags(cfg)...), IssuesFlags(cfg)...), RulesFlags(cfg)...)...), append(append(MapFlags(cfg), MapsFlags(o.ExeDir)...), ServeMapsFlags(cfg)...)...)...)
 	if clientPackage {
 		own = append(own, "--client-package")
 	}

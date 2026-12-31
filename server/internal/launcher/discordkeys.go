@@ -5,6 +5,7 @@ import "strings"
 // discordKeys are Start-Server.ini's Discord keys, each dgserver's flag of the same name (discord_webhook →
 // --discord-webhook).
 var discordKeys = []string{"discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server",
+	"discord_webhook_lobby", "discord_webhook_crash", "discord_lobby_style", "discord_lobby_join",
 	"discord_queue_ping", "discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit",
 	"discord_result_modes", "discord_result_style"}
 
@@ -48,6 +49,10 @@ func MatchRecordFlags(cfg Config) []string { return keyFlags(cfg, []string{"matc
 // HalloweenFlags is dgserver's --halloween for the halloween key when it is set (an empty or missing key, as in a file
 // from an earlier release, keeps dgserver's default: off). It comes before server_flags; dgserver checks it.
 func HalloweenFlags(cfg Config) []string { return keyFlags(cfg, []string{"halloween"}) }
+
+// RematchFlags is dgserver's --rematch for the rematch key when it is set (an empty or missing key, as in a file from an
+// earlier release, keeps dgserver's default: off). It comes before server_flags; dgserver checks it.
+func RematchFlags(cfg Config) []string { return keyFlags(cfg, []string{"rematch"}) }
 
 // IssuesFlags is dgserver's --issues for the issues key when it is set (an empty or missing key, as in a file from an
 // earlier release, keeps dgserver's default: off). It comes before server_flags; dgserver checks it.

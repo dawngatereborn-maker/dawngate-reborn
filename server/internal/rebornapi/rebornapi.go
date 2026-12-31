@@ -93,6 +93,7 @@ type Config struct {
 	Store       *store.Store
 	Status      func() Status
 	Live        func() LiveStatus
+	Join        *Join                     // the join page of the Discord lobby post's button; nil: none
 	Friends     func(userID int64) []byte // the player's friends as JSON, for the launcher; nil: none
 	EndSessions func(userID int64)
 	Logf        func(format string, a ...any)
@@ -197,6 +198,10 @@ func Start(cfg Config) (*Server, error) {
 	mux.HandleFunc("/api/account/username", s.handleUsername)
 	mux.HandleFunc("/api/friends", s.handleFriends)
 	mux.HandleFunc("/api/account/password", s.handlePassword)
+
+	if cfg.Join != nil {
+		mux.HandleFunc("/join/", s.handleJoin)
+	}
 
 	s.http = &http.Server{
 		Handler:           mux,

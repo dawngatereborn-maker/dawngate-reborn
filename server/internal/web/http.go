@@ -23,8 +23,10 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
+	"dawngate/server/internal/crashreport"
 	"dawngate/server/internal/logging"
 	"dawngate/server/internal/tdf"
 )
@@ -88,6 +90,7 @@ type HTTP struct {
 	// client's login-screen links /dawngate/<page> go to the website's pages when dgserver runs one). They come
 	// before Extra.
 	Redirects map[string]string
+	crash     atomic.Pointer[func(peer string, report []byte) int] // SetCrash
 	// Download is the server's client package (dgserver --client-package; nil: none): its file streamed at
 	// Download.Path, its page at DownloadPagePath.
 	Download *Download
@@ -187,7 +190,10 @@ const (
 
 // bodyLimit is the body limit for a request target.
 func bodyLimit(target string) int64 {
-	if strings.HasPrefix(urlPath(target), "/crash/") {
+	switch p := urlPath(target); {
+	case p == CrashReportPath:
+		return crashreport.MaxReport
+	case strings.HasPrefix(p, "/crash/"):
 		return maxCrashBody
 	}
 	return maxBody
@@ -231,11 +237,14 @@ type request struct {
 	headers []header
 	body    []byte // the body's first logging.MaxDump bytes
 	size    int64  // the body's length
+	whole   bool   // keep the whole body (CrashReportPath)
 }
 
 // Write keeps a body's first logging.MaxDump bytes and counts the rest (readRequest's sink).
 func (r *request) Write(p []byte) (int, error) {
-	if room := logging.MaxDump - len(r.body); room > 0 {
+	if r.whole {
+		r.body = append(r.body, p...)
+	} else if room := logging.MaxDump - len(r.body); room > 0 {
 		r.body = append(r.body, p[:min(room, len(p))]...)
 	}
 	r.size += int64(len(p))
@@ -267,6 +276,10 @@ func (h *HTTP) ServeConn(c net.Conn) {
 	}
 	if req == nil {
 		return // closed without a request
+	}
+	if req.whole {
+		h.serveCrash(c, peer, strings.Fields(req.line)[0], req.body)
+		return
 	}
 	if h.Home != nil {
 		if f := strings.Fields(req.line); len(f) >= 2 && strings.HasSuffix(urlPath(f[1]), HomeJSONSuffix) {
@@ -546,6 +559,7 @@ func readRequest(r *bufio.Reader) (*request, error) {
 		target = f[1]
 	}
 	limit := bodyLimit(target)
+	req.whole = urlPath(target) == CrashReportPath
 	switch {
 	case strings.EqualFold(req.get("transfer-encoding"), "chunked"):
 		for {

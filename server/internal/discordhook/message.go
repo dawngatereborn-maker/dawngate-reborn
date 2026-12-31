@@ -22,9 +22,42 @@ type Message struct {
 	// configured role, nothing else. Not sent as such: it becomes allowed_mentions.roles.
 	PingRoles []string `json:"-"`
 	// Files are uploaded with a post (multipart/form-data: EncodeBody); an embed shows one by its Image URL
-	// "attachment://<name>" (AttachmentURL). Posts only: Edit drops them (an edit never uploads).
+	// "attachment://<name>" (AttachmentURL). Edit drops them unless the message is Live.
 	Files []File `json:"-"`
+	// Live marks a message that is edited with everything it shows: its edits upload Files too, and a post or edit
+	// always names its attachments and buttons, so a picture or button it no longer has goes away.
+	Live bool `json:"-"`
+	// Buttons are link buttons under the message (at most 5). Discord takes them from a plain webhook only with
+	// ?with_components=true, which the sender adds.
+	Buttons []Button `json:"-"`
+	// Build makes the message when it is sent, in the sender's own goroutine (a message that has to draw its picture):
+	// the other fields are then ignored. An edit replaced by a newer one is never built.
+	Build func() Message `json:"-"`
 }
+
+// Button is a link button: Discord's button of style 5, which opens URL (https).
+type Button struct {
+	Label, URL string
+}
+
+// maxButtons is a button row's limit.
+const maxButtons = 5
+
+// buttonRow and buttonJSON are Discord's action row (component type 1) of link buttons (type 2, style 5).
+type buttonRow struct {
+	Type       int          `json:"type"`
+	Components []buttonJSON `json:"components"`
+}
+
+type buttonJSON struct {
+	Type  int    `json:"type"`
+	Style int    `json:"style"`
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
+// components says whether the message must be sent with ?with_components=true.
+func (m Message) components() bool { return len(m.Buttons) > 0 || m.Live }
 
 // File is a file a post uploads (the result post's scoreboard picture).
 type File struct {
@@ -79,7 +112,9 @@ type payload struct {
 	Message
 	AllowedMentions allowedMentions `json:"allowed_mentions"`
 	// Attachments name the uploaded files (a post with Files): id i is the part files[i].
-	Attachments []attachment `json:"attachments,omitempty"`
+	Attachments *[]attachment `json:"attachments,omitempty"`
+	// Components is the row of buttons (nil: not named, so an edit leaves it; empty: none).
+	Components *[]buttonRow `json:"components,omitempty"`
 }
 
 // attachment is one entry of a payload's attachments.
@@ -134,8 +169,23 @@ func Encode(m Message) ([]byte, error) {
 	if len(p.Embeds) == 0 {
 		p.Embeds = nil
 	}
-	for i, f := range m.Files {
-		p.Attachments = append(p.Attachments, attachment{ID: i, Filename: f.Name})
+	if len(m.Files) > 0 || m.Live {
+		as := []attachment{}
+		for i, f := range m.Files {
+			as = append(as, attachment{ID: i, Filename: f.Name})
+		}
+		p.Attachments = &as
+	}
+	if m.components() {
+		rows := []buttonRow{}
+		if n := min(len(m.Buttons), maxButtons); n > 0 {
+			row := buttonRow{Type: 1}
+			for _, b := range m.Buttons[:n] {
+				row.Components = append(row.Components, buttonJSON{Type: 2, Style: 5, Label: cut(b.Label, 80), URL: b.URL})
+			}
+			rows = append(rows, row)
+		}
+		p.Components = &rows
 	}
 	return json.Marshal(p)
 }

@@ -12,6 +12,7 @@ package discordhook
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -22,14 +23,16 @@ type Event string
 
 const (
 	Queue  Event = "queue"  // the live queue message (and the role ping)
+	Lobby  Event = "lobby"  // the live messages of public custom games (no ping)
 	Result Event = "result" // a finished match's result
 	Server Event = "server" // the server's status: online, going down, back after a crash
+	Crash  Event = "crash"  // a crash report a player sent
 )
 
 // URLs are the configured webhook URLs ("" = none): Default serves the queue and the results unless they have their
-// own; the server's status posts only to its own (operator news, opt-in).
+// own; the server's status, the lobbies and the crash reports post only to their own (opt-in).
 type URLs struct {
-	Default, Queue, Result, Server string
+	Default, Queue, Result, Server, Lobby, Crash string
 }
 
 // For is the URL an event posts to ("" = it doesn't post).
@@ -47,6 +50,10 @@ func (u URLs) For(e Event) string {
 		return pick(u.Result)
 	case Server:
 		return strings.TrimSpace(u.Server)
+	case Lobby:
+		return strings.TrimSpace(u.Lobby)
+	case Crash:
+		return strings.TrimSpace(u.Crash)
 	}
 	return ""
 }
@@ -72,6 +79,12 @@ type Settings struct {
 	// ResultStyle is how a result is posted: StyleText (an embed with a row per seat) or StyleImage (a picture of the
 	// scoreboard the server draws, blaze.ResultPosts.Image; the text when it can't). "" counts as StyleText.
 	ResultStyle string
+	// LobbyStyle is how a lobby is posted: StyleCard (a picture of both teams, with names, times and the Join button) or
+	// StyleText (one line). "" counts as StyleCard.
+	LobbyStyle string
+	// LobbyJoin is the public address the join page is under ("https://example.org/reborn-api": the page is
+	// <LobbyJoin>/join/<code>); "" = no Join button.
+	LobbyJoin string
 	// AllowLocal accepts http://127.x.x.x webhook URLs (a test aid: a local fake receiver).
 	AllowLocal bool
 }
@@ -87,7 +100,30 @@ func DefaultSettings() Settings {
 const (
 	StyleText  = "text"
 	StyleImage = "image"
+	StyleCard  = "card" // LobbyStyle only
 )
+
+// ParseLobbyStyle reads a lobby style: card or text.
+func ParseLobbyStyle(s string) (string, error) {
+	switch v := strings.ToLower(strings.TrimSpace(s)); v {
+	case StyleText, StyleCard:
+		return v, nil
+	}
+	return "", fmt.Errorf("%q: use card or text", strings.TrimSpace(s))
+}
+
+// ParseLobbyJoin checks the join page's address: https, without a query; a slash at its end is dropped.
+func ParseLobbyJoin(s string) (string, error) {
+	s = strings.TrimRight(strings.TrimSpace(s), "/")
+	if s == "" {
+		return "", nil
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || len(s) > 300 {
+		return "", errors.New("use an https address such as https://example.org/reborn-api")
+	}
+	return s, nil
+}
 
 // ParseStyle reads a result style: text or image.
 func ParseStyle(s string) (string, error) {
@@ -142,7 +178,9 @@ func ParseModes(s string) ([]string, error) {
 // (digits), the durations (0 or more), the result style (text, image or empty).
 func (s Settings) Check() error {
 	for _, u := range []struct{ name, url string }{{"discord-webhook", s.URLs.Default}, {"discord-webhook-queue", s.URLs.Queue},
-		{"discord-webhook-result", s.URLs.Result}, {"discord-webhook-server", s.URLs.Server}} {
+		{"discord-webhook-result", s.URLs.Result}, {"discord-webhook-server", s.URLs.Server},
+		{"discord-webhook-lobby", s.URLs.Lobby},
+		{"discord-webhook-crash", s.URLs.Crash}} {
 		if strings.TrimSpace(u.url) == "" {
 			continue
 		}
@@ -188,7 +226,7 @@ func Open(s Settings, o Options) (*Hooks, error) {
 	o.AllowLocal = s.AllowLocal
 	hs := &Hooks{Settings: s, byEvent: map[Event]*Hook{}}
 	byURL := map[string]*Hook{}
-	for _, e := range []Event{Queue, Result, Server} {
+	for _, e := range []Event{Queue, Result, Server, Lobby, Crash} {
 		u := s.URLs.For(e)
 		if u == "" {
 			continue
@@ -243,14 +281,14 @@ func (hs *Hooks) Describe() string {
 		s = hs.Settings
 	}
 	var parts []string
-	for _, e := range []Event{Queue, Result, Server} {
+	for _, e := range []Event{Queue, Result, Server, Lobby, Crash} {
 		h := hs.Hook(e)
 		if h == nil {
 			parts = append(parts, string(e)+" off")
 			continue
 		}
 		note := ""
-		if e == Server {
+		if e == Server || e == Lobby || e == Crash {
 			note = ", only its own webhook"
 		}
 		parts = append(parts, fmt.Sprintf("%s on (%s%s)", e, h.Label(), note))
