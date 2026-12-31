@@ -66,6 +66,10 @@ func TestEncodeValues(t *testing.T) {
 		{GMSUpdate{Phase: PhaseInGame, ElapsedMs: 5, Players: []int64{7}, Shapers: []ShaperLocked{{User: 7, Noun: 0x12345678}},
 			Started: true},
 			`{"t":"reportGMSUpdate","phase":"inGame","elapsedMs":5,"players":[7],"shapers":[{"user":7,"noun":305419896}],"started":true}`},
+		// the role it plays (1 + the Roles index), left out when not known (control_tests.cpp pins the same line)
+		{GMSUpdate{Phase: PhaseInGame, ElapsedMs: 5, Players: []int64{7}, Shapers: []ShaperLocked{{User: 7, Noun: 0x12345678, Role: 1}},
+			Started: true},
+			`{"t":"reportGMSUpdate","phase":"inGame","elapsedMs":5,"players":[7],"shapers":[{"user":7,"noun":305419896,"role":1}],"started":true}`},
 		// HUDWELLS: the wells' locks after the Shapers, before started (control_tests.cpp pins the same line)
 		{GMSUpdate{Phase: PhaseInGame, ElapsedMs: 5, Players: []int64{7}, Shapers: []ShaperLocked{{User: 7, Noun: 0x12345678}},
 			Wells: []WellLock{{Team: 1}, {Team: 2, UnlockSec: 237}}, Started: true},
