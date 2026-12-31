@@ -321,15 +321,16 @@ func TestFriendRequestAcceptPresenceAndUnfriend(t *testing.T) {
 	id = second.send(ComponentUserSessions, CmdUserSessionsUpdateExtendedDataAttribute,
 		goldenRequest(t, g, "updateextendeddataattribute_presence_request"))
 	second.reply(ComponentUserSessions, CmdUserSessionsUpdateExtendedDataAttribute, id)
-	payloadIs(player.note(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate), "presence_notification")
+	payloadIs(player.note(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate), "presence_available_notification")
 	second.c.Close()
-	offline := decode(t, player.note(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate))
+	// refreshes of second's online status may still be queued: the logout's are the last ones
+	offline := decode(t, player.lastNote(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate))
 	if data, _ := offline.Sub("DATA"); data == nil {
 		t.Error("offline update without DATA")
 	} else if f, ok := data.Get("CMAP"); !ok || len(f.Value.(*tdf.Map).Entries) != 1 || f.Value.(*tdf.Map).Entries[0].Value != int64(0) {
 		t.Errorf("offline presence %+v", f.Value)
 	}
-	payloadIs(player.note(ComponentUserSessions, NotifyUserUpdated), "userupdated_offline_notification")
+	payloadIs(player.lastNote(ComponentUserSessions, NotifyUserUpdated), "userupdated_offline_notification")
 
 	// second logs in again: player hears it is online; second's lists still have player, announced first
 	second = ts.client("second@example.com")

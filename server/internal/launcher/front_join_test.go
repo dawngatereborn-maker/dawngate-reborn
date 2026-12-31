@@ -346,17 +346,7 @@ func TestFrontDiscordJoin(t *testing.T) {
 	if pin, ok := fb.trustedPin(b); !ok || pin != sec.Pin {
 		t.Error("B doesn't trust the key after the confirmation")
 	}
-	// a new account: the game shows its news overlay, and the invite waits until the game closes it
-	waitLog(t, logB, "the game shows its news overlay", 0)
-	time.Sleep(700 * time.Millisecond)
-	if strings.Contains(readLogs(t, logB), "redeemed on") {
-		t.Fatal("redeemed while the news overlay showed")
-	}
-	if rep := gb.call(blaze.ComponentUserSessions, blaze.CmdUserSessionsSetUserInfoAttribute,
-		tdf.NewWriter().Int("ATTV", int64(blaze.UserInfoNewsSeen)).Int("MASK", 0).Bytes()); rep.Type != fire.Reply {
-		t.Fatalf("setUserInfoAttribute: %#x", rep.Error)
-	}
-	waitLog(t, logB, "the game's news overlay was closed", 0)
+	// the server marks a new account's news as seen, so the invite needn't wait for the news overlay to close
 	st, _ := tdf.Decode(gb.wait("the invite's frame", func(f fire.Frame) bool {
 		if f.Component != blaze.ComponentMessaging || f.Command != blaze.NotifyMessageID {
 			return false

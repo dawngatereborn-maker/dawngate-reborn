@@ -53,7 +53,7 @@ func TestClientPackageServed(t *testing.T) {
 	in := startWeb(t, &cfg)
 	defer in.stop()
 	info := in.info(cfg)
-	path := "/dawngate/download/OpenDawngate-Test-Server.zip"
+	path := "/dawngate/download/Dawngate Reborn-Test-Server.zip"
 	if info.ClientPackage != path || info.ClientPackageMissing != "" {
 		t.Fatalf("info %q %q", info.ClientPackage, info.ClientPackageMissing)
 	}
@@ -61,7 +61,7 @@ func TestClientPackageServed(t *testing.T) {
 		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} // the certificate isn't this test's point
 	hp := "http://127.0.0.1:" + strconv.Itoa(in.ports[3])
 	code, body, hdr := pkgGet(t, c, hp+path)
-	if code != 200 || hdr.Get("Content-Disposition") != "attachment; filename=OpenDawngate-Test-Server.zip" ||
+	if code != 200 || hdr.Get("Content-Disposition") != `attachment; filename="Dawngate Reborn-Test-Server.zip"` ||
 		hdr.Get("Content-Type") != "application/zip" {
 		t.Fatalf("the HTTP port: %d %v %q", code, hdr, body)
 	}
@@ -89,7 +89,7 @@ func TestClientPackageServed(t *testing.T) {
 		t.Errorf("the website's file: %d, %d bytes", code, len(b2))
 	}
 	code, page, _ := pkgGet(t, c, base+"download")
-	if code != 200 || !strings.Contains(string(page), `href="`+path+`"`) ||
+	if code != 200 || !strings.Contains(string(page), `href="`+strings.ReplaceAll(path, " ", "%20")+`"`) ||
 		!strings.Contains(string(page), in.gateway.Identity.Pin.Fingerprint()) || !strings.Contains(string(page), "Unzip") {
 		t.Errorf("the website's page: %d\n%s", code, page)
 	}
@@ -114,14 +114,14 @@ func TestClientPackageServed(t *testing.T) {
 	defer in2.stop()
 	hp2 := "http://127.0.0.1:" + strconv.Itoa(in2.ports[3])
 	code, page, _ = pkgGet(t, c, hp2+"/dawngate/download")
-	if code != 200 || !strings.Contains(string(page), `href="/dawngate/download/OpenDawngate-127.0.0.1.zip"`) ||
+	if code != 200 || !strings.Contains(string(page), `href="/dawngate/download/Dawngate Reborn-127.0.0.1.zip"`) ||
 		!strings.Contains(string(page), in2.gateway.Identity.Pin.Fingerprint()) {
 		t.Errorf("the HTTP port's page: %d\n%s", code, page)
 	}
 	if _, idx, _ := pkgGet(t, c, hp2+"/dawngate/"); !strings.Contains(string(idx), `<a href="/dawngate/download">Download</a>`) {
 		t.Errorf("no Download link on the HTTP port's start page:\n%s", idx)
 	}
-	if code, b3, _ := pkgGet(t, c, hp2+"/dawngate/download/OpenDawngate-127.0.0.1.zip"); code != 200 || len(b3) == 0 {
+	if code, b3, _ := pkgGet(t, c, hp2+"/dawngate/download/Dawngate Reborn-127.0.0.1.zip"); code != 200 || len(b3) == 0 {
 		t.Errorf("the HTTP port's file without the website: %d", code)
 	}
 }
@@ -142,7 +142,7 @@ func TestClientPackageDevBuildAndFlags(t *testing.T) {
 	}
 	hp := "http://127.0.0.1:" + strconv.Itoa(in.ports[3])
 	c := &http.Client{Timeout: 10 * time.Second}
-	if code, b, _ := pkgGet(t, c, hp+"/dawngate/download/OpenDawngate-127.0.0.1.zip"); code != 404 || !strings.Contains(string(b), "developer build") {
+	if code, b, _ := pkgGet(t, c, hp+"/dawngate/download/Dawngate Reborn-127.0.0.1.zip"); code != 404 || !strings.Contains(string(b), "developer build") {
 		t.Errorf("the file: %d %s", code, b)
 	}
 	if code, b, _ := pkgGet(t, c, hp+"/dawngate/download"); code != 200 || !strings.Contains(string(b), "no client package") {

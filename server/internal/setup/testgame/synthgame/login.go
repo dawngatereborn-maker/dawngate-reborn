@@ -62,11 +62,13 @@ func Code() []byte {
 	return movieSnap(moviepatch.Collection.MoviePath, "com.gravity.framework.Gravity")
 }
 
-// Options is the synthetic Options.snap: the Options menu's gameplay and graphics tabs' movie paths with made-up movies.
+// Options is the synthetic Options.snap: the Options menu's four patched tabs' movie paths with made-up movies.
 func Options() []byte {
 	return snap.Pack([]snap.File{
 		{Name: moviepatch.Options.MoviePath, Data: movie("Options_GameSettings_fla.MainTimeline")},
 		{Name: moviepatch.OptionsGraphics.MoviePath, Data: movie("Options_Graphics_fla.MainTimeline")},
+		{Name: moviepatch.OptionsSound.MoviePath, Data: movie("Options_Sound_fla.MainTimeline")},
+		{Name: moviepatch.OptionsKeyBinding.MoviePath, Data: movie("Options_KeyBinding_fla.MainTimeline")},
 	})
 }
 
@@ -77,6 +79,10 @@ func movieSnap(path, docClass string) []byte {
 // movie is a made-up movie of one frame (a sprite per symbol, their names, the first one placed).
 func movie(symbols ...string) []byte {
 	tag := func(code int, data []byte) []byte {
+		if len(data) >= 0x3F { // the long form of a tag's header
+			h := binary.LittleEndian.AppendUint16(nil, uint16(code<<6|0x3F))
+			return append(binary.LittleEndian.AppendUint32(h, uint32(len(data))), data...)
+		}
 		return append(binary.LittleEndian.AppendUint16(nil, uint16(code<<6|len(data))), data...)
 	}
 	var body []byte

@@ -39,7 +39,8 @@ func TestConfigFiles(t *testing.T) {
 		"discord_result_modes": "pvp,custom", "discord_result_style": "text", "online_count": "on", "online_count_every": "30s",
 		"chat_rooms": "General, Looking for group, Matchmaking:queue:open", "match_history_names": "on",
 		"match_record": "off", "rating_leaderboard": "on", "show_rating": "on", ServeMapsKey: "on", "issues": "off",
-		RegionKey: "", HostMachinesKey: "", RegionNamesKey: "", "rule_presets": "", "default_rules": ""}
+		RegionKey: "", HostMachinesKey: "", RegionNamesKey: "", "rule_presets": "", "default_rules": "",
+		"reborn_api_port": "0", "updates_dir": ""}
 	if !reflect.DeepEqual(c, want) {
 		t.Errorf("defaults %v", c)
 	}

@@ -173,11 +173,11 @@ func TestDraftByCalls(t *testing.T) {
 		sa.Turns[5].Window != 5 || sa.Teams[0][0] != a.name || sa.Teams[1][0] != b.name {
 		t.Fatalf("turns %+v teams %v", sa.Turns, sa.Teams)
 	}
-	if len(sa.Pool) != 35 || sa.Pool[0] != (DraftShaper{ID: "PC_Alpha", Name: "Alpha"}) {
+	if len(sa.Pool) != 36 || sa.Pool[0] != (DraftShaper{ID: "PC_Alpha", Name: "Alpha"}) {
 		t.Fatalf("pool %d: %+v", len(sa.Pool), sa.Pool[:1])
 	}
 	log := ts.log.String()
-	if !strings.Contains(log, "game 1: the draft begins (DRAFT1; seed 5, 35 shapers in the pool, 6 turns in 6 windows of 10s; "+
+	if !strings.Contains(log, "game 1: the draft begins (DRAFT1; seed 5, 36 shapers in the pool, 6 turns in 6 windows of 10s; "+
 		"the role phase 10s, the trade phase up to 10s)") ||
 		!strings.Contains(log, "advanceGameState IN_GAME refused: the draft runs first") {
 		t.Fatalf("the log lacks the draft's begin:\n%s", log)
@@ -644,13 +644,13 @@ func TestDraftTestAid(t *testing.T) {
 		last = ua.draftState()
 	}
 	// bans from the pool's end, picks from its start
-	if last.Turns[0].Shaper != "PC_WarlockKnight" || last.Turns[4].Shaper != "PC_Alpha" || last.Turns[5].Shaper != "PC_Artificer" {
+	if last.Turns[0].Shaper != "PC_Weaver" || last.Turns[4].Shaper != "PC_Alpha" || last.Turns[5].Shaper != "PC_Artificer" {
 		t.Errorf("the aid's board %+v", last.Turns)
 	}
 	log := ts.log.String()
 	for _, want := range []string{
 		"draft (--test-draft, a test aid): user " + itoa(a.id) + " declares the role gladiator (ok)",
-		"draft (--test-draft, a test aid): user " + itoa(b.id) + "'s ban out of turn: ban \"PC_WarlockKnight\": not this player's turn",
+		"draft (--test-draft, a test aid): user " + itoa(b.id) + "'s ban out of turn: ban \"PC_Weaver\": not this player's turn",
 		"; roles user " + itoa(a.id) + " gladiator, user " + itoa(b.id) + " gladiator",
 	} {
 		if !strings.Contains(log, want) {

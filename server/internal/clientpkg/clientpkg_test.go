@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -90,7 +91,7 @@ func TestPackage(t *testing.T) {
 	dir := t.TempDir()
 	ini := []byte("server = 203.0.113.5\r\ngateway_pin = " + strings.Repeat("ab", 32) + "\r\n")
 	p := newPkg(t, f, "v0.7", dir)
-	if p.FileName() != "OpenDawngate-play.example.org.zip" || p.Path() != "/dawngate/download/OpenDawngate-play.example.org.zip" {
+	if p.FileName() != "Dawngate Reborn-play.example.org.zip" || p.Path() != "/dawngate/download/Dawngate Reborn-play.example.org.zip" {
 		t.Fatalf("name %q, path %q", p.FileName(), p.Path())
 	}
 	p.Start(ini, "abababababababab")
@@ -98,7 +99,7 @@ func TestPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if file != filepath.Join(dir, "v0.7", "OpenDawngate-play.example.org.zip") {
+	if file != filepath.Join(dir, "v0.7", "Dawngate Reborn-play.example.org.zip") {
 		t.Errorf("file %s", file)
 	}
 	// the right tag: the release of v0.7, not the latest
@@ -276,7 +277,7 @@ func TestPackageDevBuild(t *testing.T) {
 		t.Errorf("State %q %q", fp, why)
 	}
 	rec := httptest.NewRecorder()
-	p.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p.Path(), nil))
+	p.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, (&url.URL{Path: p.Path()}).String(), nil))
 	if rec.Code != 404 || !strings.Contains(rec.Body.String(), "developer build") {
 		t.Errorf("served: %d %s", rec.Code, rec.Body.String())
 	}
@@ -295,20 +296,20 @@ func TestPackageServeHTTP(t *testing.T) {
 	}
 	b, _ := os.ReadFile(file)
 	rec := httptest.NewRecorder()
-	p.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p.Path(), nil))
+	p.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, (&url.URL{Path: p.Path()}).String(), nil))
 	if rec.Code != 200 || !bytes.Equal(rec.Body.Bytes(), b) || rec.Header().Get("Content-Type") != "application/zip" ||
-		rec.Header().Get("Content-Disposition") != `attachment; filename=OpenDawngate-play.example.org.zip` {
+		rec.Header().Get("Content-Disposition") != `attachment; filename="Dawngate Reborn-play.example.org.zip"` {
 		t.Errorf("GET: %d %v (%d bytes of %d)", rec.Code, rec.Header(), rec.Body.Len(), len(b))
 	}
 	rec = httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, p.Path(), nil)
+	req := httptest.NewRequest(http.MethodGet, (&url.URL{Path: p.Path()}).String(), nil)
 	req.Header.Set("Range", "bytes=0-9")
 	p.ServeHTTP(rec, req)
 	if rec.Code != 206 || !bytes.Equal(rec.Body.Bytes(), b[:10]) {
 		t.Errorf("a range: %d %d bytes", rec.Code, rec.Body.Len())
 	}
 	rec = httptest.NewRecorder()
-	p.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, p.Path(), nil))
+	p.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, (&url.URL{Path: p.Path()}).String(), nil))
 	if rec.Code != 405 {
 		t.Errorf("POST: %d", rec.Code)
 	}
@@ -316,14 +317,14 @@ func TestPackageServeHTTP(t *testing.T) {
 
 func TestFileName(t *testing.T) {
 	for in, want := range map[string]string{
-		"play.example.org":         "OpenDawngate-play.example.org.zip",
-		"203.0.113.5":              "OpenDawngate-203.0.113.5.zip",
-		"Alex's  Server!":          "OpenDawngate-Alex-s-Server.zip",
-		"..":                       "OpenDawngate-server.zip",
-		"":                         "OpenDawngate-server.zip",
-		`a/b\c:d`:                  "OpenDawngate-a-b-c-d.zip",
-		strings.Repeat("x", 100):   "OpenDawngate-" + strings.Repeat("x", 64) + ".zip",
-		"--Dawngate Server (EU)--": "OpenDawngate-Dawngate-Server-EU.zip",
+		"play.example.org":         "Dawngate Reborn-play.example.org.zip",
+		"203.0.113.5":              "Dawngate Reborn-203.0.113.5.zip",
+		"Alex's  Server!":          "Dawngate Reborn-Alex-s-Server.zip",
+		"..":                       "Dawngate Reborn-server.zip",
+		"":                         "Dawngate Reborn-server.zip",
+		`a/b\c:d`:                  "Dawngate Reborn-a-b-c-d.zip",
+		strings.Repeat("x", 100):   "Dawngate Reborn-" + strings.Repeat("x", 64) + ".zip",
+		"--Dawngate Server (EU)--": "Dawngate Reborn-Dawngate-Server-EU.zip",
 	} {
 		if got := FileName(in); got != want {
 			t.Errorf("FileName(%q) = %q, want %q", in, got, want)

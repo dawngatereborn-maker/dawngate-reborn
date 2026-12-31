@@ -27,13 +27,13 @@ import dbpf  # noqa: E402
 import patch_locale as pl  # noqa: E402
 
 MADE_UP_SHA = "97766712cea3cf54c20204922cc472d86ac9d592c40e955f7c1a635e0567f25e"
-MADE_UP_LANE_B = "3a939e09b3b6d22526a355358b935f8e037ab62104ce1d77a18afd258b3d8f9e"  # --host 127.0.0.2
-MADE_UP_WEB = "96dc615dc877edc1c83a2f26a717874347944a6e37418b25726af6ac89d2474f"  # 192.168.1.20, Play.Example.org:8443
-MADE_UP_LOBBY_ANY = "973302352cb2224712f56c2abafb008c6fba80648b3aa3ee4396061d3d69681c"  # 127.0.0.2, LOBBY_MAP_ANY, MAPS
+MADE_UP_LANE_B = "2c34932e61ab70aa9dd64fa7f28cdf1b9cd4a1504014c80249043edd1c41a153"  # --host 127.0.0.2
+MADE_UP_WEB = "eafde4a2317b5cea221ca5e66200dc3aaba73f3c76ed9ff89b82fb0d16bf5035"  # 192.168.1.20, Play.Example.org:8443
+MADE_UP_LOBBY_ANY = "fc57a22dab4b4cec7f2aefa11b890be0fd055c1f3cb2bc88bbbc54890deaf1b5"  # 127.0.0.2, LOBBY_MAP_ANY, MAPS
 # a maps folder's packages (localepatch_test.go's maps): CM_Ring, and one named like MM_Map_v3 (its line is the first's)
 MAPS = [("CM_Ring", "Test Ring"), ("mm_map_V3", "Not this")]
 SYNTH_LOCALE_SHA = "528ce9623b3b1542fa600b1036136a3c39e8e68bb586019fb3a6d3c2f6374832"
-SYNTH_LOCAL = "57932ebc55f5a9453093b4da45dacdd1a870793c6f912d8894b2713216e00e9d"  # the synthetic game, 127.0.0.1
+SYNTH_LOCAL = "8a6c3ecf8583f5c52a53a3981ba6500fb0c066f9f518c694657ff2a0257c4710"  # the synthetic game, 127.0.0.1
 GAME_854 = {  # build 854's Locale.package
     ("127.0.0.1", None): "1fa1c776fadf3be4ec1708f6540c3650571b1e635ac81be68a5fcf61ec1b4b89",
     ("127.0.0.2", None): "103db2724325b2540e0b7b54b608a98eb95a0342507494fbd24091854238e1e6",
