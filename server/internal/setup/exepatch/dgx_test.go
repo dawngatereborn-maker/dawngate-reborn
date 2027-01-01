@@ -13,9 +13,9 @@ import (
 // DRAGGRAB1 with the drag grab's piece in .dgx) and the same without the section, so both patchers write the same
 // bytes; and .dgx's layout.
 const (
-	synthSHA256      = "bbeb67678ca4d78692b5810ab010deba3e9db45470f8e03737341179c24d42bd"
-	synthDgxSHA256   = "e962a6bf9d1ee6ef4ace2cf09b499e1dc5186fa14c7882b912e314fafdbe2efa"
-	synthNoDgxSHA256 = "5d6f3df6d4f351f533ccd30f6b565fab9b5fd2676cde8882339c46add96cfdad"
+	synthSHA256      = "0fea468975fb6d7b7ec9fff8273a571b0d6690fae8c076081179260b82697273"
+	synthDgxSHA256   = "ddd198db83cadd71ac349c4b2f523adcfe9516450a2305cb0e82d80e81fdb482"
+	synthNoDgxSHA256 = "816822b46379b581723f42abe2f17926ac496b0d6b0803bdf228143df96df683"
 	synthOpt         = 0x80 + 4 + 20
 	dgxHeaderAt      = synthOpt + 0xE0 + 5*40
 )
@@ -30,11 +30,11 @@ func TestDgxSynthetic(t *testing.T) {
 		t.Fatal(err)
 	}
 	// the section's own checks without the drag grab's / pausefx's / vanqbuff's / clockfix's / wardbush's / baseskin's / attackmovecursor's / fpslimit's / chatsfx's / winrestore's / spectimers's / shopkeep's / keycam's / fowhide's / surroundclamp's pieces and sites
-	p, summary, err := Patch(orig, modB, Options{NoDragGrab: true, NoProfileReload: true, NoPauseFX: true, NoVanqBuff: true, NoClockFix: true, NoWardBush: true, NoBaseSkin: true, NoAttackMoveCursor: true, NoFPSLimit: true, NoChatSfx: true, NoWinRestore: true, NoSpecTimers: true, NoShopKeep: true, NoKeyCam: true, NoFowHide: true, NoSurroundClamp: true, NoMemberInvite: true, NoClipboard: true, NoPracticeLobby: true, NoGameOverMusic: true, NoResizeHold: true, NoDPIAware: true})
+	p, summary, err := Patch(orig, modB, Options{NoDragGrab: true, NoProfileReload: true, NoPauseFX: true, NoVanqBuff: true, NoClockFix: true, NoWardBush: true, NoBaseSkin: true, NoAttackMoveCursor: true, NoFPSLimit: true, NoChatSfx: true, NoWinRestore: true, NoSpecTimers: true, NoShopKeep: true, NoKeyCam: true, NoFowHide: true, NoSurroundClamp: true, NoMemberInvite: true, NoClipboard: true, NoPracticeLobby: true, NoGameOverMusic: true, NoResizeHold: true, NoDPIAware: true, NoFastStart: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodgx, noSummary, err := Patch(orig, modB, Options{NoDgx: true, NoProfileReload: true, NoPauseFX: true, NoVanqBuff: true, NoClockFix: true, NoWardBush: true, NoBaseSkin: true, NoAttackMoveCursor: true, NoFPSLimit: true, NoChatSfx: true, NoWinRestore: true, NoSpecTimers: true, NoShopKeep: true, NoKeyCam: true, NoFowHide: true, NoSurroundClamp: true, NoMemberInvite: true, NoClipboard: true, NoPracticeLobby: true, NoGameOverMusic: true, NoResizeHold: true, NoDPIAware: true})
+	nodgx, noSummary, err := Patch(orig, modB, Options{NoDgx: true, NoProfileReload: true, NoPauseFX: true, NoVanqBuff: true, NoClockFix: true, NoWardBush: true, NoBaseSkin: true, NoAttackMoveCursor: true, NoFPSLimit: true, NoChatSfx: true, NoWinRestore: true, NoSpecTimers: true, NoShopKeep: true, NoKeyCam: true, NoFowHide: true, NoSurroundClamp: true, NoMemberInvite: true, NoClipboard: true, NoPracticeLobby: true, NoGameOverMusic: true, NoResizeHold: true, NoDPIAware: true, NoFastStart: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,9 +96,9 @@ func TestDgxSynthetic(t *testing.T) {
 			t.Errorf("describe dgx %q, want unknown", d["dgx"])
 		}
 	}
-	if n := len(DescriptionKeys); DescriptionKeys[n-23] != "dgx" || DescriptionKeys[n-22] != "draggrab" ||
-		DescriptionKeys[n-21] != "profilereload" || DescriptionKeys[n-20] != "pausefx" || DescriptionKeys[n-19] != "vanqbuff" || DescriptionKeys[n-18] != "clockfix" || DescriptionKeys[n-17] != "wardbush" || DescriptionKeys[n-16] != "baseskin" || DescriptionKeys[n-15] != "attackmovecursor" || DescriptionKeys[n-14] != "fpslimit" || DescriptionKeys[n-13] != "chatsfx" || DescriptionKeys[n-12] != "winrestore" || DescriptionKeys[n-11] != "spectimers" || DescriptionKeys[n-10] != "shopkeep" || DescriptionKeys[n-9] != "keycam" || DescriptionKeys[n-8] != "fowhide" || DescriptionKeys[n-7] != "surroundclamp" || DescriptionKeys[n-6] != "memberinvite" || DescriptionKeys[n-5] != "clipboard" || DescriptionKeys[n-4] != "practicelobby" || DescriptionKeys[n-3] != "gameovermusic" || DescriptionKeys[n-2] != "resizehold" || DescriptionKeys[n-1] != "dpiaware" {
-		t.Error("dgx..dpiaware are not the last keys")
+	if n := len(DescriptionKeys); DescriptionKeys[n-24] != "dgx" || DescriptionKeys[n-23] != "draggrab" ||
+		DescriptionKeys[n-22] != "profilereload" || DescriptionKeys[n-21] != "pausefx" || DescriptionKeys[n-20] != "vanqbuff" || DescriptionKeys[n-19] != "clockfix" || DescriptionKeys[n-18] != "wardbush" || DescriptionKeys[n-17] != "baseskin" || DescriptionKeys[n-16] != "attackmovecursor" || DescriptionKeys[n-15] != "fpslimit" || DescriptionKeys[n-14] != "chatsfx" || DescriptionKeys[n-13] != "winrestore" || DescriptionKeys[n-12] != "spectimers" || DescriptionKeys[n-11] != "shopkeep" || DescriptionKeys[n-10] != "keycam" || DescriptionKeys[n-9] != "fowhide" || DescriptionKeys[n-8] != "surroundclamp" || DescriptionKeys[n-7] != "memberinvite" || DescriptionKeys[n-6] != "clipboard" || DescriptionKeys[n-5] != "practicelobby" || DescriptionKeys[n-4] != "gameovermusic" || DescriptionKeys[n-3] != "resizehold" || DescriptionKeys[n-2] != "dpiaware" || DescriptionKeys[n-1] != "faststart" {
+		t.Error("dgx..faststart are not the last keys")
 	}
 }
 

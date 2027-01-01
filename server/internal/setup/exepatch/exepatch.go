@@ -413,6 +413,8 @@ type Options struct {
 	NoResizeHold bool
 	// NoDPIAware leaves out the manifest's dpiAware setting (the picture stays stretched on a scaled display)
 	NoDPIAware bool
+	// NoFastStart leaves the start's four processor speed measurements at their full length
+	NoFastStart bool
 }
 
 // Error is a refusal: the exe isn't the expected build, or the options don't fit the profile (patch_client.py's
@@ -1303,6 +1305,13 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 		}
 		summary += "; DPI aware (the manifest)"
 	}
+	// --- shorter processor speed measurements at the start
+	if !o.NoFastStart {
+		if err := patchFastStart(expect, write); err != nil {
+			return nil, "", err
+		}
+		summary += "; the start's four processor speed measurements take about 50 ms each"
+	}
 	return data, summary, nil
 }
 
@@ -1312,7 +1321,7 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 type Description map[string]string
 
 // DescriptionKeys are Description's keys in patch_client.py --show's order.
-var DescriptionKeys = []string{"redirector", "bind", "appdata", "documents", "raknet_loopback", "ca_sha256", "ca_flag", "laa", "preload", "maptable", "rating", "heaplocks", "numfmt", "averages", "fade", "dgx", "draggrab", "profilereload", "pausefx", "vanqbuff", "clockfix", "wardbush", "baseskin", "attackmovecursor", "fpslimit", "chatsfx", "winrestore", "spectimers", "shopkeep", "keycam", "fowhide", "surroundclamp", "memberinvite", "clipboard", "practicelobby", "gameovermusic", "resizehold", "dpiaware"}
+var DescriptionKeys = []string{"redirector", "bind", "appdata", "documents", "raknet_loopback", "ca_sha256", "ca_flag", "laa", "preload", "maptable", "rating", "heaplocks", "numfmt", "averages", "fade", "dgx", "draggrab", "profilereload", "pausefx", "vanqbuff", "clockfix", "wardbush", "baseskin", "attackmovecursor", "fpslimit", "chatsfx", "winrestore", "spectimers", "shopkeep", "keycam", "fowhide", "surroundclamp", "memberinvite", "clipboard", "practicelobby", "gameovermusic", "resizehold", "dpiaware", "faststart"}
 
 // HostKeys are what a match host's copy must carry (setup_all.py's HOST_KEYS): its sockets are the harness's.
 var HostKeys = []string{"redirector", "appdata", "documents"}
@@ -1491,6 +1500,7 @@ func Describe(data []byte) (Description, error) {
 	out["gameovermusic"] = describeGameOverMusic(img, out["dgx"])
 	out["resizehold"] = describeResizeHold(img, out["dgx"])
 	out["dpiaware"] = describeDPIAware(img)
+	out["faststart"] = describeFastStart(img)
 	return out, nil
 }
 

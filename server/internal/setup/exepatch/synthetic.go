@@ -170,6 +170,10 @@ func SyntheticExe() []byte {
 	for _, s := range resizeHoldSites() {
 		put(s.va, s.orig)
 	}
+	for _, s := range fastStartSites() {
+		put(s.va, s.orig)
+	}
+	put(fastStartSecs, fastStartSecsValue)
 	put(manifestVA, manifestOrig())
 	put(manifestEntryVA, manifestEntryOrig)
 	binary.LittleEndian.PutUint32(b[opt+112:], 0x1801000) // the resource directory
