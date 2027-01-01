@@ -64,6 +64,7 @@ type DiscordQueue struct {
 	lastSend time.Time
 	lastPing time.Time
 	armed    bool // the throttle's timer is pending
+	stopped  bool
 }
 
 // NewDiscordQueue returns the queue message's keeper for the webhook h (nil: none, and nil for no webhook).
@@ -90,6 +91,9 @@ func (q *DiscordQueue) Update(v QueueView, started []MatchStarted) {
 	}
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	if q.stopped {
+		return
+	}
 	now := q.now()
 	for _, m := range started {
 		q.final(matchStartedText(m))
@@ -103,6 +107,9 @@ func (q *DiscordQueue) Update(v QueueView, started []MatchStarted) {
 	text := queueText(v, now, q.set.Names)
 	if !q.open {
 		msg := discordhook.Message{Content: text}
+		if q.set.QueueEdit { // else every post stays as the news it was
+			msg.Open = discordhook.Queue
+		}
 		why := "no role ping"
 		if q.set.PingRole != "" {
 			why = q.pingRule(v.State.StartsAt, now)
@@ -137,11 +144,31 @@ func (q *DiscordQueue) Update(v QueueView, started []MatchStarted) {
 		return
 	}
 	if q.set.QueueEdit {
-		q.hook.Edit(q.ref, discordhook.Message{Content: q.mention + text})
+		q.hook.Edit(q.ref, discordhook.Message{Content: q.mention + text, Open: discordhook.Queue})
 	} else {
 		q.ref = q.hook.Post(discordhook.Message{Content: text})
 	}
 	q.shown, q.lastSend = text, now
+}
+
+// ClearLeft removes the queue message the last run left open (clearLeftPosts). Called once, at the start.
+func (q *DiscordQueue) ClearLeft(open *discordhook.OpenPosts) {
+	if q != nil {
+		clearLeftPosts(q.hook, q.after, q.logf, open, discordhook.Queue)
+	}
+}
+
+// Stop closes the open message (the server goes down, and its queue with it); later changes send nothing.
+func (q *DiscordQueue) Stop() {
+	if q == nil {
+		return
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.open {
+		q.final(queueClosedText)
+	}
+	q.stopped = true
 }
 
 // pingRule says why the role isn't pinged ("" = ping): its cooldown, or a match too soon to be worth it.
@@ -246,6 +273,9 @@ func (s *Server) SetDiscordQueue(q *DiscordQueue) {
 	}
 	s.discordQueue.Store(q)
 }
+
+// StopDiscordQueue ends the open queue message before the server stops.
+func (s *Server) StopDiscordQueue() { s.discordQueue.Load().Stop() }
 
 // discordQueueSync shows the PvP queue as it is now. A tick that formed matches (formed) has counted itself in
 // mm.forming before it started them; until its own sync, others skip, so no "queue closed" can overtake its "match

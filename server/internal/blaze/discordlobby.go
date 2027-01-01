@@ -202,14 +202,14 @@ func (d *DiscordLobbies) messageLocked(gid int64, p *lobbyPost, v LobbyView) (di
 	if d.card != nil {
 		return d.cardLocked(gid, p, v)
 	}
-	text := lobbyClosedText // private for now: it may open again
+	text, live := lobbyClosedText, discordhook.Event("") // private for now: it may open again
 	switch {
 	case v.Started:
 		text = lobbyStartedText(v)
 	case v.Open, v.Picking:
-		text = lobbyText(v, d.names)
+		text, live = lobbyText(v, d.names), discordhook.Lobby
 	}
-	return discordhook.Message{Content: text}, text
+	return discordhook.Message{Content: text, Open: live}, text
 }
 
 // endLocked ends lobby gid's message as v says, at once, and forgets the lobby.
@@ -266,6 +266,13 @@ func (d *DiscordLobbies) Gone(gid int64) {
 			v = LobbyView{}
 		}
 		d.endLocked(gid, p, v)
+	}
+}
+
+// ClearLeft removes the lobby messages the last run left open (clearLeftPosts). Called once, at the start.
+func (d *DiscordLobbies) ClearLeft(open *discordhook.OpenPosts) {
+	if d != nil {
+		clearLeftPosts(d.hook, d.after, d.logf, open, discordhook.Lobby)
 	}
 }
 

@@ -2,8 +2,10 @@ package dgserver
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"dawngate/server/internal/discordhook"
 )
@@ -54,5 +56,43 @@ func TestDiscordStartLine(t *testing.T) {
 	if !strings.Contains(log, "discord webhooks: queue on (local test receiver 127.0.0.1:9, webhook id …6789), result on (") ||
 		!strings.Contains(log, "server off, lobby off") || !strings.Contains(log, "results of pvp,custom as text") {
 		t.Errorf("no start-up line:\n%s", log)
+	}
+}
+
+// The start removes the lobby and queue posts a crash left open (discord-open-posts.json in the data folder), each by
+// its own webhook.
+func TestLeftLobbyPostsRun(t *testing.T) {
+	fd := newFakeDiscord(t)
+	lobby, queue, data := "/api/webhooks/111/"+hookToken, "/api/webhooks/222/"+hookToken, t.TempDir()
+	left := filepath.Join(data, openPostsName)
+	if err := os.WriteFile(left, []byte(`[{"id":"77","event":"lobby"},{"id":"78","event":"queue"}]`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stop, started, done := make(chan struct{}), make(chan Info, 1), make(chan int, 1)
+	go func() {
+		done <- Run([]string{"--bind", "127.0.9.74", "--certs", testCerts(t), "--log", t.TempDir(), "--data", data, "--broadcast-file", "",
+			"--plain", "off", "--tunnel", "on", "--gateway-port", "0", "--test-discord-local", "--discord-webhook-lobby", fd.srv.URL + lobby,
+			"--discord-webhook", fd.srv.URL + queue},
+			Hooks{Stop: stop, Quiet: true, Started: func(i Info) { started <- i }, StartFailed: func(error) { started <- Info{} }})
+	}()
+	if info := <-started; info.Log == "" {
+		t.Fatal("dgserver didn't start")
+	}
+	for range 2 {
+		select {
+		case <-fd.got:
+		case <-time.After(10 * time.Second):
+			t.Error("not both removed")
+		}
+	}
+	close(stop)
+	<-done
+	for _, p := range []string{lobby + "/messages/77", queue + "/messages/78"} {
+		if got := fd.list(p); len(got) != 1 || got[0] != "DELETE " {
+			t.Errorf("%s got %q", p[len(p)-2:], got)
+		}
+	}
+	if b, _ := os.ReadFile(left); strings.TrimSpace(string(b)) != "[]" {
+		t.Errorf("the file has %s", b)
 	}
 }
