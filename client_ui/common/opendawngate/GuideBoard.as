@@ -47,6 +47,8 @@ package opendawngate {
         public static const PANEL_W:Number = 730;
         public static const PANEL_H:Number = 576;
         public static const LEFT_W:Number = 706;
+        public static const LOADOUTS_Y:Number = 168; // the same on the Loadouts screen, where the board is from there down
+        public static const LOADOUTS_H:Number = 608;
 
         private static const MAGIC:String = "dawngate-collitems\t2";
         private static const ART:String = "UI/Scaleform/Collection/guides/"; // our own textures, in our archive
@@ -121,6 +123,15 @@ package opendawngate {
         public var left:Sprite = new Sprite();
         public var right:Sprite = new Sprite();
         public var onMode:Function = null;     // told true when the editor opens, false when it closes
+        public var loadouts:Boolean = false;   // on the Loadouts screen: a wider page, a title, a ground of its own (see lay)
+
+        // Where the page's parts are. The Collection's: the list at 714, 190 wide, the guide at 914, 518 wide.
+        private var listX:Number = 714;
+        private var listW:Number = 190;
+        private var pageX:Number = 914;
+        private var pageW:Number = 518;
+        private var panelX:Number = PANEL_X;   // the board's ground
+        private var panelW:Number = PANEL_W;
 
         private var call:Function;             // (method:String, args:Object):Boolean
         private var stage:Stage = null;
@@ -227,7 +238,7 @@ package opendawngate {
         private function under():Object {
             var x:Number = right.mouseX;
             var y:Number = right.mouseY;
-            return covers(x, y) ? pick(x < PANEL_X ? left : right, x, y) : null;
+            return covers(x, y) ? pick(x < panelX ? left : right, x, y) : null;
         }
 
         private function onDown(e:MouseEvent):void {
@@ -374,6 +385,7 @@ package opendawngate {
                 cache = {};
                 view = "";
                 pinned = "";
+                list = loadouts ? "rec" : list; // the Shaper list there is for looking around: each starts at the same place
             }
             ask();
         }
@@ -559,6 +571,24 @@ package opendawngate {
                 toast.parent.removeChild(toast);
             }
             toast = null;
+        }
+
+        // the screen is away for a while: every picture goes, the next draw loads them anew (the rest stays)
+        public function fresh():void {
+            clear(left);
+            clear(right);
+            for each (var free:Array in pool) {
+                for each (var ld:Loader in free) {
+                    try {
+                        ld.unload();
+                    } catch (err:Error) {
+                    }
+                }
+            }
+            pool = {};
+            hover = null;
+            picker = null;
+            rowsBox = null;
         }
 
         public function get editing():Boolean {
@@ -754,7 +784,11 @@ package opendawngate {
             hover = null;
             picker = null;
             rowsBox = null;
-            box(right.graphics, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 0x060606);
+            if (loadouts) {
+                lay();
+            } else {
+                box(right.graphics, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 0x060606);
+            }
             if (edit == null) {
                 drawView();
             } else {
@@ -767,15 +801,35 @@ package opendawngate {
             }
         }
 
+        // The Loadouts screen's places (its mock-up, 2026-12-31): the guide page right of the Shaper list, the editor over
+        // the whole screen. LoadoutGuides puts the board there.
+        private function lay():void {
+            listX = 522;
+            listW = 246;
+            pageX = 784;
+            pageW = 650;
+            panelX = edit == null ? 513 : PANEL_X;
+            panelW = edit == null ? 932 : 737;
+            if (edit == null) {
+                box(right.graphics, panelX, LOADOUTS_Y, panelW, LOADOUTS_H, 0x060606);
+                txt(right, shaperName + " guides", 524, 186, 20, 0xF0F0F0, "left", 700);
+                return;
+            }
+            box(left.graphics, 20, LOADOUTS_Y, panelX - 20, LOADOUTS_H, 0x080808);
+            box(right.graphics, panelX, LOADOUTS_Y, panelW, LOADOUTS_H, 0x060606);
+            var what:TextField = txt(right, edit.id ? "Editing a guide for " : "New guide for ", 714, 183.5, 15, LABEL);
+            txt(right, shaperName, 714 + what.textWidth, 183.5, 15, YEL, "left", 400);
+        }
+
         private function drawView():void {
-            var x:Number = 716;
+            var x:Number = listX + 2;
             for each (var l:Array in LISTS) {
-                x += tabText(right, x, l[1], list == l[0], lister(l[0])) + 16;
+                x += tabText(right, x, l[1], list == l[0], lister(l[0])) + (loadouts ? 17.5 : 16);
             }
             sorter(right, 1280, 204, 150, 22, ["Top voted", "Newest", "Name"], sort, function (i:int):void { sort = i; draw(); });
             var all:Array = listed();
-            var gl:Sprite = scroller(right, "list", 714, 234, 190, 462);
-            var y:Number = 4;
+            var gl:Sprite = scroller(right, "list", listX, 234, listW, 462);
+            var y:Number = loadouts ? 0 : 4;
             for each (var r:Object in all) {
                 listRow(gl, r, y);
                 y += 53;
@@ -784,9 +838,9 @@ package opendawngate {
                 txt(gl, list == "mine" ? "No guides yet" : "Nothing here yet", 4, 16, 13, FAINT);
             }
             scrollEnd(gl, y);
-            box(right.graphics, 714, 702, 190, 1, 0x1D1D1C);
-            field(right, 714, 710, 190, 24, 13, paste, "Paste a guide code (DGB1...)", MAX_GUIDE_CODE, function (s:String):void { paste = s; });
-            btn(right, "Import", 714, 741, 92, false, function ():void {
+            box(right.graphics, listX, 702, listW, 1, 0x1D1D1C);
+            field(right, listX, 710, listW, 24, 13, paste, "Paste a guide code (DGB1...)", MAX_GUIDE_CODE, function (s:String):void { paste = s; });
+            btn(right, "Import", listX, 741, (listW - 6) / 2, false, function ():void {
                 if (trim(paste).indexOf("DGB1-") != 0) {
                     say("Paste a DGB1 guide code first");
                 } else if (call("guides.import", {code: trim(paste), draft: true})) {
@@ -795,13 +849,13 @@ package opendawngate {
                     say("Not connected to the server");
                 }
             });
-            btn(right, "+ New guide", 812, 741, 92, true, function ():void { open(blank(), false); });
+            btn(right, "+ New guide", listX + listW / 2 + 3, 741, (listW - 6) / 2, true, function ():void { open(blank(), false); });
             var g:Object = shown();
             if (g != null) {
                 drawGuide(g);
             } else if (all.length == 0 && list == "rec") {
-                txt(right, "No recommended guide for " + shaperName + " yet.", 914, 250, 15, LABEL);
-                txt(right, "Look under Public, or write one with + New guide.", 914, 274, 13, FAINT);
+                txt(right, "No recommended guide for " + shaperName + " yet.", pageX, 250, 15, LABEL);
+                txt(right, "Look under Public, or write one with + New guide.", pageX, 274, 13, FAINT);
             }
         }
 
@@ -818,18 +872,19 @@ package opendawngate {
 
         private function listRow(into:Sprite, r:Object, y:Number):void {
             var on:Boolean = r.id == view;
-            var b:Sprite = hit(into, 2, y, 184, 50, function ():void { show(String(r.id)); draw(); });
-            skin(b.graphics, "btn", 184, 50);
+            var b:Sprite = hit(into, loadouts ? 0 : 2, y, listW - 6, 50, function ():void { show(String(r.id)); draw(); });
+            skin(b.graphics, "btn", listW - 6, 50);
             if (on) {
                 shine(b, 1.25);
             }
             roleIcon(b, r, 6, 10, 26);
-            txt(b, String(r.title), 38, 18, 14.5, on ? YEL : 0xF0F0F0, "left", 142);
+            txt(b, String(r.title), 38, loadouts ? 16 : 18, 14.5, on ? YEL : 0xF0F0F0, "left",
+                listW - (loadouts && r.id == pinned ? 106 : 48));
             var what:String = r.mine ? visText(r.vis) : int(r.votes) + (int(r.votes) == 1 ? " vote" : " votes");
-            txt(b, String(r.author || "") + (what != "" ? " \u00B7 " + what : ""), 38, 35, 12, SUB, "left", 142);
+            txt(b, String(r.author || "") + (what != "" ? " \u00B7 " + what : ""), 38, loadouts ? 36 : 35, 12, SUB, "left", listW - 48);
             if (r.id == pinned) {
-                var t:TextField = txt(b, "in shop", 180, 9, 11, TEAL, "right");
-                disc(b.graphics, 180 - t.textWidth - 7, 9, 2.5, TEAL);
+                var t:TextField = txt(b, "in shop", listW - 10, loadouts ? 16 : 9, 11, TEAL, "right");
+                disc(b.graphics, listW - 10 - t.textWidth - 7, loadouts ? 16 : 9, 2.5, TEAL);
             }
         }
 
@@ -853,9 +908,10 @@ package opendawngate {
             var i:int;
             var x:Number;
             var gr:Graphics = right.graphics;
-            roleIcon(right, g, 914, 241, 30); // level with the first card of the list
-            txt(right, String(g.title), 954, 249.5, 19, YEL, "left", 400);
-            x = 954;
+            var top:Number = loadouts ? 234 : 241; // level with the first card of the list
+            roleIcon(right, g, pageX, top, 30);
+            txt(right, String(g.title), pageX + 40, loadouts ? 244 : 249.5, 19, YEL, "left", pageW - (loadouts ? 150 : 118));
+            x = pageX + 40;
             var date:Date = new Date(Number(g.updated) * 1000);
             var parts:Array = [["by ", SUB], [String(g.author || ""), TEXT]];
             if (g.badge) {
@@ -864,10 +920,11 @@ package opendawngate {
             parts.push([(g.role ? " \u00B7 " + g.role : "") + " \u00B7 " + shaperName +
                 (Number(g.updated) > 0 ? " \u00B7 updated " + MONTHS[date.month] + " " + date.fullYear : ""), SUB]);
             for each (var p:Array in parts) {
-                x += txt(right, p[0], x, 266, 12.5, p[1]).textWidth;
+                x += txt(right, p[0], x, loadouts ? 264.5 : 266, 12.5, p[1]).textWidth;
             }
-            x = 1432 - 28;
-            var fav:Sprite = btn(right, "", x, 241, 28, false, function ():void {
+            var fw:Number = loadouts ? 42 : 28;
+            x = pageX + pageW - fw;
+            var fav:Sprite = btn(right, "", x, top, fw, false, function ():void {
                 var was:Boolean = g.fav;
                 if (call("guides.fav", {id: g.id, on: !was, shaper: shaper})) {
                     g.fav = !was;
@@ -879,26 +936,33 @@ package opendawngate {
                     draw();
                 }
             });
-            star(fav.graphics, 14, 16, 6.5, g.fav);
+            star(fav.graphics, fw / 2, 16, 6.5, g.fav);
             if (!g.mine) {
                 var votes:String = String(int(g.votes));
-                var w:Number = Math.max(28, 14 + 6.5 * votes.length);
-                var up:Sprite = btn(right, "", x - 4 - w, 241, w, false, function ():void {
+                var w:Number = loadouts ? Math.max(50, 34 + 6.5 * votes.length) : Math.max(28, 14 + 6.5 * votes.length);
+                var up:Sprite = btn(right, "", x - 4 - w, top, w, false, function ():void {
                     call("guides.vote", {id: g.id, dir: g.myVote == 1 ? 0 : 1});
                 });
                 var vc:uint = g.myVote == 1 ? HOT : 0xE6E6E6;
-                tri(up.graphics, 5, 16.5, 2, 0, vc);
-                txt(up, votes, 8.5, 16, 12.5, vc);
+                if (loadouts) { // the arrow and the number together in the middle
+                    var vt:TextField = txt(up, votes, 0, 16, 12.5, vc);
+                    var vx:Number = (w - 14 - vt.textWidth) / 2;
+                    vt.x += vx + 14;
+                    tri(up.graphics, vx + 4, 16, 4, 0, vc);
+                } else {
+                    tri(up.graphics, 5, 16.5, 2, 0, vc);
+                    txt(up, votes, 8.5, 16, 12.5, vc);
+                }
             }
-            box(gr, 914, 278, 518, 1, 0x1D1D1C);
+            box(gr, pageX, 278, pageW, 1, 0x1D1D1C);
 
             // skill order
             var y:Number = 278.8;
             var skill:Array = g.skill is Array && g.skill.length == 3 ? g.skill : null;
             if (skill != null) {
-                txt(right, "Skill order", 914, 300, 13, LABEL);
-                txt(right, "Max", 1008, 300, 13, LABEL);
-                x = 1036;
+                txt(right, "Skill order", pageX, 300, 13, LABEL);
+                txt(right, "Max", pageX + 94, 300, 13, LABEL);
+                x = pageX + 122;
                 for (i = 0; i < 3; i++) {
                     if (i > 0) {
                         chevron(gr, x + 2, 300, 2.5, 0x6F6C66);
@@ -907,51 +971,53 @@ package opendawngate {
                     skillIcon(right, skill[i], x, 289, 22, 0x6D5A2E);
                     x += 26 + txt(right, skill[i], x + 26, 300, 13, YEL).textWidth + 6;
                 }
-                txt(right, "R at 6, 11, 16", 1432, 300, 12.5, SUB, "right");
-                box(gr, 914, 322, 518, 1, LINE);
+                txt(right, "R at 6, 11, 16", pageX + pageW, 300, 12.5, SUB, "right");
+                box(gr, pageX, 322, pageW, 1, LINE);
                 var lv:String = String(g.levels || "").length == LEVELS ? g.levels : levelsFrom(skill);
+                var lead:Number = loadouts ? 4 : 0; // wider apart there, each in the middle of its eighteenth
+                var every:Number = loadouts ? 36.22 : 28.95;
                 for (i = 0; i < LEVELS; i++) {
                     var c:String = lv.charAt(i);
                     var u:Boolean = c == "R";
-                    x = 914 + i * 28.95;
+                    x = pageX + lead + i * every;
                     txt(right, String(i + 1), x + 13, 334, 10, u ? GOLD : 0x8A8478, "center", 28);
                     skillIcon(right, c, x + 1, 341, 24, u ? 0xD4A94A : 0x3A342B);
                     txt(right, c, x + 13, 372, 10.5, u ? GOLD : 0xCFCFCF, "center", 28);
                 }
-                box(gr, 914, 388, 518, 1, LINE);
+                box(gr, pageX, 388, pageW, 1, LINE);
                 y = 388.8;
             }
             if (g.spells is Array && g.spells.length > 0) {
-                txt(right, "Spells", 914, y + 19.5, 13, LABEL);
+                txt(right, "Spells", pageX, y + 19.5, 13, LABEL);
                 for (i = 0; i < g.spells.length; i++) {
-                    spellIcon(right, g.spells[i], 1008 + i * 36, y + 5.5, 28);
+                    spellIcon(right, g.spells[i], pageX + 94 + i * 36, y + 5.5, 28);
                 }
                 y += 40;
-                box(gr, 914, y - 1, 518, 1, LINE);
+                box(gr, pageX, y - 1, pageW, 1, LINE);
             }
             if (g.loadout) {
-                txt(right, "Spiritstone", 914, y + 11, 13, LABEL);
-                txt(right, "loadout", 914, y + 27, 13, LABEL);
-                codeBox(right, 1008, y + 9, 362, String(g.loadout));
-                btn(right, "Copy", 1378, y + 3.5, 54, false, function ():void { copy(String(g.loadout), "Loadout code copied"); });
+                txt(right, "Spiritstone", pageX, y + 11, 13, LABEL);
+                txt(right, "loadout", pageX, y + 27, 13, LABEL);
+                codeBox(right, pageX + 94, y + 9, pageW - 156, String(g.loadout));
+                btn(right, "Copy", pageX + pageW - 54, y + 3.5, 54, false, function ():void { copy(String(g.loadout), "Loadout code copied"); });
                 y += 40;
-                box(gr, 914, y - 1, 518, 1, LINE);
+                box(gr, pageX, y - 1, pageW, 1, LINE);
             }
             if (g.desc) {
-                txt(right, "Playstyle", 914, y + 19.5, 13, LABEL);
-                var d:TextField = para(right, String(g.desc), 1008, y + 8, 424, 13.5, TEXT);
+                txt(right, "Playstyle", pageX, y + 19.5, 13, LABEL);
+                var d:TextField = para(right, String(g.desc), pageX + 94, y + 8, pageW - 94, 13.5, TEXT);
                 var h:Number = Math.max(40, d.textHeight + 20);
                 d.y = y + (h - d.textHeight) / 2 - 2;
                 y += h;
-                box(gr, 914, y - 1, 518, 1, LINE);
+                box(gr, pageX, y - 1, pageW, 1, LINE);
             }
-            var s:Sprite = scroller(right, "secs", 914, y, 518, 730 - y);
+            var s:Sprite = scroller(right, "secs", pageX, y, pageW, 730 - y);
             var sy:Number = 4;
             for each (var sec:Object in g.sec) {
                 sy += sectionRow(s, sec, sy);
             }
             scrollEnd(s, sy);
-            box(gr, 914, 734, 518, 1, 0x1D1D1C);
+            box(gr, pageX, 734, pageW, 1, 0x1D1D1C);
 
             // the footer
             var row:Array = [];
@@ -979,7 +1045,7 @@ package opendawngate {
                     }
                 }]);
             }
-            footer(914, 518, row);
+            footer(pageX, pageW, row);
         }
 
         // A row of buttons that fills its place from edge to edge, on the line the left column's buttons are on.
@@ -1004,7 +1070,8 @@ package opendawngate {
         private function sectionRow(into:Sprite, sec:Object, y:Number):Number {
             var tip:TextField = null;
             var h:Number = 42;
-            var n:int = Math.ceil(runs(sec.items).length / 10);
+            var per:int = loadouts ? 13 : 10;
+            var n:int = Math.ceil(runs(sec.items).length / per);
             h = Math.max(h, n * 38 + 4);
             if (sec.tip) {
                 tip = para(into, String(sec.tip), 0, 0, 118, 12, SUB, -1);
@@ -1017,8 +1084,8 @@ package opendawngate {
                 txt(into, String(sec.t), 0, top + 8, 13, 0xB4B4B4, "left", 122);
                 tip.y = top + 15;
             }
-            itemRun(into, sec.items, 126, y + (h - n * 38 + 4) / 2, 10);
-            box(into.graphics, 0, y + h - 1, 504, 1, 0x121211);
+            itemRun(into, sec.items, 126, y + (h - n * 38 + 4) / 2, per);
+            box(into.graphics, 0, y + h - 1, pageW - 14, 1, 0x121211);
             return h;
         }
 
@@ -1051,12 +1118,14 @@ package opendawngate {
 
         private function drawFilters():void {
             // the whole inside of the collection's own side panel, up to the details window's frame
-            box(left.graphics, -12, 160.6, 201, 623.4, 0x000000);
+            if (!loadouts) {
+                box(left.graphics, -12, 160.6, 201, 623.4, 0x000000);
+            }
             var a:Sprite = new Sprite();
-            a.x = 4;
-            a.y = 166;
+            a.x = loadouts ? 10 : 4;
+            a.y = loadouts ? 170 : 166;
             left.addChild(a);
-            box(a.graphics, 0, 0, 188, 606, 0x030303);
+            box(a.graphics, 0, 0, 188, loadouts ? 602 : 606, 0x030303);
             var y:Number = head(a, "Items", 3);
             for each (var k:String in KINDS) {
                 y = check(a, y, KIND_TEXT[k], kinds[k], kinder(k));
@@ -1121,16 +1190,20 @@ package opendawngate {
             // the ground up to the window's frame: the cards behind it showed beside and under the picker. The frame's
             // left corners keep their ornaments.
             var g:Graphics = left.graphics;
-            g.beginFill(0x070707);
-            g.moveTo(234.6, 160);
-            g.lineTo(PANEL_X, 160);
-            g.lineTo(PANEL_X, 781.9);
-            g.lineTo(234.6, 781.9);
-            g.lineTo(194.8, 765.9);
-            g.lineTo(194.8, 175.2);
-            g.lineTo(234.6, 160);
-            g.endFill();
-            box(g, PANEL_X, PANEL_Y + PANEL_H, 712, 7.9, 0x060606); // and under the panel, up to the right corner's
+            if (loadouts) {
+                box(g, 212, LOADOUTS_Y, 494, 606, 0x070707);
+            } else {
+                g.beginFill(0x070707);
+                g.moveTo(234.6, 160);
+                g.lineTo(PANEL_X, 160);
+                g.lineTo(PANEL_X, 781.9);
+                g.lineTo(234.6, 781.9);
+                g.lineTo(194.8, 765.9);
+                g.lineTo(194.8, 175.2);
+                g.lineTo(234.6, 160);
+                g.endFill();
+                box(g, PANEL_X, PANEL_Y + PANEL_H, 712, 7.9, 0x060606); // and under the panel, up to the right corner's
+            }
             icon(left, ART + "forest.dds", 212, 302, 494, 472);
             var p:Sprite = new Sprite(); // over the forest
             left.addChild(p);
@@ -1579,6 +1652,7 @@ package opendawngate {
                 f.addEventListener(FocusEvent.FOCUS_IN, function (e:Event):void { choose(i); });
             }
             var top0:Number = y + (h - lines * 38 + 4) / 2 - 1;
+            var picked:Sprite = null;
             for (var j:int = 0; j < cells; j++) {
                 var x:Number = 168 + (j % 12) * 38;
                 var ty:Number = top0 + int(j / 12) * 38;
@@ -1599,9 +1673,21 @@ package opendawngate {
                 }
                 if (sel != null && sel[0] == i && sel[1] == a[j].k) {
                     edge(top(b).graphics, -5, -5, 44, 44, 2, HOT);
+                    picked = b;
                 }
                 spots.push({s: i, k: a[j].k, x: x, y: ty});
                 holdItem(b, i, a[j].k, a[j].n);
+            }
+            if (picked != null) {
+                on.addChild(picked); // over the next tile, which would cover its frame's right edge
+            }
+            var vim:int = vimOf(s.items);
+            if (loadouts && vim > 0) { // what the section costs
+                var cost:Sprite = new Sprite();
+                cost.mouseEnabled = cost.mouseChildren = false;
+                on.addChild(cost);
+                var ct:TextField = txt(cost, commas(vim), 684, y + h / 2, 12.5, 0xF4E9CF, "right");
+                icon(cost, ART + "vim.dds", 684 - ct.textWidth - 9, y + h / 2 - 5, 5.5, 9.5);
             }
             var up:Sprite = hit(on, 690, y + h / 2 - 16, 16, 16, i == 0 ? null : function ():void {
                 snap();
@@ -1982,7 +2068,7 @@ package opendawngate {
             var w:Number = t.textWidth + 32;
             box(toast.graphics, -w / 2 - 1, -1, w + 2, 30, RED);
             box(toast.graphics, -w / 2, 0, w, 28, 0x120D0D);
-            toast.x = PANEL_X + PANEL_W / 2;
+            toast.x = panelX + panelW / 2;
             toast.y = 700;
             right.addChild(toast);
             toastEnd = getTimer() + 2600;
@@ -2020,6 +2106,9 @@ package opendawngate {
 
         // whether a point of the layer (mock-up units) is on the board: the panel, in the editor the left side too
         public function covers(x:Number, y:Number):Boolean {
+            if (loadouts) {
+                return x >= (edit != null ? 20 : panelX) && x <= panelX + panelW && y >= LOADOUTS_Y && y <= LOADOUTS_Y + LOADOUTS_H;
+            }
             return x >= (edit != null ? -12 : PANEL_X) && x <= PANEL_X + PANEL_W &&
                 y >= (edit != null && x < PANEL_X ? 160 : PANEL_Y) && y <= PANEL_Y + PANEL_H + 12;
         }
