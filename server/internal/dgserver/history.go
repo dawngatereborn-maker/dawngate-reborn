@@ -140,6 +140,7 @@ type historySeat struct {
 	CS       int64  `json:"cs"`
 	Gold     int64  `json:"gold"`
 	Level    int64  `json:"level"`
+	Change   *int64 `json:"change,omitempty"` // what the match did to their rating (matchrating.go); only for the asked player
 }
 
 // historySeatDetail is one seat in game.json.
@@ -233,7 +234,9 @@ type history struct {
 	legendary map[string]bool
 	// board answers the Leaderboard page's data (leaderboardpage.go; nil: 404, the client then keeps the game's own list)
 	board *board
-	tips  []byte // profiletips.json (profiletips.go), made once
+	// changes answers what a rated match did to a rating (matchrating.go; nil: no page shows it)
+	changes *matchRatings
+	tips    []byte // profiletips.json (profiletips.go), made once
 }
 
 // newHistory reads the content's names once (it doesn't change while the server runs).
@@ -451,6 +454,7 @@ func (h *history) game(q url.Values) (any, int, string, string) {
 	if len(d.Match.Timeline) == 0 || !json.Valid(d.Match.Timeline) {
 		d.Match.Timeline = json.RawMessage("null")
 	}
+	change := h.changes.of([]int64{m.ID})
 	for _, s := range m.Seats {
 		sd := historySeatDetail{historySeat: h.seat(s, me), Stats: map[string]int64{}, Sources: []historySource{},
 			Items: []historyItem{}, Purchases: []historyPurchase{}}
@@ -466,6 +470,9 @@ func (h *history) game(q url.Values) (any, int, string, string) {
 				sd.Sources = append(sd.Sources, historySource{Kind: x.Kind, Slot: x.Slot, ID: x.ID,
 					Name: h.sourceName(x, s.Role), Damage: x.Damage, Heal: x.Heal})
 			}
+		}
+		if sd.You { // only the asked player's: the pages show no one else's
+			sd.Change = change(m.ID, s.PersonaID)
 		}
 		h.seatItems(&sd, s, id)
 		for _, x := range sd.Items {

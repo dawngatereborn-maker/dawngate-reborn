@@ -99,6 +99,9 @@
   #matchHead .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
                       background: -webkit-linear-gradient(left, rgba(22, 24, 24, .96) 0%, rgba(22, 24, 24, .9) 55%, rgba(22, 24, 24, .2) 85%, rgba(22, 24, 24, .5) 100%); }
   #matchTitle { position: relative; font-size: 28px; white-space: nowrap; }
+  #matchTitle .gained { margin-left: 18px; font-family: FrizQuaReg, Arial, sans-serif; font-size: 18px; letter-spacing: 0; color: #a9a197; }
+  #matchTitle .up { color: #8fd06a; }
+  #matchTitle .down { color: #ff8a72; }
   #matchLine { position: relative; margin-top: 4px; font-size: 14px; color: #cfd4b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #tabs, #modeTabs { margin: 10px 0 0 0; height: 32px; border-bottom: 1px solid rgba(179, 129, 78, .45); }
   #modeTabs { margin: 4px 0 6px 0; }
@@ -849,6 +852,10 @@
     var m = M.data.match, o = outcome(m);
     setText(title, o.text.toUpperCase());
     title.className = "head " + o.cls;
+    var me = mySeat(m), ch = me ? me.change : null; // what the match did to the player's rating; left out when not rated
+    if (typeof ch == "number") {
+      title.appendChild(make("span", "gained" + (ch > 0 ? " up" : ch < 0 ? " down" : ""), (ch > 0 ? "+" : ch < 0 ? String.fromCharCode(8722) : "") + Math.abs(ch) + " rating"));
+    }
     var why = reasonText(m.reason), age = (M.data.serverTime - m.ended) + (now() - M.gotAt) / 1000;
     setText(line, (m.kindName || m.kind) + (m.rules ? " (Rules: " + m.rules + ")" : "") + SEP + m.map + SEP + clock(m.durationSec) +
             (m.winner ? SEP + winText(m) : why ? SEP + why : "") +

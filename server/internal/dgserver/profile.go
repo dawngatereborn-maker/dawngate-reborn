@@ -701,7 +701,7 @@ func (p *profile) list(q url.Values) (any, int, string, string) {
 	if err != nil {
 		return fail(err)
 	}
-	me := p.h.me(q)
+	me, change := p.h.me(q), p.h.changes.of(ids)
 	for _, m := range ms {
 		r := profileRow{historyHead: p.h.head(m), Items: []historyItem{}, Won: -1, Damage: -1,
 			Teams: [2][]profileMember{{}, {}}}
@@ -712,7 +712,7 @@ func (p *profile) list(q url.Values) (any, int, string, string) {
 			}
 			team = s.Team
 			r.Won, r.Damage, r.Me = profileWon(m, s), p.damage(s), p.h.seat(s, me)
-			r.Me.Noun = p.noun(s.Noun)
+			r.Me.Noun, r.Me.Change = p.noun(s.Noun), change(m.ID, a.id)
 			var sd historySeatDetail
 			p.h.seatItems(&sd, s, m.ID)
 			if len(sd.Items) > 0 {

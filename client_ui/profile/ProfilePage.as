@@ -81,7 +81,7 @@ package {
         private static const PLACES:int = 3;          // places in the header that take the pointer, at most
         private static const HEADER:Number = 70;      // how far the view reaches over the panels with it
         private static const LOAD_FAIL:uint = 4;      // maxis.WebView.kLoadFail
-        public static var match:Array = null;         // [player, match id]: the Leaderboard page's order to open that match
+        public static var match:Array = null;         // [player, match id, back]: the Leaderboard page's order to open that match; back: its Back leads there
         private static var self:ProfilePage = null;   // a strong reference (the code movie is on no stage)
         private static var worked:Boolean = false;    // the page answered in this run: hide the panels at once
         private static var last:Rectangle = null;     // the panels' area once they were drawn out, and the window it was in
@@ -665,7 +665,7 @@ package {
                 }
                 answered = true;
                 if (match != null && String(match[0]).toLowerCase() == player.toLowerCase()) {
-                    web.executeJavascript("window.dgMatch && dgMatch(" + Number(match[1]) + ")");
+                    web.executeJavascript("window.dgMatch && dgMatch(" + Number(match[1]) + ", " + (match[2] ? 1 : 0) + ")");
                     match = null;
                 }
             } else if (state == "old" || state.indexOf("error: ") == 0 || (!answered && tick - since > GIVE_UP)) {
@@ -678,7 +678,13 @@ package {
                 given = true;
                 return;
             }
-            if (want == "|on" || want == "|off") {
+            if (want == "|board") {
+                try {
+                    Object(getDefinitionByName("LeaderboardPage")).back();
+                } catch (err:Error) {
+                    note("board", err.message); // the page then goes back to the Profile
+                }
+            } else if (want == "|on" || want == "|off") {
                 choose(want == "|on");
             } else if (want.length > 0 && want.length <= 64 && want != player) {
                 search(want);

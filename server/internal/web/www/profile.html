@@ -55,6 +55,8 @@
   .win { color: #7ea3d1; }
   .loss { color: #e2442f; }
   .vim { color: #f4e9cf; }
+  .up2 { color: #8fd06a; }
+  .down2 { color: #ff8a72; }
   .best { color: #ffcc00 !important; }
   .r { text-align: right; }
   .c { text-align: center; }
@@ -198,6 +200,7 @@
   .game .b { font-size: 13px; line-height: 18px; color: #8d8b89; }
   .game i { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
   .game .kr { font-size: 13px; line-height: 18px; top: 33px; color: #8d8b89; }
+  .game .gain { font-size: 21px; line-height: 26px; }
   .game .one { font-size: 15px; line-height: 20px; top: 21px; }
 
   .pick { position: relative; float: left; margin-right: 6px; }
@@ -227,6 +230,7 @@
   #mhead .res { position: absolute; left: 104px; top: 4px; font-size: 20px; line-height: 23px; }
   #mhead .sub { position: absolute; left: 104px; top: 27px; }
   #mhead .score { position: absolute; left: 600px; width: 210px; top: 8px; text-align: center; font-size: 26px; line-height: 32px; }
+  #mhead .gained { position: absolute; left: 816px; top: 14px; font-size: 16px; line-height: 20px; white-space: nowrap; }
   #mhead .mt { position: absolute; right: 8px; top: 11px; }
   .t1 { color: #7ea3d1; }
   .t2 { color: #e2442f; }
@@ -563,7 +567,7 @@
       function look() {
         getJSON("profile.json?" + who() + "&type=" + S.mode, function (d) {
           if (t != turn) { return; }
-          if (d && d.player.rank == to) { CHOSE = to; rank(d); return; }
+          if (d && d.player.rank == to) { CHOSE = to; rank(d); regain(); return; }
           if (--left) { choosing = setTimeout(look, 900); return; }
           n.className = n.className.replace(" wait", "");
           if (WANT.charAt(0) == "|") { WANT = ""; }
@@ -571,6 +575,12 @@
       }
       clearTimeout(choosing); choosing = setTimeout(look, 500);
     };
+  }
+  // the plus or minus of every match comes and goes with the rank
+  function regain() {
+    G = {}; H.state = "";
+    if (M) { M.data = null; }
+    dropAll(); draw(true);
   }
   function hits() {
     var out = [], i, n, x, y;
@@ -853,13 +863,18 @@
   function result(won) { return won > 0 ? "Victory" : won < 0 ? "Defeat" : "No result"; }
   function tone(won) { return won > 0 ? "win" : won < 0 ? "loss" : "dim"; }
   function kind(g) { return g.kind == "practice" || g.kind == "practiceGroup" ? "Practice" : TYPES[g.type] || g.kindName; }
+  // what the match did to the player's rating: nothing for an unrated match or a hidden rank (the server leaves it out)
+  function change(p, v, more) {
+    if (typeof v != "number") { return null; }
+    return add(p, "span", v > 0 ? "up2" : v < 0 ? "down2" : "dim", (v > 0 ? "+" : v < 0 ? String.fromCharCode(8722) : "") + Math.abs(v) + (more || ""));
+  }
   // the match just played, large
   function lastMatch(p, g, now) {
     var me = g.me, c = at(add(p, "div", "abs mc"), 0, 0, 487), x;
     c.style.height = 282 - CUT + "px"; ground(c, hueOf(me.noun)); figure(c, me.noun, me.shaper, "wide", -25, 0, 512, 282);
     x = add(c, "div", "abs shade"); x = add(c, "div", "abs edge " + (g.won > 0 ? "b1" : g.won < 0 ? "b2" : "bn"));
     put(c, 24, 14, "mb " + tone(g.won), result(g.won)).style.cssText += ";font-size:32px;line-height:38px";
-    put(c, 24, 54, "a hi", me.shaper || "Unknown Shaper").style.fontSize = "18px"; put(c, 24, 78, "lb", kind(g));
+    put(c, 24, 54, "a hi", me.shaper || "Unknown Shaper").style.fontSize = "18px"; x = change(put(c, 24, 78, "lb", kind(g)), me.change, " rating"); if (x) { x.style.cssText = "font-size:16px;margin-left:12px"; }
     put(c, 24, 110, "mb hi", me.kills + "/" + me.deaths + "/" + me.assists).style.cssText += ";font-size:44px;line-height:50px;white-space:nowrap";
     put(c, 24, 164, "lb", num(me.cs) + " CS"); put(c, 24, 186, "lb", num(me.gold) + " vim");
     x = put(c, 24, 234 - CUT, ""); x.style.whiteSpace = "nowrap"; items(x, g.items, me.level);
@@ -872,7 +887,7 @@
     r.style.height = h - 0.5 + "px";
     add(r, "i", g.won > 0 ? "b1" : g.won < 0 ? "b2" : "bn");
     r.appendChild(at(portrait(me.noun, me.shaper, Math.floor(h - 1.5)), 5, 0)).style.position = "absolute";
-    x = at(add(r, "div", "x"), 88, y, 88); add(x, "div", "a cut", me.shaper || "Unknown Shaper"); add(x, "div", "b " + tone(g.won), result(g.won));
+    x = at(add(r, "div", "x"), 88, y, 88); add(x, "div", "a cut", me.shaper || "Unknown Shaper"); x = add(x, "div", "b"); x.style.whiteSpace = "nowrap"; add(x, "span", tone(g.won), result(g.won)); x = change(x, me.change); if (x) { x.style.marginLeft = "6px"; }
     x = at(add(r, "div", "x"), 184, y, 82); add(x, "div", "a", me.kills + " / " + me.deaths + " / " + me.assists); add(x, "div", "b", ago(g.ended, now));
     x = at(add(r, "div", "x tight"), 268, y + 9, 212); x.style.whiteSpace = "nowrap"; items(x, g.items, me.level);
     on(r, function () { openMatch(g.id); });
@@ -893,6 +908,10 @@
     x = at(add(r, "div", "x"), 830, 15, 340);
     x.style.whiteSpace = "nowrap"; // a zoomed view rounds the pictures up
     items(x, g.items, me.level);
+    if (typeof me.change == "number") {
+      x = tip(at(add(r, "div", "x"), 1186, 9, 100), "Rating won or lost in this match.\nPractice and bot matches show nothing here.");
+      change(add(x, "div", "gain"), me.change); add(x, "div", "b", g.type == "draft" ? "Draft rating" : g.type == "custom" ? "Custom rating" : "rating");
+    }
     x = at(add(r, "div", "x r"), 1260, 12, 134);
     add(x, "div", "", ago(g.ended, now)).style.lineHeight = "20px";
     add(x, "div", "b", clock(g.durationSec));
@@ -1123,6 +1142,12 @@
     M = { id: id, tab: "score", data: null, metric: 0, y: el("body").scrollTop };
     draw();
   }
+  function leaveMatch() {
+    var o = M;
+    if (!o.back) { closeMatch(); return; }
+    o.back = 0; WANT = "|board";
+    setTimeout(function () { if (M == o) { if (WANT == "|board") { WANT = ""; } closeMatch(); } }, 2500); // the Leaderboard didn't open
+  }
   function closeMatch() { var y = M.y; M = null; draw(true); el("body").scrollTop = y; setTimeout(function () { el("body").scrollTop = y; }, 60); }
   // b: this match's screen when it is there already
   function drawMatch(b) {
@@ -1133,7 +1158,7 @@
       note(b, "", "Loading");
       getJSON("game.json?id=" + o.id + "&me=" + encodeURIComponent(PLAYER), function (d, e) {
         if (b.gone) { return; }
-        if (e) { failed(b, e, function () { draw(); }); on(add(b.firstChild, "a", "btn i", "Back"), closeMatch); return; }
+        if (e) { failed(b, e, function () { draw(); }); on(add(b.firstChild, "a", "btn i", "Back"), leaveMatch); return; }
         o.data = d.match; o.now = d.serverTime;
         o.data.seats.sort(function (x, y) { return x.team - y.team || x.seat - y.seat; });
         matchHead(clear(b), o.data);
@@ -1150,11 +1175,12 @@
     h.id = "mhead"; h.className = "panel";
     res = !me || (m.winner != 1 && m.winner != 2) ? 0 : m.winner == me.team ? 1 : -1;
     wash(h, res > 0 ? "6f92bc" : res < 0 ? "bd3829" : "4a4644", 0.5, 60);
-    on(add(h, "a", "btn back", "Back"), closeMatch);
+    on(add(h, "a", "btn back", "Back"), leaveMatch);
     add(h, "div", "res mb " + tone(res), me ? result(res) : m.winner ? "Team " + m.winner + " won" : "No result");
     add(h, "div", "sub lab", kind(m) + DOT + clock(m.durationSec) + DOT + ago(m.ended, M.now) + why(m));
     x = add(h, "div", "score mb");
     add(x, "span", "t1", k[M.mine]); add(x, "span", "dim", "  :  "); add(x, "span", "t2", k[3 - M.mine]);
+    x = add(h, "div", "gained"); if (me) { change(x, me.change, " rating"); }
     x = add(h, "div", "mt"); b.tabs = {}; b.kept = {};
     for (i = 0; i < MTABS.length; i++) {
       b.tabs[MTABS[i][0]] = press(add(x, "a", "tab m", MTABS[i][1]), (function (id) { return function () { M.tab = id; draw(true); }; })(MTABS[i][0]));
@@ -1503,7 +1529,7 @@
   // the search field: its text while it is in use, null when it is left (late, so that a click in the drawer still counts)
   window.dgSearch = function (text) { if (text == null) { clearTimeout(findOff); findOff = setTimeout(closeFind, 400); } else { find(text); } };
   window.dgField = place;
-  window.dgMatch = function (id) { if (!isNaN(id) && id > 0) { openMatch(id); } }; // a match clicked on the Leaderboard page
+  window.dgMatch = function (id, back) { if (!isNaN(id) && id > 0) { openMatch(id); M.back = back; } }; // a match clicked on the Leaderboard page; back: its Back leads there
   window.dgProfile = function (name) { WANT = ""; start(String(name)); };
   window.dgAsk = function () { var w = WANT; WANT = ""; return (STATE || (window.dgErr ? "error: " + window.dgErr : "")) + "|" + w; };
   window.dgBadge = function () { return WANTS ? "+" + hits() + "+" : ""; }; // stands before dgAsk's answer: make the room in the header, and where it takes the pointer

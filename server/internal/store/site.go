@@ -102,6 +102,9 @@ func (s *Store) DeleteAccount(userID int64) error {
 				return fmt.Errorf("guides: %v", err)
 			}
 		}
+		if _, err := tx.Exec(`DELETE FROM match_ratings WHERE persona_id = ?`, id); err != nil {
+			return fmt.Errorf("match ratings: %v", err)
+		}
 	}
 	if err := deleteClaimsOf(tx, userID, time.Now()); err != nil {
 		return fmt.Errorf("issue claims: %v", err)

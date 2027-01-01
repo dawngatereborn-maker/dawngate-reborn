@@ -17,7 +17,7 @@ import (
 // game the admin made unrated (store.Match.Unrated) isn't rated: "rating: not rated (unrated by the admin)".
 
 // rate applies the finished match's rating update (rating.Rate on the history's seats, so a live game and the seed
-// from the stored matches follow the same rule).
+// from the stored matches follow the same rule). A stored match's (rec.ID) changes are kept with it, for the pages' plus or minus.
 func (hg *hostedGame) rate(rec historyRecord) {
 	s := hg.s
 	if s.Store == nil {
@@ -59,6 +59,11 @@ func (hg *hostedGame) rate(rec historyRecord) {
 	if err != nil {
 		s.Log.Logf("blaze", "   (game %d: the ratings not stored: %v)", hg.game.ID, err)
 		return
+	}
+	if rec.ID != 0 {
+		if err := s.Store.SaveMatchRatings(rating.Changes(rec.ID, v.Mode, changes), "", "", now); err != nil {
+			s.Log.Logf("blaze", "   (game %d: the match's rating changes not stored: %v)", hg.game.ID, err)
+		}
 	}
 	for _, c := range changes {
 		s.Log.Logf("blaze", "   account %d: game %d %s: %s", c.UserID, hg.game.ID, ratingName(v.Mode), c.Describe(v))

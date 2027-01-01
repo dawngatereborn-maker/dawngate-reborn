@@ -56,6 +56,7 @@ type boardGame struct {
 	Kills   int64  `json:"kills"`
 	Deaths  int64  `json:"deaths"`
 	Assists int64  `json:"assists"`
+	Change  *int64 `json:"change,omitempty"` // what it did to the rating (matchrating.go)
 }
 
 // boardPlayer is a player's rated matches of one game type.
@@ -65,16 +66,17 @@ type boardPlayer struct {
 }
 
 type boardRow struct {
-	Rank   int           `json:"rank"`
-	Before int           `json:"before"` // the rank before today's matches, 0 none
-	Name   string        `json:"name"`
-	You    bool          `json:"you,omitempty"`
-	Games  uint32        `json:"games"`
-	Wins   uint32        `json:"wins"`
-	Badge  string        `json:"badge,omitempty"`  // ranks.go; by the Standard rating in every game type
-	Rating int64         `json:"rating,omitempty"` // left out when players see none (blaze's ShownRating)
-	Top    []boardShaper `json:"top"`
-	Last   []boardGame   `json:"last"`
+	Rank    int           `json:"rank"`
+	Before  int           `json:"before"` // the rank before today's matches, 0 none
+	Name    string        `json:"name"`
+	You     bool          `json:"you,omitempty"`
+	Games   uint32        `json:"games"`
+	Wins    uint32        `json:"wins"`
+	Badge   string        `json:"badge,omitempty"`  // ranks.go; by the Standard rating in every game type
+	Rating  int64         `json:"rating,omitempty"` // left out when players see none (blaze's ShownRating)
+	Top     []boardShaper `json:"top"`
+	Last    []boardGame   `json:"last"`
+	persona int64
 }
 
 // boardMe is the asking player. Games are the rated ones in this game type; Week is the rating change of the last seven
@@ -305,6 +307,7 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 	}
 	if shaper != 0 {
 		d.Shaper = b.shaperList(mode, uint32(shaper), r, me, now)
+		b.changes(&d)
 		for _, rows := range [][]boardListRow{d.Shaper.Rows, d.Shaper.Near} {
 			for i := range rows {
 				rows[i].Badge = badge(rows[i].persona)
@@ -320,7 +323,7 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 		before[x.PersonaID] = i + 1
 	}
 	for i, x := range r.now {
-		row := boardRow{Rank: i + 1, Before: before[x.PersonaID], Name: x.Name, You: x.PersonaID == me, Games: x.Games, Wins: x.Wins,
+		row := boardRow{Rank: i + 1, Before: before[x.PersonaID], persona: x.PersonaID, Name: x.Name, You: x.PersonaID == me, Games: x.Games, Wins: x.Wins,
 			Top: []boardShaper{}, Last: []boardGame{}, Badge: badge(x.PersonaID)}
 		if b.shown != nil && b.shown(float64(x.Rating), x.RatedGames) {
 			row.Rating = int64(x.Rating)
@@ -345,5 +348,42 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 		}
 		d.Rows = append(d.Rows, row)
 	}
+	b.changes(&d)
 	return d, http.StatusOK, "", ""
+}
+
+// changes puts the rating change into every listed player's last matches, for those whose rating shows. The lists of last
+// matches are kept between two questions, so each gets its own copy.
+func (b *board) changes(d *boardData) {
+	var ids []int64
+	var lists []*[]boardGame
+	var who []int64
+	add := func(last *[]boardGame, persona, rating int64) {
+		if rating > 0 && len(*last) > 0 {
+			*last = slices.Clone(*last)
+			lists, who = append(lists, last), append(who, persona)
+			for _, g := range *last {
+				ids = append(ids, g.ID)
+			}
+		}
+	}
+	for i := range d.Rows {
+		add(&d.Rows[i].Last, d.Rows[i].persona, d.Rows[i].Rating)
+	}
+	if s := d.Shaper; s != nil {
+		for _, rows := range [][]boardListRow{s.Rows, s.Near} {
+			for i := range rows {
+				add(&rows[i].Last, rows[i].persona, rows[i].Rating)
+			}
+		}
+		if s.Me != nil {
+			add(&s.Me.Last, s.Me.persona, s.Me.Rating)
+		}
+	}
+	change := b.p.h.changes.of(ids)
+	for i, last := range lists {
+		for j := range *last {
+			(*last)[j].Change = change((*last)[j].ID, who[i])
+		}
+	}
 }

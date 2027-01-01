@@ -608,6 +608,7 @@ func (hg *hostedGame) events() gmshost.Events {
 			pushes := hg.persist(mt, f)
 			m := hg.historyMatch(f)
 			id := hg.storeMatch(m)      // M18: the match history (matchhistory.go)
+			m.ID = id                   // rate keeps the match's rating changes with it
 			hg.rate(m)                  // RATING1: the skill rating of a rated game (rating.go), from the same seats
 			// Clear in-game/spectating presence for every participant (including spectators) before pushing
 			// post-game extended data, so observers immediately see them as Available/invitable even before

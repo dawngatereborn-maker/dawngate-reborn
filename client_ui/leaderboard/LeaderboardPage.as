@@ -11,7 +11,8 @@
 // worked in this run they are hidden from the screen's first frame.
 //
 // dgAsk() in the page answers "<state>|<order>": "profile <name>" opens that player's Profile as the chat's menu does,
-// "match <id> <name>" the same with that match open (ProfilePage.match), "menu <name>" shows the game's own player menu of
+// "match <id> <name>" the same with that match open (ProfilePage.match), whose Back calls back() here: the screen opens again
+// as it was left, by what the page said of itself before (dgKeep), "menu <name>" shows the game's own player menu of
 // that row, "rank on" and "rank off" show and hide the player's own rank (RankBadge.choose), and "mode <id>" tells the list underneath which game type the page shows, by a press of LeaderboardRating's own
 // tab, so that the menu finds its row. The class opens no UI channel connection.
 //
@@ -31,6 +32,7 @@ package {
     import flash.net.URLRequest;
     import flash.utils.getDefinitionByName;
     import flash.utils.getQualifiedClassName;
+    import flash.utils.getTimer;
     import opendawngate.Str;
 
     public class LeaderboardPage extends MovieClip {
@@ -52,11 +54,14 @@ package {
         private static const GIVE_UP:int = 360;       // frames for the page's first "ok"
         private static const OFF_WAIT:int = 30;       // frames of nothing after the screen left the stage
         private static const TELL_WAIT:int = 600;     // frames the list underneath has to get its tabs
+        private static const BACK_WAIT:int = 5000;    // milliseconds the screen has to open after Back
         private static const LOAD_FAIL:uint = 4;      // maxis.WebView.kLoadFail
         private static var self:LeaderboardPage = null; // a strong reference (the code movie is on no stage)
         private static var worked:Boolean = false;    // the page answered in this run: hide the screen's parts at once
         private static var broken:int = 0;            // screens in a row without an answer: after two, no more tries
         private static var noted:Object = {};
+        private static var kept:String = "";          // what the page showed when a match was opened from it (dgKeep)
+        private static var backAt:int = -1;           // when that match's Back was pressed (getTimer)
 
         private var common:String = null;
         private var off:Boolean = false;
@@ -126,6 +131,12 @@ package {
                     }
                 }
             }
+        }
+
+        // Back of a match that was opened here
+        public static function back():void {
+            backAt = getTimer();
+            Object(getDefinitionByName("RankBadge")).goLeaderboard();
         }
 
         private function onFrame(e:Event):void {
@@ -273,7 +284,10 @@ package {
             web.allowBackspaceNavigation = false;
             since = tick;
             var me:String = localName();
-            web.loadURL(common + PAGE + (me != "" ? "&me=" + encodeURIComponent(me) : ""));
+            var was:String = backAt >= 0 && getTimer() - backAt < BACK_WAIT && kept != "" ? "&" + kept : "";
+            backAt = -1;
+            kept = "";
+            web.loadURL(common + PAGE + (me != "" ? "&me=" + encodeURIComponent(me) : "") + was);
             cover.addEventListener(MouseEvent.MOUSE_DOWN, onPress, true, 0, false);
             cover.addEventListener(MouseEvent.MOUSE_UP, onPress, true, 0, false);
         }
@@ -385,8 +399,10 @@ package {
                 var id:Number = at > 0 ? Number(rest.substr(0, at)) : 0;
                 rest = rest.substr(at + 1);
                 if (id > 0) {
+                    var k:Object = web.executeJavascriptWithResult("window.dgKeep ? dgKeep() : ''");
+                    kept = k is String && Str.only(String(k), Str.LETTERS + Str.DIGITS + "-._~!*()%=&", 1, 700) ? String(k) : "";
                     try {
-                        Object(getDefinitionByName("ProfilePage")).match = [rest, id];
+                        Object(getDefinitionByName("ProfilePage")).match = [rest, id, kept != ""];
                     } catch (err:Error) {
                         note("match", err.message); // the Profile opens all the same
                     }

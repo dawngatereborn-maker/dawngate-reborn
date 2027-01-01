@@ -848,6 +848,7 @@ func start(cfg config) (*instance, error) {
 		hist.profile.rating = func(a store.Account) (int64, bool) { return bz.ShownRating(a) }
 		if bz.RankChoice {
 			hist.profile.hidden = bz.RankHidden
+			hist.changes = &matchRatings{st: bz.Store, shown: bz.ShownRatingIn, logf: log.Logf}
 		}
 		if bz.RatingLeaderboard { // the Leaderboard page (leaderboardpage.go) ranks by rating as the game's own list does
 			hist.board = newBoard(hist.profile, bz.Store, bz.LeaderboardMinGames)
@@ -884,6 +885,12 @@ func start(cfg config) (*instance, error) {
 			log.Logf("stub", "draft and custom ratings: the seed from the stored matches FAILED (ratings as they are): %v", err)
 		} else {
 			log.Logf("stub", "draft and custom ratings (MMR1): %s", rep)
+		}
+		// what each older match did to the ratings, once; before the test aid changes any
+		if note, err := rating.FillChanges(bz.Store, bz.Now()); err != nil {
+			log.Logf("stub", "rating change per match: the older matches could NOT be filled in: %v", err)
+		} else {
+			log.Logf("stub", "rating change per match: %s", note)
 		}
 		if cfg.testRating != "" { // RATING2's test aid (testrating.go), after the seed
 			if note, err := applyTestRating(bz.Store, cfg.testRating, bz.Now()); err != nil {

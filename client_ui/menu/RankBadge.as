@@ -39,6 +39,8 @@ package {
         private static const SMALL:Array = [66, 80];
         private static const NAMES:Object = {champion: "Champion", diamond: "Diamond", platinum: "Platinum", gold: "Gold",
             silver: "Silver", bronze: "Bronze", wood: "Unranked"};
+        private static const LEADERBOARD:int = 11;       // MainMenu.kMenuOption_Leaderboard
+        private static const BUTTONS:int = 8;            // mcButton0 and on
         private static const LOOK_EVERY:int = 12;        // frames between looks at the box
         private static const FIND_EVERY:int = 60;        // the same while it isn't on the stage
         private static const FIND_MAX:int = 1500;        // objects looked at in one search
@@ -82,6 +84,24 @@ package {
             if (self != null) {
                 self.tell(on);
             }
+        }
+
+        // The Leaderboard screen, by the top bar's own way: its button's entry (data.id, kMenuOption_Leaderboard) told to the
+        // game as MainMenu._OnMenuItemClicked does.
+        public static function goLeaderboard():void {
+            var m:Object = self != null && self.bar != null ? self.bar.parent : null;
+            for (var up:int = 0; m != null && up < 4; up++) {
+                for (var i:int = 0; i < BUTTONS; i++) {
+                    var b:Object = DisplayObjectContainer(m).getChildByName("mcButton" + i);
+                    if (b != null && b.data != null && b.data.id == LEADERBOARD) {
+                        m.ext.OnMainOptionClicked(b.data.id);
+                        m.invalidateActiveMenuOptionId();
+                        return;
+                    }
+                }
+                m = m.parent;
+            }
+            note("menu", "no Leaderboard button in the top bar");
         }
 
         private function tell(on:Boolean):void {

@@ -15,7 +15,8 @@
   To the class: window.dgAsk() answers "<state>|<order>". The state is "" while the page loads, "ok" once it shows, "old" when
   the server has no leaderboard.json, "error: <text>" when this script failed. An order is given out once: "profile <name>",
   "match <id> <name>", "menu <name>" for a right click on a player (the game's own player menu), "mode <id>" for the list
-  shown, "rank on" for "Show my rank".
+  shown, "rank on" for "Show my rank". window.dgKeep() is what the page shows, as a piece of an address: the class takes it
+  before it opens a match, and adds it to the page's address when that match's Back leads here again.
 
   Same rules as profile.html: self-contained, ES5 (no bind, no flexbox, no inline SVG: the web view is a 2011 WebKit), server
   text always as text nodes, pictures only by names from the table below or ones that pass NAME.
@@ -188,6 +189,7 @@
     Creature: ["Vex", 195, 0.36, "158,138,118", "G"], DeepOne: ["Viridian", 195, 0.33, "127,158,147", "H"], BloodMage: ["Viyana", 180, 0.3, "158,45,47", "T"],
     WarlockKnight: ["Voluc", 190, 0.3, "153,158,79", "H"], LoreMaster: ["Zalgus", 185, 0.3, "158,64,34", "T"], Artist: ["Zeri", 180, 0.3, "158,78,86", "T"]
   };
+  var SPOT = 0;                            // how far the list was scrolled before a match was opened
   var ME = "", WANT = "", STATE = "", mode = "standard", turn = 0, DATA = null, TEXT = "", zoom = 1, high = TALL, filter = "", shown = [], open = "", view = "players", shaper = 0, role = "", find = "",
     KEPT = {}, NOUNS = [], pitch = ROW, makeRow = null, tries = 0, timer = 0;
 
@@ -569,6 +571,9 @@
     add(n, "div", "edge"); c = box(add(n, "div", "c"), 0, 0, 4, 42); c.style.backgroundColor = color;
     if (whose) { face(n, { noun: m.noun }, 11, 4, 34); }
     c = whose ? 57 : 18; text(n, c, 9, 19, m.won ? "Victory" : "Defeat", "", color); text(n, c + 82, 9, 19, m.kills + " / " + m.deaths + " / " + m.assists, "hi");
+    if (typeof m.change == "number") { // what it did to the rating; the server leaves it out of a hidden one
+      right(text(n, 0, 9, 19, (m.change > 0 ? "+" : m.change < 0 ? String.fromCharCode(8722) : "") + Math.abs(m.change), "", m.change > 0 ? "#8fd06a" : m.change < 0 ? "#ff8a72" : "#a9a197"), 34);
+    }
     c = box(add(n, "div", "c"), 297, 15, 12, 12); c.style.overflow = "visible";
     c = box(add(c, "div", ""), 0, 2, 6, 6); c.style.cssText += ";position:absolute;border-top:2px solid #a9a197;border-right:2px solid #a9a197;-webkit-transform:rotate(45deg);transform:rotate(45deg)";
     on(n, function () { WANT = "match " + m.id + " " + r.name; });
@@ -845,7 +850,11 @@
       }
       tries = 0; d.serverTime = 0; first = !DATA; BADGE = !!d.ranks; same = had && JSON.stringify(d) == TEXT; TEXT = same ? TEXT : JSON.stringify(d); KEPT[asked] = DATA = d;
       if (first) { readNouns(); }
+      if (first && param("view") == "shapers" && param("shaper") > 0) { // back from a match: that Shaper's list at once
+        goShaper(param("shaper")); open = param("open"); return;
+      }
       if (!same) { draw(had); paintModes(); if (view == "shapers") { drawTiles(); } }
+      if (SPOT && el("list")) { el("list").scrollTop = SPOT; SPOT = 0; }
       el("main").style.opacity = "1"; STATE = "ok";
       timer = setTimeout(function () { ask(false); }, again());
     });
@@ -856,12 +865,17 @@
     return "";
   }
   window.dgAsk = function () { var w = WANT; WANT = ""; return (window.dgErr ? "error: " + window.dgErr : STATE) + "|" + w; };
+  window.dgKeep = function () {
+    var a = ["mode=" + mode, "open=" + encodeURIComponent(open).replace(/'/g, "%27"), "y=" + (el("list") ? Math.round(el("list").scrollTop) : 0)];
+    if (view == "shapers") { a.push("view=shapers", "shaper=" + shaper); }
+    return a.join("&");
+  };
   window.onresize = function () { fit(); if (DATA) { draw(true); if (view == "shapers") { drawTiles(); } } };
   document.onkeydown = function (e) { e = e || window.event; if (e.keyCode == 27 && open) { closePanel(); } };
   document.oncontextmenu = function () { return false; };
   ME = param("me").substr(0, 64);
   if (param("mode") == "draft" || param("mode") == "custom") { mode = param("mode"); }
-  WANT = "mode " + mode;
+  WANT = "mode " + mode; open = param("open"); SPOT = Number(param("y")) || 0;
   fit(); drawBar(); paintModes(); ask(false);
 })();
 </script>
