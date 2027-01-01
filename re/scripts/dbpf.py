@@ -232,16 +232,20 @@ def write_package(entries):
     return bytes(header + body + index)
 
 
-def write_added(pkg, new, out):
-    """Write only the entries `new` ({Entry.key(): bytes}) of `pkg` to the package `out`, and return what to do with it.
+def write_added(pkg, new, out, whole=False):
+    """Write only the entries `new` ({Entry.key(): bytes}) of `pkg` to the package `out`, or with `whole` all of `pkg` with
+    those entries changed, and return what to do with it.
 
     The launcher puts a changed original file back before the game opens, so a change ships as a file of its own. Of
     packages with the same entry the client takes the one whose name sorts first."""
-    data = write_package([(e.type, e.group, e.instance, new[e.key()]) for e in pkg.entries if e.key() in new])
+    if whole:
+        data = rebuild(pkg, new)
+    else:
+        data = write_package([(e.type, e.group, e.instance, new[e.key()]) for e in pkg.entries if e.key() in new])
     with open(out, "wb") as f:
         f.write(data)
     name, old = os.path.basename(out), os.path.basename(pkg.path)
-    note = f"wrote {out} ({len(data)} bytes): only the changed entries, to add to game/Data beside {old}"
+    note = f"wrote {out} ({len(data)} bytes): {'all' if whole else 'only the changed'} entries, to add to game/Data beside {old}"
     if name.lower() > old.lower():
         note += f"\nWARNING: {name} sorts after {old}, so the game would not use it: give it a name that sorts before"
     return note

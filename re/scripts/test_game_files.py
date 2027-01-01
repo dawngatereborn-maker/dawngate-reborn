@@ -396,16 +396,15 @@ class Shaders(TempCase):
         self.assertEqual(sorted(os.listdir(folder)), ["0000_moveVS.vertex.hlsl", "0001_otherVS.vertex.hlsl",
                                                       "0001_tintPS.pixel.declare.hlsl", "0001_tintPS.pixel.hlsl"])
         main = os.path.join(folder, "0001_tintPS.pixel.hlsl")
-        # the unchanged text gives the unchanged tables, and nothing else of the package
+        # the unchanged text gives the unchanged package with every entry: the game doesn't use one with the tables only
         self.assertEqual(run(shaders, "replace", src, out, "pixel", "tintPS", "--main", main)[0], 0)
         a, b = dbpf.Package(src), dbpf.Package(out)
-        tables = [shaders.entry(a, group) for group in (shaders.PIECES, shaders.COMPILED)]
-        self.assertEqual({e.key(): b.read(e) for e in b.entries}, {e.key(): a.read(e) for e in tables})
+        self.assertEqual({e.key(): b.read(e) for e in b.entries}, {e.key(): a.read(e) for e in a.entries})
         new = self.file("new.hlsl", b"c = float4(1, 0, 0, 1);\r\n")
         code, text, _ = run(shaders, "replace", src, out, "pixel", "tintPS", "--main", new)
         self.assertEqual(code, 0)
         self.assertIn("1 ready-made pixel programs hold tintPS", text)
-        self.assertIn("WARNING: the game did not take shaders from an added package", text)
+        self.assertIn("WARNING: out.package sorts after", text)
         _, pieces, _ = shaders.load(out)
         p = pieces.find("pixel", "tintPS")
         self.assertEqual((p.main, p.declare), (b"c = float4(1, 0, 0, 1);\r\n", b"float4 tint;"))
