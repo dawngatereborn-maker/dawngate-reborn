@@ -1987,13 +1987,11 @@ package {
             if (container == null || depth > 8) return;
             var n:int = container.numChildren;
             for (var i:int = 0; i < n; i++) {
-                var ch:DisplayObject = container.getChildAt(i);
+                // this runs every frame while the shop is open: texts and shapes (most of it) hold no item
+                var ch:DisplayObjectContainer = container.getChildAt(i) as DisplayObjectContainer;
                 if (ch == null || ch == searchRoot) continue;
-                var cn:String = ch.name != null ? String(ch.name) : "";
-                var isInv:Boolean = (cn.indexOf("mcInv") == 0 || cn.indexOf("mcCons") == 0);
-                var isRenderer:Boolean = ch.hasOwnProperty("mAssetId");
 
-                if (isRenderer) {
+                if (ch.hasOwnProperty("mAssetId")) {
                     // Never touch mouseEnabled/mouseChildren on recycled CLIK ItemShopRenderers:
                     // CLIK's UIComponent.enabled caches _disabled and won't restore mouseEnabled=true
                     // when a renderer slot is reused for another Tier 2's Legendary items.
@@ -2011,7 +2009,8 @@ package {
                     continue;
                 }
 
-                if (!isInv && isLightningExclusiveObj(ch)) {
+                if ((ch.hasOwnProperty("mRollOverId") || getProp(ch, "mcIcon") != null) &&
+                        String(ch.name).indexOf("mcInv") != 0 && String(ch.name).indexOf("mcCons") != 0 && isLightningExclusiveObj(ch)) {
                     if (!lightning) {
                         if (ch.visible) ch.visible = false;
                         continue;
@@ -2020,9 +2019,7 @@ package {
                     }
                 }
 
-                if (ch is DisplayObjectContainer) {
-                    walkFilter(DisplayObjectContainer(ch), lightning, motUnlocked, depth + 1);
-                }
+                walkFilter(ch, lightning, motUnlocked, depth + 1);
             }
         }
 

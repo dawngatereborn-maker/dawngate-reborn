@@ -218,6 +218,7 @@ package {
         private var hudScale:Number = 1.0;
         private var hudEntries:Object = {};
         private var wasPlaying:Boolean = false;
+        private var noMatch:Boolean = false; // the game said so: menus, lobby, Shaper select, loading
         private var playingSince:int = 0;
         private var lastPlayingAsk:int = -10000;
         private var leftAt:int = 0;
@@ -407,7 +408,7 @@ package {
             wasInMatchHud = true;
 
             // Center-screen pause / resume countdown banner (only while match HUD is actively visible)
-            var hudVisible:Boolean = isOnScreen(abilityPanel) || isOnScreen(minimapPanel) || isOnScreen(scorePanel);
+            var hudVisible:Boolean = hasPlayerHud || hasSpecHud; // asked once per frame, above
             if (!hudVisible) {
                 clearPauseBanner();
                 if (bus != null && (bus["pauseText"] != "" || int(bus["pauseExpireAt"]) != 0)) {
@@ -420,7 +421,7 @@ package {
 
             // Apply & maintain anchored HUD scaling (OptionHudScale) for both players and spectators.
             // Automatically unwraps chat & HUD panels when match HUD hides at Victory/Defeat so chat never drifts.
-            updateHudScale(now);
+            updateHudScale(now, hudVisible);
 
             var activePlayerHud:Boolean = hasPlayerHud && !isSpectating;
 
@@ -544,6 +545,7 @@ package {
                 playing = ExternalInterface.call("Global.IsLocalUserPlayingGame");
             } catch (e:Error) {
             }
+            noMatch = playing === false;
             if (playing === true) {
                 if (!wasPlaying) {
                     wasPlaying = true;
@@ -3308,18 +3310,76 @@ package {
             return null;
         }
 
+        // The layers that are missing, all in one look through the stage: each the first of its name, nearest first.
+        private function findLayers():void {
+            var names:Array = [];
+            if (hudRoot == null || hudRoot.stage == null) { hudRoot = null; names.push("hud"); }
+            if (hud2Root == null || hud2Root.stage == null) { hud2Root = null; names.push("hud2"); }
+            if (hud3Root == null || hud3Root.stage == null) { hud3Root = null; names.push("hud3"); }
+            if (hud4Root == null || hud4Root.stage == null) { hud4Root = null; names.push("hud4"); }
+            if (gameplayRoot == null || gameplayRoot.stage == null) { gameplayRoot = null; names.push("gameplay"); }
+            if (names.length == 0) return;
+            var found:Object = findNamedChildren(stageRef, names, 5);
+            if (found["hud"] != null) hudRoot = found["hud"];
+            if (found["hud2"] != null) hud2Root = found["hud2"];
+            if (found["hud3"] != null) hud3Root = found["hud3"];
+            if (found["hud4"] != null) hud4Root = found["hud4"];
+            if (found["gameplay"] != null) gameplayRoot = found["gameplay"];
+        }
+
+        private function findNamedChildren(root:DisplayObjectContainer, names:Array, maxDepth:int):Object {
+            var found:Object = {};
+            var left:int = names.length;
+            var q:Array = [root];
+            var dq:Array = [0];
+            var qi:int = 0;
+            var visited:int = 0;
+            while (qi < q.length && visited < 4000) {
+                var cur:DisplayObjectContainer = q[qi] as DisplayObjectContainer;
+                var d:int = dq[qi];
+                qi++;
+                if (cur == null) continue;
+                var n:int = cur.numChildren;
+                for (var i:int = 0; i < n; i++) {
+                    var ch:DisplayObject = cur.getChildAt(i);
+                    if (ch == null) continue;
+                    visited++;
+                    if (ch is DisplayObjectContainer) {
+                        if (names.indexOf(ch.name) >= 0 && found[ch.name] == null) {
+                            found[ch.name] = ch;
+                            if (--left == 0) return found;
+                        }
+                        if (d + 1 < maxDepth) {
+                            q.push(ch);
+                            dq.push(d + 1);
+                        }
+                    }
+                }
+            }
+            return found;
+        }
+
         private function discoverAllLayers():void {
-            if (hudRoot == null || hudRoot.stage == null) hudRoot = findNamedChild(stageRef, "hud", 5);
-            if (hud2Root == null || hud2Root.stage == null) hud2Root = findNamedChild(stageRef, "hud2", 5);
-            if (hud3Root == null || hud3Root.stage == null) hud3Root = findNamedChild(stageRef, "hud3", 5);
-            if (hud4Root == null || hud4Root.stage == null) hud4Root = findNamedChild(stageRef, "hud4", 5);
-            if (gameplayRoot == null || gameplayRoot.stage == null) gameplayRoot = findNamedChild(stageRef, "gameplay", 5);
+            findLayers();
 
             if (hudRoot != null) discoverPanels(hudRoot);
             if (hud2Root != null) discoverPanels(hud2Root);
             if (hud3Root != null) discoverPanels(hud3Root);
             if (hud4Root != null) discoverPanels(hud4Root);
             if (gameplayRoot != null) discoverPanels(gameplayRoot);
+
+            // In the menus there is nothing to find: without a match and without any HUD panel the searches of the whole
+            // stage below are left out (they ran twice a second on every menu screen). While a match loads, the first
+            // panel in its layer brings them back.
+            if (noMatch && abilityPanel == null && minimapPanel == null && scorePanel == null && shaperPanel == null &&
+                    teamPanel == null && enemyTeamPanel == null && targetPanel == null) {
+                if (chatWinRef != null && (chatWinRef.stage == null || !isRealGameChatWindow(chatWinRef))) {
+                    unwrapHudEntry("chatWinRef");
+                    chatWinRef = null;
+                }
+                if (chatWinRef == null) chatWinRef = findGameChatOnStage(null);
+                return;
+            }
 
             if (scoreboard == null || scoreboard.stage == null) ensureScoreboardFound();
             if (itemShop == null || itemShop.stage == null) ensureItemShopFound();
@@ -4070,6 +4130,7 @@ package {
                     }
                 }
             }
+            if (root == null) return null; // only the quick ways above
             var q:Array = [root];
             var dq:Array = [0];
             var qi:int = 0;
@@ -4692,7 +4753,7 @@ package {
             }
         }
 
-        private function updateHudScale(now:int):void {
+        private function updateHudScale(now:int, hudVisible:Boolean):void {
             if (stageRef == null) {
                 return;
             }
@@ -4743,8 +4804,7 @@ package {
             // When the match ends (Victory/Defeat overlay), Dawngate hides ALL in-game HUD panels while keeping
             // GameChatWindow on stage. Only unwrap when ALL HUD panels are hidden (in Spectator mode abilityPanel
             // is hidden while minimapPanel and scorePanel remain visible, so scaling stays active for spectators!).
-            var allHudHidden:Boolean = !isOnScreen(abilityPanel) && !isOnScreen(minimapPanel) && !isOnScreen(scorePanel);
-            if (allHudHidden) {
+            if (!hudVisible) {
                 resetHudScale();
                 keepChatOnScreen(sw, sh);
                 return;
@@ -5126,9 +5186,7 @@ package {
         }
 
         private function updatePauseBanner(now:int, bus:Object):void {
-            var inMatch:Boolean = (hudRoot != null && hudRoot.stage != null &&
-                (isOnScreen(abilityPanel) || isOnScreen(minimapPanel) || isOnScreen(scorePanel)));
-            if (!inMatch || stageRef == null || bus == null) {
+            if (bus == null) { // tick() asks only in a match with its HUD on screen
                 clearPauseBanner();
                 return;
             }

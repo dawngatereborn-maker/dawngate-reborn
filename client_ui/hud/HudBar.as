@@ -168,6 +168,7 @@ package {
         private var info:TextField = null;
         private var cdPx:Number = 18;
         private var cdKey:Object = {};
+        private var cdSize:Object = {};
         private var spellBookRef:DisplayObjectContainer = null;
         private var pips:Array = [];  // per ability: {group of mcLevel1-5 in its AbilityLevel, key: its mcKey}
         private var spellPluses:Array = []; // per spell: the group of mcSpellUnlock.mcSpellN and its burst
@@ -1554,9 +1555,8 @@ package {
                 }
                 var t:TextField = b["mcTimeLeft"] as TextField;
                 var txt:String = t.text != null ? t.text : "";
-                var k:String = txt + "|" + sk;
-                if (cdKey[n] == k) {
-                    continue;
+                if (cdKey[n] === txt && cdSize[n] == sk) {
+                    continue; // every frame: no new string for the check
                 }
                 var screenScale:Number = t.transform.concatenatedMatrix.a;
                 if (screenScale <= 0) {
@@ -1636,7 +1636,8 @@ package {
                     t.x = ib.x;
                     t.y = ib.y + (ib.height - eh) * 0.5;
                 }
-                cdKey[n] = k;
+                cdKey[n] = txt;
+                cdSize[n] = sk;
             }
         }
 
