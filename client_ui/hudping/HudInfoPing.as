@@ -151,6 +151,22 @@ package {
         private var errCnt:int = 0;
         private var t0:int = 0;
         private var lastWalk:int = -10000;
+
+        // The full search of every HUD layer took one frame about 15 ms, twice a second for the whole match. It still
+        // runs whole while a match's HUD comes up; after that it goes in small pieces, one a frame, and only while a
+        // panel is missing.
+        private static const WHOLE_WALK_MS:int = 10000;  // after the HUD comes up
+        private static const STEP_NODES:int = 150;       // at most, in one frame
+        private static const STEP_HITS:int = 6;
+        private var hudUpAt:int = -1;
+        private static const LAYERS:Array = ["hud", "hud2", "hud3", "hud4", "gameplay"];
+        private var walkOn:Boolean = false;
+        private var walkRoots:Array = [];   // still to come: [layer, depth, 0 any panel, 1 only scoreboard and shop, 2 to 6 the layer LAYERS[kind - 2]]
+        private var walkQ:Array = [];       // the layer at hand, nearest clips first (a team mate's clip has the target
+        private var walkAt:int = 0;         // panel's children too): [clip, depth left, kind]
+        private var walkHit:int = 0;
+        private var walkStepAt:int = 0;
+        private var missTurn:int = 0;
         private var lastPoll:int = -10000;
 
         private var stageRef:Stage = null;
@@ -333,9 +349,15 @@ package {
             }
 
             // Periodically discover any HUD panels across all HUD layers (hud, hud2=ItemShop, hud3=Scoreboard, hud4)
-            if (now - lastWalk >= WALK_MS) {
+            if (walkOn) {
+                walkMore();
+            } else if (now - lastWalk >= WALK_MS) {
                 lastWalk = now;
-                discoverAllLayers();
+                if (hudUpAt < 0 || now - hudUpAt < WHOLE_WALK_MS || !onStage(hudRoot) || !onStage(scorePanel) || !onStage(minimapPanel)) {
+                    discoverAllLayers();
+                } else {
+                    walkStart();
+                }
             }
 
             var bus:Object = PingChatFmt.getBus(stageRef);
@@ -378,6 +400,9 @@ package {
             if (!wasInMatchHud || now - lastSpecCheck >= WALK_MS) {
                 lastSpecCheck = now;
                 isSpectating = readIsSpectating();
+            }
+            if (!wasInMatchHud) {
+                hudUpAt = now;
             }
             wasInMatchHud = true;
 
@@ -460,6 +485,15 @@ package {
                 bus["matchTime"] = mt;
             }
 
+            // Keep newly appearing buff icons clickable while keeping empty buff slots pass-through (spectators too:
+            // the watched Shaper's buffs)
+            if (buffsPanel != null && buffsPanel.stage != null) {
+                enableBuffsPanelHits(buffsPanel);
+            }
+            if (targetBuffsPanel != null && targetBuffsPanel.stage != null) {
+                enableBuffsPanelHits(targetBuffsPanel);
+            }
+
             if (!activePlayerHud) {
                 return;
             }
@@ -480,14 +514,6 @@ package {
 
             // Cache max HP/Resource while alive so Ctrl/Alt-clicking Health or Resource still works while dead
             cacheOwnHpResCaps();
-
-            // Keep newly appearing buff icons clickable while keeping empty buff slots pass-through
-            if (buffsPanel != null && buffsPanel.stage != null) {
-                enableBuffsPanelHits(buffsPanel);
-            }
-            if (targetBuffsPanel != null && targetBuffsPanel.stage != null) {
-                enableBuffsPanelHits(targetBuffsPanel);
-            }
 
             // Update live ally Spell cooldown overlays on Tab Scoreboard while visible
             if (isOnScreen(scoreboard)) {
@@ -620,6 +646,11 @@ package {
 
         private function resetMatchState():void {
             wasInMatchHud = false;
+            hudUpAt = -1;
+            walkOn = false;
+            walkRoots = [];
+            walkQ = [];
+            walkAt = 0;
             resetHudScale();
             hudRoot = null;
             hud2Root = null;
@@ -3230,6 +3261,136 @@ package {
             }
         }
 
+        private static function onStage(o:DisplayObject):Boolean {
+            return o != null && o.stage != null;
+        }
+
+        // discoverAllLayers() in pieces: this sets up what is to be looked through, walkMore() does a piece each frame
+        private function walkStart():void {
+            walkOn = true;
+            walkStepAt = getTimer();
+            walkHit = 0;
+            walkRoots = [];
+            walkQ = [];
+            walkAt = 0;
+            // as the whole search leaves them: nothing, when it is off the stage
+            if (!onStage(scoreboard)) scoreboard = null;
+            if (!onStage(itemShop)) itemShop = null;
+            if (!onStage(hudRoot)) hudRoot = null;
+            if (!onStage(hud2Root)) hud2Root = null;
+            if (!onStage(hud3Root)) hud3Root = null;
+            if (!onStage(hud4Root)) hud4Root = null;
+            if (!onStage(gameplayRoot)) gameplayRoot = null;
+            // a layer that is missing: one of them each time
+            missTurn = (missTurn + 1) % 5;
+            if (!onStage([hudRoot, hud2Root, hud3Root, hud4Root, gameplayRoot][missTurn])) {
+                walkRoots.push([stageRef, 5, 2 + missTurn]);
+            }
+            if (!onStage(abilityPanel) || !onStage(shaperPanel) || !onStage(targetPanel) || !onStage(scoreboard) ||
+                    !onStage(teamPanel) || !onStage(enemyTeamPanel) || !onStage(channelBarPanel) || !onStage(hudMessagesPanel) ||
+                    !onStage(buffsPanel) || !onStage(targetBuffsPanel) || !onStage(itemShop)) {
+                for each (var r:DisplayObjectContainer in [hudRoot, hud2Root, hud3Root, hud4Root, gameplayRoot]) {
+                    if (onStage(r)) {
+                        walkRoots.push([r, 7, 0]);
+                    }
+                }
+                if (!onStage(scoreboard) || !onStage(itemShop)) {
+                    walkRoots.push([stageRef, 8, 1]);
+                }
+            }
+        }
+
+        private function takeLayer(i:int, o:DisplayObjectContainer):void {
+            switch (i) {
+                case 0: hudRoot = o; break;
+                case 1: hud2Root = o; break;
+                case 2: hud3Root = o; break;
+                case 3: hud4Root = o; break;
+                case 4: gameplayRoot = o; break;
+            }
+        }
+
+        private function walkMore():void {
+            var from:int = getTimer();
+            // a millisecond for each 33 since the last piece: a movie that runs seldom takes larger pieces, so a panel
+            // is found as soon as in one that runs often
+            var share:int = Math.max(1, Math.min(4, Math.round((from - walkStepAt) / 33)));
+            walkStepAt = from;
+            for (var k:int = 0; k < STEP_NODES * share; k++) {
+                if (walkAt >= walkQ.length) {
+                    walkQ = [];
+                    walkAt = 0;
+                    if (walkRoots.length == 0) {
+                        break;
+                    }
+                    walkQ.push(walkRoots.shift());
+                }
+                if (k % 25 == 24 && getTimer() - from >= share) {
+                    return; // the rest next frame
+                }
+                var at:Array = walkQ[walkAt++];
+                var cur:DisplayObjectContainer = at[0] as DisplayObjectContainer;
+                if (!onStage(cur) || (at[2] < 2 && isLeftover(cur))) {
+                    continue;
+                }
+                if (at[2] >= 2) {
+                    if (cur.name == LAYERS[at[2] - 2]) {
+                        takeLayer(at[2] - 2, cur);
+                        walkQ = [];
+                        walkAt = 0;
+                        continue;
+                    }
+                } else if (at[2] == 0) {
+                    takePanel(cur);
+                } else if (!onStage(scoreboard) && cur.getChildByName("mcBlue0") != null && cur.getChildByName("mcRed0") != null) {
+                    scoreboard = cur;
+                    scoreboardHitEnabled = false;
+                } else if (!onStage(itemShop) && cur.getChildByName("mcAvailGold") != null && cur.getChildByName("mcItemsTab") != null) {
+                    itemShop = cur;
+                }
+                if (at[1] > 0) {
+                    for (var i:int = 0; i < cur.numChildren; i++) {
+                        var ch:DisplayObjectContainer = cur.getChildAt(i) as DisplayObjectContainer;
+                        if (ch != null) {
+                            walkQ.push([ch, at[1] - 1, at[2]]);
+                        }
+                    }
+                }
+            }
+            if (walkAt < walkQ.length || walkRoots.length > 0) {
+                return;
+            }
+            // then the click areas, one panel a frame (the buffs have their own turn in tick)
+            switch (walkHit++) {
+                case 0:
+                    if (chatWinRef != null && (chatWinRef.stage == null || !isRealGameChatWindow(chatWinRef))) {
+                        unwrapHudEntry("chatWinRef");
+                        chatWinRef = null;
+                    }
+                    if (chatWinRef == null) chatWinRef = findGameChatOnStage(stageRef);
+                    break;
+                case 1:
+                    if (onStage(scoreboard) && !scoreboardHitEnabled) enableScoreboardRowHits();
+                    break;
+                case 2:
+                    if (onStage(abilityPanel)) enableHpResourceHit();
+                    break;
+                case 3:
+                    if (onStage(shaperPanel)) enableShaperPanelHits();
+                    break;
+                case 4:
+                    if (onStage(targetPanel)) enableTargetPanelHits();
+                    break;
+                case 5:
+                    if (onStage(minimapPanel)) enableMinimapRecallHit();
+                    break;
+            }
+            if (walkHit >= STEP_HITS) {
+                walkOn = false;
+                lastWalk = getTimer();
+            }
+        }
+
         private function ensureScoreboardFound():void {
             if (stageRef == null) return;
             if (hud3Root == null || hud3Root.stage == null) {
@@ -3561,6 +3722,48 @@ package {
             return null;
         }
 
+        // cur becomes the panel its children say it is, unless that one is already known
+        private function takePanel(cur:DisplayObjectContainer):void {
+            if ((abilityPanel == null || abilityPanel.stage == null) && cur.getChildByName("mcAbility0") != null && cur.getChildByName("mcHpResource") != null) {
+                abilityPanel = cur;
+            } else if ((shaperPanel == null || shaperPanel.stage == null) && cur.getChildByName("mcCoins") != null && cur.getChildByName("mcItem0") != null) {
+                shaperPanel = cur;
+            } else if ((targetPanel == null || targetPanel.stage == null) && cur.getChildByName("mcHealthRes") != null && cur.getChildByName("mcIcon") != null) {
+                targetPanel = cur;
+            } else if ((scoreboard == null || scoreboard.stage == null) && cur.getChildByName("mcBlue0") != null && cur.getChildByName("mcRed0") != null) {
+                scoreboard = cur;
+                scoreboardHitEnabled = false;
+            } else if ((teamPanel == null || teamPanel.stage == null) && cur.getChildByName("mcTeamMate0") != null) {
+                teamPanel = cur;
+            } else if (cur.getChildByName("mcEnemy0") != null) {
+                // In Spectator mode both left and right team panels can expose mcEnemy0; anchor by screen side.
+                var eb:Rectangle = (stageRef != null) ? cur.getBounds(stageRef) : null;
+                var onLeft:Boolean = (eb != null && eb.width > 1 && stageRef.stageWidth > 200 && (eb.x + eb.width * 0.5) < stageRef.stageWidth * 0.5);
+                if (onLeft) {
+                    if (teamPanel == null || teamPanel.stage == null) teamPanel = cur;
+                } else {
+                    if (enemyTeamPanel == null || enemyTeamPanel.stage == null) enemyTeamPanel = cur;
+                }
+            } else if ((scorePanel == null || scorePanel.stage == null) && cur.getChildByName("mcMineStatus0") != null && cur.getChildByName("mcRightSide") != null) {
+                scorePanel = cur;
+            } else if ((minimapPanel == null || minimapPanel.stage == null) && cur.getChildByName("mcMinimap") != null) {
+                minimapPanel = cur;
+            } else if ((channelBarPanel == null || channelBarPanel.stage == null) && cur.getChildByName("channelBarMC1") != null) {
+                channelBarPanel = cur;
+            } else if ((hudMessagesPanel == null || hudMessagesPanel.stage == null) && cur.getChildByName("mcMsgFrame") != null && cur.getChildByName("txtMsg") != null) {
+                hudMessagesPanel = cur;
+            } else if (cur.getChildByName("mcB0") != null && cur.getChildByName("mcB1") != null) {
+                var clsName:String = String(cur);
+                if (clsName.indexOf("TargetBuffs") >= 0) {
+                    if (targetBuffsPanel == null || targetBuffsPanel.stage == null) targetBuffsPanel = cur;
+                } else {
+                    if (buffsPanel == null || buffsPanel.stage == null) buffsPanel = cur;
+                }
+            } else if ((itemShop == null || itemShop.stage == null) && cur.getChildByName("mcAvailGold") != null && cur.getChildByName("mcItemsTab") != null) {
+                itemShop = cur;
+            }
+        }
+
         private function discoverPanels(root:DisplayObjectContainer):void {
             var q:Array = [root];
             var dq:Array = [0];
@@ -3571,44 +3774,7 @@ package {
                 var d:int = dq[qi];
                 qi++;
                 if (cur == null || isLeftover(cur)) continue;
-                if ((abilityPanel == null || abilityPanel.stage == null) && cur.getChildByName("mcAbility0") != null && cur.getChildByName("mcHpResource") != null) {
-                    abilityPanel = cur;
-                } else if ((shaperPanel == null || shaperPanel.stage == null) && cur.getChildByName("mcCoins") != null && cur.getChildByName("mcItem0") != null) {
-                    shaperPanel = cur;
-                } else if ((targetPanel == null || targetPanel.stage == null) && cur.getChildByName("mcHealthRes") != null && cur.getChildByName("mcIcon") != null) {
-                    targetPanel = cur;
-                } else if ((scoreboard == null || scoreboard.stage == null) && cur.getChildByName("mcBlue0") != null && cur.getChildByName("mcRed0") != null) {
-                    scoreboard = cur;
-                    scoreboardHitEnabled = false;
-                } else if ((teamPanel == null || teamPanel.stage == null) && cur.getChildByName("mcTeamMate0") != null) {
-                    teamPanel = cur;
-                } else if (cur.getChildByName("mcEnemy0") != null) {
-                    // In Spectator mode both left and right team panels can expose mcEnemy0; anchor by screen side.
-                    var eb:Rectangle = (stageRef != null) ? cur.getBounds(stageRef) : null;
-                    var onLeft:Boolean = (eb != null && eb.width > 1 && stageRef.stageWidth > 200 && (eb.x + eb.width * 0.5) < stageRef.stageWidth * 0.5);
-                    if (onLeft) {
-                        if (teamPanel == null || teamPanel.stage == null) teamPanel = cur;
-                    } else {
-                        if (enemyTeamPanel == null || enemyTeamPanel.stage == null) enemyTeamPanel = cur;
-                    }
-                } else if ((scorePanel == null || scorePanel.stage == null) && cur.getChildByName("mcMineStatus0") != null && cur.getChildByName("mcRightSide") != null) {
-                    scorePanel = cur;
-                } else if ((minimapPanel == null || minimapPanel.stage == null) && cur.getChildByName("mcMinimap") != null) {
-                    minimapPanel = cur;
-                } else if ((channelBarPanel == null || channelBarPanel.stage == null) && cur.getChildByName("channelBarMC1") != null) {
-                    channelBarPanel = cur;
-                } else if ((hudMessagesPanel == null || hudMessagesPanel.stage == null) && cur.getChildByName("mcMsgFrame") != null && cur.getChildByName("txtMsg") != null) {
-                    hudMessagesPanel = cur;
-                } else if (cur.getChildByName("mcB0") != null && cur.getChildByName("mcB1") != null) {
-                    var clsName:String = String(cur);
-                    if (clsName.indexOf("TargetBuffs") >= 0) {
-                        if (targetBuffsPanel == null || targetBuffsPanel.stage == null) targetBuffsPanel = cur;
-                    } else {
-                        if (buffsPanel == null || buffsPanel.stage == null) buffsPanel = cur;
-                    }
-                } else if ((itemShop == null || itemShop.stage == null) && cur.getChildByName("mcAvailGold") != null && cur.getChildByName("mcItemsTab") != null) {
-                    itemShop = cur;
-                }
+                takePanel(cur);
 
                 if (d < 7) {
                     var n:int = cur.numChildren;
