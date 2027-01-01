@@ -13,9 +13,9 @@ import (
 // DRAGGRAB1 with the drag grab's piece in .dgx) and the same without the section, so both patchers write the same
 // bytes; and .dgx's layout.
 const (
-	synthSHA256      = "431be8370443fb8379f2b905d153fbe900cb8fd63c76de492773949a9c992bea"
-	synthDgxSHA256   = "82e0ef2f433ea1745caa9895b7a05e0bc9fa6d8d8d788a316fba74339b5b8f95"
-	synthNoDgxSHA256 = "50464ba495822e934dba892bd667de833b7126cb1e962c0d075adecd4ec7c64c"
+	synthSHA256      = "9c9a73ef11b1cdb41faaf2b74290904a77a0ce29ee5f6f70d389a20a706d10ed"
+	synthDgxSHA256   = "825b088853fb7c1056a6f937da6fce0c89f5ff1cfa79e62309ca1d5849e7382c"
+	synthNoDgxSHA256 = "b54b46db7ad2362ce2d6c83d5e48c4c60eb43c72b946d8cd0b7fb27812f3f222"
 	synthOpt         = 0x80 + 4 + 20
 	dgxHeaderAt      = synthOpt + 0xE0 + 5*40
 )
