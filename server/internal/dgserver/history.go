@@ -75,6 +75,8 @@ type historyGame struct {
 	ServerTime int64              `json:"serverTime"`
 	Names      bool               `json:"names"`
 	Match      historyMatchDetail `json:"match"`
+	// Pics are the portraits of the match's Shapers by their noun, profileart/shaper_<pic>.png ({} without the art)
+	Pics map[uint32]string `json:"pics"`
 }
 
 // historyHead is what a match says in the list and in game.json.
@@ -482,6 +484,15 @@ func (h *history) game(q url.Values) (any, int, string, string) {
 			h.addItemInfo(d.Match.ItemInfo, x.ID)
 		}
 		d.Match.Seats = append(d.Match.Seats, sd)
+	}
+	d.Pics = map[uint32]string{}
+	if h.profile != nil {
+		pics, _ := h.profile.pics()
+		for _, s := range d.Match.Seats {
+			if p := pics[h.profile.noun(s.Noun)]; p != "" {
+				d.Pics[s.Noun] = p
+			}
+		}
 	}
 	return d, http.StatusOK, "", ""
 }

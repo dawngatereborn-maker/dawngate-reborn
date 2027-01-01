@@ -24,185 +24,215 @@
 -->
 <style type="text/css">
   html, body { margin: 0; padding: 0; background: transparent; }
-  body { color: #bcbcbc; font-family: FrizQuaReg, Arial, sans-serif; font-size: 15px; overflow-x: hidden; }
+  body { color: #cfc8bd; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 15px; overflow-x: hidden; }
   ::-webkit-scrollbar { width: 15px; height: 15px; }
   ::-webkit-scrollbar-track { background-color: #262626; }
   ::-webkit-scrollbar-thumb { background: -webkit-linear-gradient(left, #3d3d3d 0%, #333333 100%); border: 1px solid #262626; }
-  a { color: #b3814e; text-decoration: none; cursor: pointer; }
-  a:hover { color: #d9a46a; }
+  a { color: #e58a4e; text-decoration: none; cursor: pointer; }
+  a:hover { color: #ffb07c; }
   .wrap { width: 1120px; margin: 0 auto; padding: 12px 0 18px 0; }
-  .head { font-family: MasonSansAlternate, Cinzel, Arial, sans-serif; color: #cfd4b3; letter-spacing: 2px; font-weight: normal; }
-  .label { font-family: MasonSansAlternate, Cinzel, Arial, sans-serif; color: #b3814e; font-size: 13px; letter-spacing: 2px; }
-  .muted { color: #8c8f80; }
+  .head { font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif; color: #ffffff; letter-spacing: .5px; font-weight: normal; }
+  .muted { color: #8d8b89; }
   .small { font-size: 12px; }
-  .panel { background: rgba(50, 50, 50, .85); border: 1px solid rgba(179, 129, 78, .28);
-           -webkit-box-shadow: 0 2px 10px rgba(0, 0, 0, .6); box-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
-  .t1 { color: #7fb2e5; }
-  .t2 { color: #e58a7f; }
-  .win { color: #8fd8cc; }
-  .loss { color: #e58a7f; }
+  .panel { background: rgba(8, 7, 8, .86); border: 1px solid #2b2725; }
+  .t1 { color: #7ea3dc; }
+  .t2 { color: #e2604a; }
+  .win { color: #7ea3dc; }
+  .loss { color: #e2604a; }
   .clear { clear: both; }
-  .tag { display: inline-block; margin-left: 6px; padding: 0 4px; font-size: 10px; line-height: 14px; color: #9a9d8d;
-         border: 1px solid rgba(154, 157, 141, .45); -webkit-border-radius: 2px; border-radius: 2px; vertical-align: 1px; }
-  .tag.you { color: #8fd8cc; border-color: rgba(143, 216, 204, .6); }
-
+  .tag { display: inline-block; margin-left: 6px; padding: 0 4px; font-size: 10px; line-height: 14px; color: #8d8b89;
+         border: 1px solid rgba(141, 139, 137, .6); -webkit-border-radius: 2px; border-radius: 2px; vertical-align: 1px; }
+  
   /* The bar at the top: the links back, the title, the choices. */
   #top { height: 40px; position: relative; }
   #top h1 { position: absolute; left: 0; top: 4px; margin: 0; font-size: 24px; }
   #nav { position: absolute; right: 0; top: 9px; font-size: 14px; }
   #nav a { display: inline-block; margin-left: 18px; text-align: right; }
-  #backLink { width: 160px; }
   #homeLink { width: 70px; }
   .chips { display: inline-block; }
-  .chip { display: inline-block; height: 26px; line-height: 26px; padding: 0 12px; margin: 0 4px 0 0; font-size: 13px;
-          color: #bcbcbc; border: 1px solid rgba(179, 129, 78, .35); cursor: pointer;
-          background: -webkit-linear-gradient(top, rgba(70, 64, 56, .85) 0%, rgba(38, 36, 33, .85) 100%); }
-  .chip.on { color: #fbeedd; border-color: #b3814e;
-             background: -webkit-linear-gradient(top, rgba(150, 100, 55, .9) 0%, rgba(96, 62, 33, .9) 100%); }
-  .chip.off { color: #66685e; cursor: default; }
+  .chip, .btn { display: inline-block; height: 24px; line-height: 25px; padding: 0 12px; margin: 0 4px 0 0; font-size: 13px;
+          color: #cfc8bd; border: 1px solid #37302b; cursor: pointer; white-space: nowrap;
+          background: -webkit-linear-gradient(top, #1f1b19, #131010); }
+  .chip:hover, .btn:hover { color: #ffffff; border-color: #57503f; }
+  .chip.on { color: #ee5a33; background: -webkit-linear-gradient(top, #3a3532, #26211f); }
+  .chip.off { color: #66615c; cursor: default; }
 
   /* Recent games. */
   #bar { height: 34px; margin: 4px 0 8px 0; position: relative; }
   #bar .group { float: left; margin-right: 22px; }
-  #bar .what { font-size: 12px; color: #8c8f80; margin-right: 6px; letter-spacing: 1px; }
+  #bar .what { font-size: 12px; color: #8d8b89; margin-right: 6px; letter-spacing: 1px; }
   #shaperMenu { position: absolute; z-index: 50; top: 30px; width: 220px; max-height: 300px; overflow-y: auto; display: none; }
-  #shaperMenu a { display: block; padding: 4px 12px; color: #bcbcbc; font-size: 13px; }
-  #shaperMenu a:hover { background: rgba(179, 129, 78, .25); }
+  #shaperMenu a { display: block; padding: 4px 12px; color: #cfc8bd; font-size: 13px; }
+  #shaperMenu a:hover { background: rgba(255, 255, 255, .06); }
   table.list { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  table.list th { height: 22px; padding: 0 10px; text-align: left; font-weight: normal; font-size: 12px; color: #8c8f80;
+  table.list th { height: 22px; padding: 0 10px; text-align: left; font-weight: normal; font-size: 12px; color: #8d8b89;
                   letter-spacing: 1px; background: rgba(0, 0, 0, .25); white-space: nowrap; overflow: hidden; }
   table.list td { height: 44px; padding: 0 10px; border-top: 1px solid rgba(255, 255, 255, .06); white-space: nowrap;
                   overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
   table.list td.edge { padding: 0; }
-  table.list td .l2 { font-size: 12px; color: #8c8f80; overflow: hidden; text-overflow: ellipsis; }
+  table.list td .l2 { font-size: 12px; color: #8d8b89; overflow: hidden; text-overflow: ellipsis; }
   table.list td .l1 { overflow: hidden; text-overflow: ellipsis; }
-  table.list td .l2.t2 { color: #e58a7f; }
+  table.list td .l2.t2 { color: #e2604a; }
   table.list tr.row { cursor: pointer; }
-  table.list tr.row:hover td { background: rgba(179, 129, 78, .12); }
-  table.list td.empty { color: #8c8f80; font-style: italic; height: 60px; text-align: center; white-space: normal; }
-  .edgeWin { background: #4fa89a; }
-  .edgeLoss { background: #b0574c; }
-  .edgeNone { background: #55574f; }
+  table.list tr.row:hover td { background: rgba(255, 255, 255, .06); }
+  table.list td.empty { color: #8d8b89; font-style: italic; height: 60px; text-align: center; white-space: normal; }
+  .edgeWin { background: #7ea3dc; }
+  .edgeLoss { background: #bd3829; }
+  .edgeNone { background: #4a4644; }
   #listFoot { text-align: center; margin-top: 10px; min-height: 20px; }
-  #moreBtn { display: inline-block; width: 220px; height: 32px; line-height: 32px; font-family: MasonSansAlternate, Cinzel, Arial, sans-serif;
-             font-size: 15px; letter-spacing: 3px; color: #cfd4b3; border: 1px solid rgba(179, 129, 78, .6); cursor: pointer;
-             background: -webkit-linear-gradient(top, rgba(70, 64, 56, .9) 0%, rgba(38, 36, 33, .9) 100%); }
-  #moreBtn:hover { border-color: #b3814e; color: #ffffff; }
-  #listNote { font-size: 13px; color: #8c8f80; margin-top: 6px; }
+  #moreBtn { display: inline-block; width: 220px; height: 30px; line-height: 32px; font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif;
+             font-size: 15px; letter-spacing: 1px; color: #cfc8bd; border: 1px solid #37302b; cursor: pointer;
+             background: -webkit-linear-gradient(top, #1f1b19, #131010); }
+  #moreBtn:hover { border-color: #57503f; color: #ffffff; }
+  #listNote { font-size: 13px; color: #8d8b89; margin-top: 6px; }
   #bottomNav { text-align: right; margin-top: 14px; font-size: 14px; }
   #bottomNav a { display: inline-block; margin-left: 18px; }
 
-  /* A match. */
-  #matchHead { padding: 10px 16px 10px 16px; position: relative; height: 54px; overflow: hidden;
-               background: rgba(22, 24, 24, .88) url(game://UI/XHTML/labs/images/picture1.png) no-repeat 700px -60px;
-               background-size: 420px 137px; }
-  #matchHead .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-                      background: -webkit-linear-gradient(left, rgba(22, 24, 24, .96) 0%, rgba(22, 24, 24, .9) 55%, rgba(22, 24, 24, .2) 85%, rgba(22, 24, 24, .5) 100%); }
-  #matchTitle { position: relative; font-size: 28px; white-space: nowrap; }
-  #matchTitle .gained { margin-left: 18px; font-family: FrizQuaReg, Arial, sans-serif; font-size: 18px; letter-spacing: 0; color: #a9a197; }
+  /* A match, as the Profile shows one: the player's Shaper runs out of the dark behind the result. */
+  #matchHead { position: relative; height: 76px; overflow: hidden; background: #0a0809; border: 1px solid #2b2725; }
+  #matchHead div, #matchHead a { position: absolute; white-space: nowrap; }
+  #matchHead .fig { right: 0; top: 0; width: 520px; height: 76px; overflow: hidden; }
+  #matchHead .fig img { position: absolute; }
+  #matchHead .shade { left: 0; top: 0; right: 0; bottom: 0; background: -webkit-linear-gradient(left, #2b2a2a, #0c0c12 50%, rgba(10, 8, 11, 0) 85%); }
+  #matchHead.win .shade { background: -webkit-linear-gradient(left, #22314a, #0c0c12 50%, rgba(10, 8, 11, 0) 85%); }
+  #matchHead.loss .shade { background: -webkit-linear-gradient(left, #4a1c14, #0f0b0b 50%, rgba(10, 8, 11, 0) 85%); }
+  #matchHead .edge { left: 0; top: 0; bottom: 0; width: 4px; background: #4a4644; }
+  #matchHead.win .edge { background: #7ea3dc; }
+  #matchHead.loss .edge { background: #e2604a; }
+  #matchHead .por { left: 16px; top: 9px; width: 56px; height: 56px; border: 1px solid #4a4440; }
+  #matchTitle { left: 89px; top: 10px; font-size: 28px; line-height: 35px; }
+  #matchTitle .gained { margin-left: 32px; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 19px; letter-spacing: 0; color: #a9a197; }
   #matchTitle .up { color: #8fd06a; }
   #matchTitle .down { color: #ff8a72; }
-  #matchLine { position: relative; margin-top: 4px; font-size: 14px; color: #cfd4b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #tabs, #modeTabs { margin: 10px 0 0 0; height: 32px; border-bottom: 1px solid rgba(179, 129, 78, .45); }
-  #modeTabs { margin: 4px 0 6px 0; }
-  #tabs a, #modeTabs a { float: left; height: 31px; line-height: 31px; width: 150px; padding: 0; text-align: center; margin-right: 2px; overflow: hidden; white-space: nowrap; font-family: MasonSansAlternate, Cinzel, Arial, sans-serif;
-            font-size: 13px; letter-spacing: 1px; color: #9a9d8d; background: rgba(40, 40, 40, .8); border: 1px solid rgba(179, 129, 78, .2);
-            border-bottom: 0; }
-  #tabs a:hover, #modeTabs a:hover { color: #cfd4b3; }
-  #tabs a.on, #modeTabs a.on { color: #fbeedd; background: rgba(110, 76, 44, .9); border-color: rgba(179, 129, 78, .7); }
-  #tabs a { width: 145px; letter-spacing: 0; }   /* eight tabs in the 1120-px column: seven of 145 and Items' 70 (each 4 px more: borders, margin) */
-  #tabs a.narrow { width: 70px; }
-  #tabBody { padding-top: 10px; }
-  .sect { margin: 0 0 12px 0; }
-  .sect h2 { margin: 0 0 5px 0; font-size: 16px; }
-  .sect h2 .more { float: right; font-family: FrizQuaReg, Arial, sans-serif; font-size: 12px; letter-spacing: 0; margin-top: 3px; color: #8c8f80; }
-  .none { padding: 10px 14px; color: #8c8f80; font-style: italic; font-size: 14px; }
-  table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  table.grid th { height: 34px; padding: 0 4px; font-weight: normal; font-size: 12px; text-align: right; vertical-align: bottom;
-                  background: rgba(0, 0, 0, .25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  table.grid th .sub { display: block; font-size: 11px; color: #8c8f80; overflow: hidden; text-overflow: ellipsis; }
-  table.grid th.lab, table.grid td.lab { text-align: left; padding-left: 10px; }
-  table.grid td { height: 22px; padding: 0 4px; font-size: 13px; text-align: right; border-top: 1px solid rgba(255, 255, 255, .05);
-                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  table.grid td.lab { color: #cfd4b3; }
-  table.grid td.sub { color: #9a9d8d; padding-left: 22px; }
-  table.grid td.best { color: #fbeedd; font-weight: bold; }
-  table.grid td.dash { color: #55574f; }
-  table.grid .mine { background: rgba(143, 216, 204, .07); }
-  table.score td { height: 30px; }
+  #matchLine { left: 89px; top: 46px; font-size: 15px; line-height: 20px; color: #b9b2a8; }
+  #matchLine span { margin-right: 11px; }
+  #matchHead.plain #matchTitle, #matchHead.plain #matchLine { left: 24px; }
+  #score { left: 50%; width: 200px; margin-left: -110px; top: 20px; text-align: center; font-size: 28px; line-height: 36px; color: #8d8b89; }
+  #matchNav { right: 15px; top: 25px; }
+  #matchHead #matchNav a { position: static; float: left; width: 92px; margin: 0 0 0 6px; text-align: center; font-size: 14px; }
+  #matchHead #matchNav a.short { width: 36px; }
+  /* eight tabs over the whole width, each as wide as its name needs */
+  #tabs { width: 100%; margin: 8px 0; border-collapse: collapse; table-layout: fixed; }
+  #tabs td { padding: 0; }
+  #tabs td.gap { width: 5px; }
+  #modeTabs { height: 30px; margin: 4px 0 8px 0; }
+  #tabs a, #modeTabs a { display: block; height: 28px; line-height: 29px; text-align: center; overflow: hidden; white-space: nowrap; font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif;
+            font-size: 12.5px; letter-spacing: .4px; color: #a9a197; border: 1px solid #37302b; background: -webkit-linear-gradient(top, #1f1b19, #131010); }
+  #modeTabs a { float: left; width: 140px; margin-right: 5px; }
+  #tabs a:hover, #modeTabs a:hover { color: #ffffff; }
+  #tabs a.on, #modeTabs a.on { color: #ee5a33; background: -webkit-linear-gradient(top, #3a3532, #26211f); }
+  .sect { margin: 0 0 8px 0; }
+  .strip { height: 33px; line-height: 34px; padding: 0 13px; font-size: 15px; color: #ffffff; background: rgba(255, 255, 255, .035); border-bottom: 1px solid #1d1b1a; position: relative; white-space: nowrap; }
+  .strip .more { position: absolute; right: 13px; top: 0; font-size: 13px; color: #8d8b89; }
+  .none { padding: 14px 13px; color: #8d8b89; font-size: 14px; }
+  #matchMore { padding: 2px 13px 4px 13px; font-size: 13px; line-height: 18px; color: #8d8b89; }
+
+  /* pictures */
+  .por { position: relative; display: inline-block; overflow: hidden; background: #141212; text-align: center; font-size: 13px; color: #8d8b89; }
+  .por img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .por .lv { position: absolute; right: 0; bottom: 0; min-width: 12px; height: 12px; line-height: 12px; padding: 0 1px; font-size: 10px; color: #ffffff; background: rgba(0, 0, 0, .82); }
+
+  /* a team's players: a line each */
+  table.score, table.grid, table.src, table.buys { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  table.score th { height: 34px; padding: 0; font-weight: normal; font-size: 13px; color: #8d8b89; text-align: center; white-space: nowrap; }
+  table.score th.team { padding-left: 13px; text-align: left; font-size: 15px; }
+  table.score th.t1 { color: #7ea3dc; }
+  table.score th.t2 { color: #e2604a; }
+  table.score .top1 { background: -webkit-linear-gradient(left, #22314a, rgba(34, 49, 74, 0) 46%); }
+  table.score .top2 { background: -webkit-linear-gradient(left, #4a1c14, rgba(74, 28, 20, 0) 46%); }
+  table.score .top0 { background: rgba(255, 255, 255, .035); }
+  table.score td { height: 36px; padding: 0; border-top: 1px solid #1d1b1a; text-align: center; font-size: 14px; color: #cfc8bd; white-space: nowrap; overflow: hidden; }
   table.score td.name { text-align: left; }
-  .split { height: 6px; margin-top: 2px; background: rgba(255, 255, 255, .06); overflow: hidden; }
-  .split div { float: left; height: 6px; }
-  .phys { background: #c98a4e; }
-  .mag { background: #6f8fd6; }
-  .tru { background: #d8d8d0; }
-  table.src { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  table.src td { height: 24px; padding: 0 10px; text-align: left; font-size: 14px; border-top: 1px solid rgba(255, 255, 255, .05);
-                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  table.src td.lab { color: #cfd4b3; }
-  body.embed table.src td { height: 20px; font-size: 12px; }
+  table.score .por { position: absolute; left: 12px; top: 3px; }
+  .seat { position: relative; height: 36px; padding-left: 53px; overflow: hidden; }
+  .seat .n { padding-top: 2px; font-size: 14px; line-height: 18px; color: #ffffff; overflow: hidden; text-overflow: ellipsis; }
+  .seat .tag { line-height: 11px; }
+  .seat .s { margin-top: -1px; font-size: 12px; line-height: 15px; color: #a9a197; overflow: hidden; text-overflow: ellipsis; }
+  table.score img.role { display: block; width: 25px; height: 25px; margin: 0 auto; }
+  table.score td.kda { color: #ffffff; }
+  table.score td.pay { color: #ffcc4a; }
+  table.score td.dash, table.grid td.dash { color: #55504c; }
+  tr.mine td { background: rgba(151, 104, 60, .3); }
+  table.score tr.mine { background: -webkit-linear-gradient(left, #5b3f22, #2c2017); }
+  table.score tr.mine td { background: none; }
+
+  /* a stat a line, a player a column */
+  table.grid th { padding: 7px 2px 5px 2px; font-weight: normal; text-align: center; background: rgba(255, 255, 255, .035); white-space: nowrap; overflow: hidden; }
+  table.grid th.lab { padding-left: 13px; text-align: left; font-size: 15px; color: #ffffff; vertical-align: middle; }
+  table.grid th.lab .sub { display: block; margin-top: 2px; font-size: 12px; color: #8d8b89; }
+  table.grid th .n { margin-top: 3px; font-size: 12px; line-height: 15px; overflow: hidden; text-overflow: ellipsis; }
+  table.grid td { height: 25px; padding: 0 2px; font-size: 13px; text-align: center; color: #cfc8bd; border-top: 1px solid #1d1b1a; white-space: nowrap; overflow: hidden; }
+  table.grid td.lab { padding-left: 13px; text-align: left; color: #ffffff; text-overflow: ellipsis; }
+  table.grid td.sub { padding-left: 27px; color: #a9a197; }
+  table.grid td.best { color: #ffcc4a; }
+  table.grid .mine { background: rgba(151, 104, 60, .3); }
+  table.grid .next { border-left: 1px solid #2b2725; }
+  table.src td { height: 28px; padding: 0 13px; text-align: left; font-size: 13px; border-top: 1px solid #1d1b1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.src td.lab { color: #ffffff; }
   table.src td.num { text-align: right; }
-  .barbox { height: 12px; background: rgba(255, 255, 255, .05); }
-  .barbox div { height: 12px; background: -webkit-linear-gradient(left, #8f5a2e 0%, #c98a4e 100%); }
-  .barbox div.heal { background: -webkit-linear-gradient(left, #2f7f73 0%, #5fc0b0 100%); }
-  #seatPick { margin: 0 0 8px 0; }
-  #seatPick .chip { padding: 0 8px; font-size: 12px; height: 22px; line-height: 22px; }
+  .barbox { height: 10px; background: rgba(255, 255, 255, .06); }
+  .barbox div { height: 10px; background: -webkit-linear-gradient(top, #e58a4e, #b5602c); }
+  .barbox div.heal { background: -webkit-linear-gradient(top, #8fd06a, #5b9440); }
+  /* whose items or sources: a player a column, as in the tables */
+  #seatPick { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #seatPick td { padding: 7px 2px 4px 2px; text-align: center; cursor: pointer; white-space: nowrap; overflow: hidden; border-bottom: 3px solid transparent; }
+  #seatPick .n { margin-top: 3px; font-size: 12px; line-height: 15px; overflow: hidden; text-overflow: ellipsis; }
+  #seatPick td:hover { background: rgba(255, 255, 255, .06); }
+  #seatPick td.on { background: rgba(151, 104, 60, .3); border-bottom-color: #ee5a33; }
+  .picks { padding: 8px 13px; }
 
   /* The timeline: graphs from divs. */
-  .graph { position: relative; height: 160px; margin: 4px 0 18px 0; background: rgba(0, 0, 0, .25); }
-  .graph .mid { position: absolute; left: 0; right: 0; top: 80px; height: 1px; background: rgba(255, 255, 255, .18); }
+  .graph { position: relative; height: 160px; margin: 8px 13px 26px 13px; }
+  .graph .mid { position: absolute; left: 0; right: 0; top: 80px; height: 1px; background: #6b6664; }
   .graph .b { position: absolute; }
-  .graph .b1 { background: rgba(127, 178, 229, .8); }
-  .graph .b2 { background: rgba(229, 138, 127, .8); }
-  .graph .ax { position: absolute; bottom: -16px; font-size: 11px; color: #8c8f80; }
-  .graph .yl { position: absolute; left: 4px; font-size: 11px; color: #8c8f80; }
-  table.spark td { height: 26px; }
-  .sparkbox { position: relative; height: 22px; }
+  .b1, .s1 { background: #7ea3dc; }
+  .b2, .s2 { background: #c8402f; }
+  .graph .ax { position: absolute; bottom: -18px; width: 40px; margin-left: -20px; text-align: center; font-size: 12px; color: #8d8b89; }
+  .graph .yl { position: absolute; left: 0; font-size: 12px; }
+  .sparkbox { position: relative; height: 24px; margin: 0 6px; }
   .sparkbox div { position: absolute; bottom: 0; }
-  .s1 { background: rgba(127, 178, 229, .75); }
-  .s2 { background: rgba(229, 138, 127, .75); }
+  table.spark td { height: 36px; padding: 0; }
+  table.spark .por { position: absolute; left: 12px; top: 3px; }
   #events { max-height: 240px; overflow-y: auto; }
-  #events p { margin: 0; padding: 3px 12px; font-size: 13px; border-top: 1px solid rgba(255, 255, 255, .05); }
-  #events .when { display: inline-block; width: 52px; color: #8c8f80; }
+  #events p { margin: 0; padding: 4px 13px; font-size: 13px; line-height: 17px; border-top: 1px solid #1d1b1a; }
+  #events .when { display: inline-block; width: 52px; color: #8d8b89; }
 
   /* Items: an item's icon from the server (itemicons/<item>.png) over its first letter, which shows without a file. */
-  .ico { display: inline-block; position: relative; overflow: hidden; vertical-align: middle; margin-right: 2px;
-         text-align: center; font-size: 11px; color: #9a9d8d; background: rgba(0, 0, 0, .45);
-         border: 1px solid rgba(179, 129, 78, .35); -webkit-box-sizing: border-box; box-sizing: border-box; }
-  .ico.empty { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .08); }
+  .ico { display: inline-block; position: relative; overflow: hidden; vertical-align: middle; margin-right: 3px;
+         text-align: center; font-size: 11px; color: #8d8b89; background: #0b0a0b;
+         border: 1px solid #3a342c; -webkit-box-sizing: border-box; box-sizing: border-box; }
   .ico .pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-repeat: no-repeat;
               -webkit-background-size: 100% 100%; background-size: 100% 100%; }
-  .slotgap { display: inline-block; width: 6px; }
-  table.grid td.items { text-align: left; padding-left: 6px; text-overflow: clip; }
-  .tiles { padding: 8px 10px 4px 10px; }
-  .note { margin-top: 5px; }
+  .slotgap { display: inline-block; width: 10px; }
+  table.score td.items { text-align: left; font-size: 0; }
+  .tiles { padding: 10px 0 4px 0; }
+  .note { padding: 8px 13px; }
   .tiles .grp { display: inline-block; vertical-align: top; margin-right: 22px; }
-  .tiles .what { font-size: 12px; color: #8c8f80; letter-spacing: 1px; margin-bottom: 4px; }
+  .tiles .what { padding-left: 18px; font-size: 13px; color: #8d8b89; margin-bottom: 6px; }
   .tile { display: inline-block; vertical-align: top; width: 76px; margin: 0 4px 6px 0; text-align: center; }
-  .tile .nm { font-size: 11px; color: #cfd4b3; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  table.buys { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  table.buys td { height: 30px; padding: 0 10px; text-align: left; font-size: 14px; border-top: 1px solid rgba(255, 255, 255, .05);
+  .tile .ico { margin-right: 0; }
+  .tile .nm { height: 16px; font-size: 12px; line-height: 16px; color: #cfc8bd; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.buys td { height: 32px; padding: 0 13px; text-align: left; font-size: 13px; color: #ffffff; border-top: 1px solid #1d1b1a;
                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  table.buys td.when { color: #8c8f80; text-align: right; }
+  table.buys td.when { color: #8d8b89; text-align: right; }
   table.buys td.ic { padding: 0 4px; text-overflow: clip; }
-  table.buys tr.sell td.nm { color: #9a9d8d; }
-  table.buys tr.undo td.nm { color: #9a9d8d; text-decoration: line-through; }
-  table.buys td.sell { color: #e58a7f; }
-  table.buys td.undo { color: #d9c27a; }
-  body.embed table.buys td { height: 25px; font-size: 12px; }
-  table.buys tr.tipped td { background: rgba(179, 129, 78, .10); }
+  table.buys tr.sell td.nm { color: #8d8b89; }
+  table.buys tr.undo td.nm { color: #8d8b89; text-decoration: line-through; }
+  table.buys td.sell { color: #e2604a; }
+  table.buys td.undo { color: #ffcc4a; }
+  table.buys tr.tipped td { background: rgba(255, 255, 255, .06); }
 
   /* The item tooltip (MITEMS4): the in-match shop's hover tooltip (BuildItemShopItemTooltip in the HUD's tooltip box:
-     black at 86 % with a #484848 edge, the name in its tier's colour, the cost in gold, the stat and passive lines at
+     near black with a fine edge, the name in its tier's colour, the cost in gold, the stat and passive lines at
      12) with the Collection card's icon and kind line. One box for the page, placed by script beside the hovered item. */
   #itemTip { position: absolute; z-index: 100; display: none; left: 0; top: 0; width: 300px; padding: 8px 10px 9px 10px;
-             background: rgba(0, 0, 0, .86); border: 1px solid #484848; color: #d8d8d8; font-size: 12px; line-height: 15px;
+             background: rgba(4, 4, 4, .95); border: 1px solid #57503f; color: #d8d8d8; font-size: 12px; line-height: 15px;
              text-align: left; white-space: normal; pointer-events: none;
              -webkit-box-shadow: 0 3px 10px rgba(0, 0, 0, .7); box-shadow: 0 3px 10px rgba(0, 0, 0, .7); }
   #itemTip .th { position: relative; min-height: 40px; padding-left: 48px; }
   #itemTip .th .ico { position: absolute; left: 0; top: 0; }
   #itemTip .tn { font-size: 15px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #itemTip .tk { font-size: 11px; color: #9a9d8d; white-space: nowrap; overflow: hidden; }
+  #itemTip .tk { font-size: 11px; color: #8d8b89; white-space: nowrap; overflow: hidden; }
   #itemTip .tc { float: right; margin-left: 8px; font-size: 12px; color: #d8d8d8; }
   #itemTip .tc .gold { color: #ffcc00; }
   #itemTip .tline { height: 1px; margin: 6px 0 5px 0; background: rgba(255, 255, 255, .14); }
@@ -219,24 +249,12 @@
 
   /* The After Action Review's panel (?embed=1): the same page, smaller. */
   body.embed { font-size: 13px; }
-  body.embed .wrap { width: auto; margin: 0; padding: 6px 12px 8px 10px; }
+  body.embed .wrap { width: auto; margin: 0; padding: 8px 10px 4px 10px; }
   body.embed #top { height: 30px; }
   body.embed #top h1 { font-size: 18px; top: 2px; }
   body.embed #nav { top: 5px; font-size: 13px; }
   body.embed #bar { height: 30px; margin: 0 0 4px 0; }
   body.embed table.list td { height: 36px; font-size: 13px; }
-  body.embed #matchHead { height: 44px; padding: 6px 12px; }
-  body.embed #matchTitle { font-size: 22px; }
-  body.embed #matchLine { font-size: 13px; margin-top: 2px; }
-  body.embed #tabs { margin-top: 6px; height: 28px; }
-  body.embed #tabs a { height: 27px; line-height: 27px; width: 134px; font-size: 12px; letter-spacing: 0; }
-  body.embed #tabs a.narrow { width: 60px; }
-  body.embed #modeTabs { margin: 0 0 4px 0; height: 28px; }
-  body.embed #modeTabs a { height: 27px; line-height: 27px; width: 142px; font-size: 12px; letter-spacing: 0; }
-  body.embed #tabBody { padding-top: 6px; }
-  body.embed table.grid td { height: 19px; font-size: 12px; }
-  body.embed table.score td { height: 24px; }
-  body.embed .sect h2 { font-size: 14px; }
   body.embed .foot { display: none; }
 </style>
 <script type="text/javascript">
@@ -319,10 +337,10 @@
   // The tabs and their groups. A group lists its keys in order (sub: shown indented as a part of the row above),
   // and takes any further key that starts with one of its prefixes (a target kind added later, say).
   var TABS = [
-    { id: "overview", name: "Overview", groups: [   // below the scoreboards, only when some seat has a key
+    { id: "overview", name: "Overview", wide: 11.7, groups: [   // below the scoreboards, only when some seat has a key
       { title: "Kill streaks", keys: ["bestStreak", "doubleKills", "tripleKills", "tetraKills", "omniKills"] } ] },
-    { id: "items", name: "Items", narrow: true },   // a seat's items at the end and its purchases (renderItems)
-    { id: "damage", name: "Damage", groups: [
+    { id: "items", name: "Items", wide: 8.7 },   // a seat's items at the end and its purchases (renderItems)
+    { id: "damage", name: "Damage", wide: 9.9, groups: [
       { title: "Damage dealt", keys: ["damageDealt", "+damageDealtPhysical", "+damageDealtMagical", "+damageDealtTrue",
         "+damageOverload", "largestHit", "overkill"], prefixes: ["damageDealt"] },
       { title: "Damage dealt by target", keys: ["damageToShapers", "damageToMinions", "damageToJungle", "damageToObjectives",
@@ -331,11 +349,11 @@
       { title: "Damage taken", keys: ["damageTaken", "+damageTakenPhysical", "+damageTakenMagical", "+damageTakenTrue",
         "damageTakenFromShapers", "damageTakenFromNpcs", "damageAbsorbed"], prefixes: ["damageTaken"] },
       { title: "Damage by source", sources: "damage" } ] },
-    { id: "healing", name: "Healing", groups: [
+    { id: "healing", name: "Healing", wide: 9.9, groups: [
       { title: "Healing", keys: ["healingDone", "+healingSelf", "+healingAllies", "+healingOther", "+lifeDrain", "overheal",
         "healingReceived", "shieldingDone"], prefixes: ["healing"] },
       { title: "Healing by source", sources: "heal" } ] },
-    { id: "gold", name: "Vim & XP", groups: [
+    { id: "gold", name: "Vim & XP", wide: 10.7, groups: [
       { title: "Vim", keys: ["goldTotal", "+goldStart", "+goldPassive", "+goldFromMinion", "+goldFromJungle", "+goldFromObjective",
         "+goldFromTower", "+goldFromPlayerKill", "+goldFromAssist", "+goldFromWorkers", "+goldFromWellPassive",
         "+goldFromWellBounty", "+goldRole", "+goldCheat", "+goldUnknown"], prefixes: ["goldFrom"] },
@@ -345,15 +363,15 @@
         prefixes: ["goldRole", "xpRole", "damageRole", "healRole"] },
       { title: "Experience", keys: ["xpTotal", "+xpPassive", "+xpFromMinion", "+xpFromJungle", "+xpFromObjective", "+xpFromTower",
         "+xpFromPlayerKill", "+xpFromAssist", "+xpFromWorkers", "+xpRole", "+xpCheat", "+xpUnknown"], prefixes: ["xpFrom"] } ] },
-    { id: "cc", name: "Crowd control", groups: [
+    { id: "cc", name: "Crowd control", wide: 13.9, groups: [
       { title: "Crowd control caused", cc: "ccCaused" },
       { title: "Crowd control endured", cc: "ccEndured" } ] },
-    { id: "vision", name: "Vision & objectives", groups: [
+    { id: "vision", name: "Vision & objectives", wide: 18.7, groups: [
       { title: "Vision", keys: ["wardsPlaced"] },
       { title: "Objectives", keys: ["wellsCaptured", "killsStructures", "killsGuardian", "killsObjectives", "killsWells"] },
       { title: "Creeps", keys: ["killsMinions", "killsJungle", "killsWorkers", "killsPets", "killsShapers"], prefixes: ["kills"] },
       { title: "Team objectives", teamEvents: true } ] },
-    { id: "timeline", name: "Timeline" }
+    { id: "timeline", name: "Timeline", wide: 13.1 }
   ];
   var ROLE_WORDS = ["", "Gladiator", "Tactician", "Hunter", "Predator"];
   var SOURCE_KINDS = { basic: "basic attack", ability: "ability", item: "item", spell: "battle spell", perk: "spirit stone",
@@ -501,10 +519,10 @@
     return null;
   }
 
-  // The seats in table order: team 1, then team 2, each by seat.
+  // The seats in table order: the own team (else team 1), then the other, each by seat.
   function ordered(m) {
     var ss = list(m.seats).slice(0);
-    ss.sort(function (a, b) { return a.team != b.team ? a.team - b.team : a.seat - b.seat; });
+    ss.sort(function (a, b) { return a.team != b.team ? side(m, a.team) - side(m, b.team) : a.seat - b.seat; });
     return ss;
   }
 
@@ -551,9 +569,9 @@
 
   // How the winner won: "Team 1 won (the Guardian fell)", and for a map's own victory "Team 1 won the kill race 20-17",
   // "Team 1 won the Binding race 3-1", "Team 1 won on time 12-9" ("on time with more Bindings 2-1" when they decided),
-  // "Team 1 won in sudden death".
+  // "Team 1 won in sudden death"; to one of its players "Your team won ...".
   function winText(m) {
-    var t = "Team " + m.winner + " won", b = bindScore(m);
+    var t = teamName(m, m.winner) + " won", b = bindScore(m);
     if (m.reason == "kills") { return t + " the kill race " + killScore(m); }
     if (m.reason == "bindings") { return t + " the Binding race" + (b ? " " + b : ""); }
     if (m.reason == "time" && b && m.bindings[0] != m.bindings[1]) { return t + " on time with more Bindings " + b; }
@@ -837,33 +855,102 @@
     });
   }
 
+  // The player's own team comes first and is blue; of a match they weren't in, team 1.
+  function ownTeam(m) { var me = mySeat(m); return me ? me.team : 1; }
+  function side(m, team) { return team == ownTeam(m) ? 1 : 2; }
+  function teamName(m, team) { return !mySeat(m) ? "Team " + team : side(m, team) == 1 ? "Your team" : "Enemy team"; }
+
+  // ---- Pictures: the Shapers' and the roles' from profileart/, asked for again a few times, then left out.
+  var PIC = /^[A-Za-z0-9_]+$/;
+  function load(i, path) {
+    var n = 0;
+    i.onerror = function () {
+      i.style.visibility = "hidden";
+      if (n < 3) { setTimeout(function () { i.src = path + "?t=" + n; }, 1500 * ++n); }
+    };
+    i.onload = function () { i.style.visibility = ""; };
+    i.src = path;
+    return i;
+  }
+  function picOf(s) { var p = M.data && M.data.pics ? M.data.pics[s.noun] : ""; return p && PIC.test(p) ? p : ""; }
+  // A seat's portrait over its Shaper's first letter, with the level if given.
+  function portrait(s, size, level, large) {
+    var b = make("div", "por"), p = picOf(s);
+    b.style.width = b.style.height = b.style.lineHeight = size + "px";
+    b.appendChild(document.createTextNode(shaperOf(s).charAt(0)));
+    if (p) { b.appendChild(load(make("img", ""), "profileart/shaper_" + p + (large ? "_l" : "") + ".png")); }
+    if (level) { b.appendChild(make("div", "lv", level)); }
+    return b;
+  }
+
   function setTab(id) { M.tab = id; renderMatch(); }
+
+  function typeName(m) {
+    for (var i = 0; i < MODE_TABS.length; i++) { if (MODE_TABS[i][0] == m.type) { return MODE_TABS[i][1]; } }
+    return m.kindName || m.kind;
+  }
+  // How it ended, in a few words (the whole sentence is in the last line, matchMore).
+  function endText(m) {
+    var b = bindScore(m);
+    if (m.reason == "guardian") { return "Guardian destroyed"; }
+    if (m.reason == "surrender") { return "Surrender"; }
+    if (m.reason == "left") { return "Players left"; }
+    if (m.reason == "kills") { return "Kill race " + killScore(m); }
+    if (m.reason == "bindings") { return "Binding race" + (b ? " " + b : ""); }
+    if (m.reason == "time") { return "Time ran out"; }
+    return m.reason == "suddenDeath" ? "Sudden death" : "";
+  }
+
+  // The Shaper's wide picture from its head on; without one the portrait, as wide as the place.
+  function figure(s) {
+    var f = clearNode(el("matchFig")), p = s ? picOf(s) : "", i;
+    if (!p) { return; }
+    i = make("img", "");
+    i.style.cssText = "left:-290px;top:-81px;width:810px";
+    i.onerror = function () {
+      i.style.cssText = "left:0;top:-110px;width:520px";
+      load(i, "profileart/shaper_" + p + "_l.png");
+    };
+    i.src = "profileart/wide_" + p + ".png";
+    f.appendChild(i);
+  }
 
   function renderMatch() {
     hideTip();   // its item's box is about to go
-    var title = el("matchTitle"), line = el("matchLine"), body = clearNode(el("tabBody"));
+    var title = el("matchTitle"), line = clearNode(el("matchLine")), body = clearNode(el("tabBody")), more = clearNode(el("matchMore"));
+    var head = el("matchHead"), por = clearNode(el("matchPor")), score = clearNode(el("score"));
     renderTabs();
     if (!M.data) {
       setText(title, M.error ? "Match " + M.id : "Loading...");
       setText(line, M.error ? errorText(M.error) : "");
-      title.className = "head";
+      head.className = "plain"; title.className = "head"; figure(null);
       return;
     }
-    var m = M.data.match, o = outcome(m);
-    setText(title, o.text.toUpperCase());
-    title.className = "head " + o.cls;
-    var me = mySeat(m), ch = me ? me.change : null; // what the match did to the player's rating; left out when not rated
+    var m = M.data.match, o = outcome(m), me = mySeat(m), own = ownTeam(m), i;
+    setText(title, o.text);
+    head.className = (o.cls == "win" || o.cls == "loss" ? o.cls : "") + (me ? "" : " plain");
+    title.className = "head " + (/^t/.test(o.cls) ? "t" + side(m, m.winner) : o.cls);
+    figure(me);
+    if (me) { por.appendChild(portrait(me, 56, 0, true)); }
+    var ch = me ? me.change : null; // what the match did to the player's rating; left out when not rated
     if (typeof ch == "number") {
       title.appendChild(make("span", "gained" + (ch > 0 ? " up" : ch < 0 ? " down" : ""), (ch > 0 ? "+" : ch < 0 ? String.fromCharCode(8722) : "") + Math.abs(ch) + " rating"));
     }
-    var why = reasonText(m.reason), age = (M.data.serverTime - m.ended) + (now() - M.gotAt) / 1000;
-    setText(line, (m.kindName || m.kind) + (m.rules ? " (Rules: " + m.rules + ")" : "") + SEP + m.map + SEP + clock(m.durationSec) +
-            (m.winner ? SEP + winText(m) : why ? SEP + why : "") +
-            SEP + dateText(m.ended) + " (" + ago(age) + ")");
+    var k = [0, 0, 0], ss = list(m.seats), age = (M.data.serverTime - m.ended) + (now() - M.gotAt) / 1000;
+    for (i = 0; i < ss.length; i++) { if (ss[i].team == 1 || ss[i].team == 2) { k[ss[i].team] += ss[i].kills || 0; } }
+    score.appendChild(make("span", "t1", k[own]));
+    score.appendChild(document.createTextNode(" : "));
+    score.appendChild(make("span", "t2", k[3 - own]));
+    var words = [M.id == WATCHED ? "Watched" : "", typeName(m), clock(m.durationSec), ago(age), endText(m)];
+    for (i = 0; i < words.length; i++) { if (words[i]) { line.appendChild(make("span", "", words[i])); } }
+    var why = reasonText(m.reason);
+    line = more;
+    setText(line, (m.kindName || m.kind) + (m.rules ? " (Rules: " + m.rules + ")" : "") + SEP + m.map + SEP + dateText(m.ended) +
+            (m.winner ? SEP + winText(m) : why ? SEP + why : ""));
     var badge = mapBadge(m);
     if (badge) { line.appendChild(badge); }
     var tab = null;
-    for (var i = 0; i < TABS.length; i++) { if (TABS[i].id == M.tab) { tab = TABS[i]; } }
+    for (i = 0; i < TABS.length; i++) { if (TABS[i].id == M.tab) { tab = TABS[i]; } }
     if (!tab) { tab = TABS[0]; M.tab = tab.id; }
     if (tab.id == "overview") {
       renderOverview(body, m);
@@ -877,22 +964,30 @@
   }
 
   function renderTabs() {
-    var bar = clearNode(el("tabs"));
+    var bar = clearNode(el("tabs")), tr = make("tr", ""), td;
     for (var i = 0; i < TABS.length; i++) {
-      bar.appendChild(link(TABS[i].name, (TABS[i].id == M.tab ? "on" : "") + (TABS[i].narrow ? " narrow" : ""), (function (id) { return function () { setTab(id); }; })(TABS[i].id)));
+      if (i) { tr.appendChild(make("td", "gap")); }
+      td = make("td", "");
+      td.style.width = TABS[i].wide + "%";
+      td.appendChild(link(TABS[i].name, TABS[i].id == M.tab ? "on" : "", (function (id) { return function () { setTab(id); }; })(TABS[i].id)));
+      tr.appendChild(td);
     }
+    bar.appendChild(make("tbody", "")).appendChild(tr);
   }
 
   function section(parent, title, more) {
-    var s = make("div", "sect"), h = make("h2", "head", title);
-    if (more) { h.appendChild(make("span", "more", more)); }
-    s.appendChild(h);
+    var s = make("div", "sect panel"), h;
+    if (title) {
+      h = make("div", "strip", title);
+      if (more) { h.appendChild(make("span", "more", more)); }
+      s.appendChild(h);
+    }
     parent.appendChild(s);
     return s;
   }
 
   function noneBox(parent, text) {
-    parent.appendChild(make("div", "panel none", text || "Not recorded for this match."));
+    parent.appendChild(make("div", "none", text || "Not recorded for this match."));
   }
 
   function has(s, key) { return s.stats && typeof s.stats[key] == "number"; }
@@ -982,25 +1077,33 @@
     } else {
       rows = groupRows(m, group);
     }
-    var s = section(parent, group.title, group.cc ? "after tenacity, in seconds" : "");
-    if (!rows.length) { noneBox(s); return; }
-    s.appendChild(grid(m, rows));
+    if (!rows.length) { noneBox(section(parent, group.title)); return; }
+    section(parent).appendChild(grid(m, rows, group.title, group.cc ? "in seconds, after tenacity" : ""));
   }
 
-  // A table with a row per stat and a column per seat (team 1, then team 2); the row's best value stands out.
-  function grid(m, rows) {
-    var ss = ordered(m), t = make("table", "grid panel"), cg = make("colgroup", "");
-    var labW = EMBED ? 190 : 230;
+  // A player over a column: the portrait, the name in the team's colour.
+  function seatHead(m, s, tag) {
+    var b = make(tag, (s.you ? "mine" : ""));
+    b.appendChild(portrait(s, 31));
+    b.appendChild(make("div", "n t" + side(m, s.team), seatName(s)));
+    return b;
+  }
+
+  // A table with a row per stat and a column per seat (the own team first); the row's best value stands out.
+  function grid(m, rows, title, note) {
+    var ss = ordered(m), t = make("table", "grid"), cg = make("colgroup", ""), i;
     var c0 = make("col", "");
-    c0.style.width = labW + "px";
+    c0.style.width = (EMBED ? 234 : 240) + "px";
     cg.appendChild(c0);
-    for (var i = 0; i < ss.length; i++) { cg.appendChild(make("col", "")); }
+    for (i = 0; i < ss.length; i++) { cg.appendChild(make("col", "")); }
     t.appendChild(cg);
-    var hr = make("tr", "");
-    hr.appendChild(make("th", "lab", ""));
+    function cls(i) { return (ss[i].you ? " mine" : "") + (i && ss[i].team != ss[i - 1].team ? " next" : ""); }
+    var hr = make("tr", ""), lab = make("th", "lab", title);
+    if (note) { lab.appendChild(make("span", "sub", note)); }
+    hr.appendChild(lab);
     for (i = 0; i < ss.length; i++) {
-      var th = make("th", "t" + ss[i].team + (ss[i].you ? " mine" : ""), shaperOf(ss[i]));
-      th.appendChild(make("span", "sub", seatName(ss[i])));
+      var th = seatHead(m, ss[i], "th");
+      th.className = cls(i);
       hr.appendChild(th);
     }
     var thead = make("thead", "");
@@ -1014,14 +1117,8 @@
         if (has(ss[i], key) && (best == null || ss[i].stats[key] > best)) { best = ss[i].stats[key]; }
       }
       for (i = 0; i < ss.length; i++) {
-        var td;
-        if (has(ss[i], key)) {
-          var v = ss[i].stats[key];
-          td = make("td", (v == best && v > 0 ? "best" : "") + (ss[i].you ? " mine" : ""), statText(key, v));
-        } else {
-          td = make("td", "dash" + (ss[i].you ? " mine" : ""), "-");
-        }
-        tr.appendChild(td);
+        var v = has(ss[i], key) ? ss[i].stats[key] : null;
+        tr.appendChild(make("td", (v == null ? "dash" : v == best && v > 0 ? "best" : "") + cls(i), v == null ? "-" : statText(key, v)));
       }
       tb.appendChild(tr);
     }
@@ -1029,42 +1126,56 @@
     return t;
   }
 
+  // The players to choose from: the whole match's columns, the chosen one marked.
+  function seatPicker(parent, m, seats, pick) {
+    var t = make("table", ""), tr = make("tr", "");
+    t.id = "seatPick";
+    for (var i = 0; i < seats.length; i++) {
+      var td = seatHead(m, seats[i], "td");
+      td.className = seats[i] == pick ? "on" : "";
+      td.onclick = (function (seat) { return function () { M.seat = seat; renderMatch(); }; })(seats[i].seat);
+      tr.appendChild(td);
+    }
+    t.appendChild(make("tbody", "")).appendChild(tr);
+    parent.appendChild(t);
+  }
+
+  // The start of a player's line: the portrait with the level, the name, the Shaper.
+  function seatCell(p) {
+    var td = make("td", "name"), b = make("div", "seat"), sh = make("div", "s", shaperOf(p) + (p.roleName && !(p.role > 0) ? SEP + p.roleName : ""));
+    b.appendChild(portrait(p, 31, p.level));
+    if (p.bot && seatName(p) != "Bot") { sh.appendChild(make("span", "tag", "bot")); }
+    if (p.left) { sh.appendChild(make("span", "tag", "left")); }
+    b.appendChild(make("div", "n", seatName(p)));
+    b.appendChild(sh);
+    td.appendChild(b);
+    return td;
+  }
+
   // ---- Overview: the scoreboard and the stats no tab shows -----------------------------------------------
   function renderOverview(parent, m) {
     var extra = OVERVIEW_KEYS;
-    var extraHead = ["DAMAGE", "TAKEN", "HEALING", "TIME DEAD"];
-    var shown = [];
+    var extraHead = ["Damage", "Taken", "Healing", "Time dead"];
+    var shown = [], all = ordered(m), own = ownTeam(m);
     for (var e = 0; e < extra.length; e++) { if (anyHas(m, extra[e])) { shown.push(e); } }
-    var withItems = anySeatItems(m);   // the ITEMS column: only for a match that recorded inventories
-    for (var team = 1; team <= 2; team++) {
-      var ss = [], all = ordered(m);
-      for (var i = 0; i < all.length; i++) { if (all[i].team == team) { ss.push(all[i]); } }
+    var withItems = anySeatItems(m);   // the items' column: only for a match that recorded inventories
+    for (var n = 0; n < 2; n++) {
+      var team = n ? 3 - own : own, ss = [], i;
+      for (i = 0; i < all.length; i++) { if (all[i].team == team) { ss.push(all[i]); } }
       if (!ss.length) { continue; }
-      var won = m.winner == team, k = 0, d = 0, a = 0;
-      for (i = 0; i < ss.length; i++) { k += ss[i].kills; d += ss[i].deaths; a += ss[i].assists; }
-      var s = section(parent, "TEAM " + team + (won ? SEP + "VICTORY" : m.winner ? SEP + "DEFEAT" : ""),
-                      k + " / " + d + " / " + a);
-      s.firstChild.className = "head t" + team;
-      var t = make("table", "grid score panel"), cg = make("colgroup", "");
-      var widths = EMBED ? [190, 150, 50, 100, 60, 80] : [230, 170, 60, 110, 70, 90];
-      if (withItems) {   // narrower name columns, so the items and the four detail columns fit the review's panel too
-        widths = EMBED ? [150, 128, 50, 84, 46, 64] : [170, 150, 50, 90, 50, 70];
-      }
-      for (i = 0; i < widths.length; i++) {
-        var c = make("col", "");
-        if (i > 0 || shown.length || withItems) { c.style.width = widths[i] + "px"; }   // else the name takes the rest
+      var t = make("table", "score"), cg = make("colgroup", "");
+      var widths = [withItems ? 0 : 192, 50, withItems ? itemsCellWidth() : 0].concat( [EMBED ? 92 : 104, 48, 66]);
+      for (i = 0; i < widths.length + shown.length; i++) {
+        var c = make("col", ""), w = i < widths.length ? widths[i] : EMBED ? 81 : 88;
+        if (w) { c.style.width = w + "px"; }   // the name takes the rest, without items the place they would have
         cg.appendChild(c);
       }
-      if (withItems) {
-        var ci = make("col", "");
-        ci.style.width = itemsCellWidth() + "px";
-        cg.appendChild(ci);
-      }
-      for (i = 0; i < shown.length; i++) { cg.appendChild(make("col", "")); }
       t.appendChild(cg);
-      var hr = make("tr", ""), heads = ["PLAYER", "SHAPER", "LEVEL", "K / D / A", "CS", "VIM"];
-      for (i = 0; i < heads.length; i++) { hr.appendChild(make("th", i < 2 ? "lab" : "", heads[i])); }
-      if (withItems) { hr.appendChild(make("th", "lab", "ITEMS")); }
+      var hr = make("tr", "top" + (n + 1)), heads = ["K / D / A", "CS", "Vim"];
+      var th = make("th", "team t" + (n + 1), teamName(m, team));
+      th.colSpan = 3;
+      hr.appendChild(th);
+      for (i = 0; i < heads.length; i++) { hr.appendChild(make("th", "", heads[i])); }
       for (i = 0; i < shown.length; i++) { hr.appendChild(make("th", "", extraHead[shown[i]])); }
       var thead = make("thead", "");
       thead.appendChild(hr);
@@ -1072,38 +1183,35 @@
       var tb = make("tbody", "");
       for (i = 0; i < ss.length; i++) {
         var p = ss[i], tr = make("tr", p.you ? "mine" : "");
-        var nm = make("td", "lab name", seatName(p));
-        if (p.you) { nm.appendChild(make("span", "tag you", "you")); }
-        if (p.bot) { nm.appendChild(make("span", "tag", "bot")); }
-        if (p.left) { nm.appendChild(make("span", "tag", "left")); }
-        tr.appendChild(nm);
-        tr.appendChild(make("td", "lab name t" + team, shaperOf(p) + (p.roleName ? SEP + p.roleName : "")));
-        tr.appendChild(make("td", "", p.level));
-        tr.appendChild(make("td", "", p.kills + " / " + p.deaths + " / " + p.assists));
-        tr.appendChild(make("td", "", num(p.cs)));
-        tr.appendChild(make("td", "", num(p.gold)));
-        if (withItems) { tr.appendChild(itemsCell(p)); }
+        tr.appendChild(seatCell(p));
+        var rt = make("td", "");
+        if (p.role > 0 && p.role < ROLE_WORDS.length) { rt.appendChild(load(make("img", "role"), "profileart/role_" + Math.floor(p.role) + ".png")); }
+        tr.appendChild(rt);
+        tr.appendChild(withItems ? itemsCell(p) : make("td", ""));
+        tr.appendChild(make("td", "kda", p.kills + " / " + p.deaths + " / " + p.assists));
+        tr.appendChild(make("td", "pay", num(p.cs)));
+        tr.appendChild(make("td", "pay", num(p.gold)));
         for (var x = 0; x < shown.length; x++) {
           var key = extra[shown[x]];
-          tr.appendChild(has(p, key) ? make("td", "", statText(key, p.stats[key])) : make("td", "dash", "-"));
+          tr.appendChild(has(p, key) ? make("td", "", /Ms$/.test(key) ? clock(p.stats[key] / 1000) : statText(key, p.stats[key])) : make("td", "dash", "-"));
         }
         tb.appendChild(tr);
       }
       t.appendChild(tb);
-      s.appendChild(t);
+      section(parent).appendChild(t);
     }
     if (!shown.length) {
-      parent.appendChild(make("div", "muted small", "Damage, healing and the other detailed stats were not recorded for this match."));
+      parent.appendChild(make("div", "none", "Damage, healing and the other detailed stats were not recorded for this match."));
     }
     var gs = TABS[0].groups;   // the overview's own groups: a section only when some seat has one of its keys
     for (var g = 0; g < gs.length; g++) {
       var rows = groupRows(m, gs[g]);
-      if (rows.length) { section(parent, gs[g].title).appendChild(grid(m, rows)); }
+      if (rows.length) { section(parent).appendChild(grid(m, rows, gs[g].title)); }
     }
     var other = [], keys = allKeys(m);
     for (var j = 0; j < keys.length; j++) { if (!knownKey(keys[j])) { other.push({ key: keys[j], sub: false }); } }
     if (other.length) {
-      section(parent, "Other stats").appendChild(grid(m, other));
+      section(parent).appendChild(grid(m, other, "Other stats"));
     }
   }
 
@@ -1116,7 +1224,7 @@
   var SLOTS = 11, ITEM_SLOTS = 6, SPELL_SLOTS = 3;
   var BUY_KINDS = { buy: "", sell: "Sold", undo: "Undone (refunded)" };
 
-  function iconSize() { return EMBED ? 20 : 22; }
+  function iconSize() { return 24; }
 
   // An item's box: its first letter, covered by its picture when the server has one; an empty slot without an item.
   // The item's name and details are its tooltip (tipOn), never a title attribute.
@@ -1315,7 +1423,7 @@
   function seatHasItemData(s) { return list(s.items).length > 0 || list(s.purchases).length > 0 || has(s, "purchasesDropped"); }
 
   // The scoreboard's cell: the six item slots, then the three battle spells (as the game's own scoreboard).
-  function itemsCellWidth() { return (ITEM_SLOTS + SPELL_SLOTS) * (iconSize() + 2) + 6 + 12; }
+  function itemsCellWidth() { return (ITEM_SLOTS + SPELL_SLOTS) * (iconSize() + 3) + 10 + 16; }
 
   function itemsCell(s) {
     var td = make("td", "items"), slots = seatSlots(s), sz = iconSize();
@@ -1333,32 +1441,25 @@
   function renderItems(parent, m) {
     var ss = ordered(m), withData = [], i;
     for (i = 0; i < ss.length; i++) { if (seatHasItemData(ss[i])) { withData.push(ss[i]); } }
-    var s = section(parent, "Items");
-    if (!withData.length) { noneBox(s); return; }
+    if (!withData.length) { noneBox(section(parent, "Items")); return; }
     var pick = null;
     for (i = 0; i < withData.length; i++) { if (withData[i].seat == M.seat) { pick = withData[i]; } }
     if (!pick) { for (i = 0; i < withData.length; i++) { if (withData[i].you) { pick = withData[i]; } } }
     if (!pick) { pick = withData[0]; }
-    var chips = make("div", "");
-    chips.id = "seatPick";
-    for (i = 0; i < withData.length; i++) {
-      chips.appendChild(link(shaperOf(withData[i]) + " (" + seatName(withData[i]) + ")", "chip" + (withData[i] == pick ? " on" : ""),
-        (function (seat) { return function () { M.seat = seat; renderMatch(); }; })(withData[i].seat)));
-    }
-    s.appendChild(chips);
+    seatPicker(section(parent), m, withData, pick);
 
     // at the end of the match: items, battle spells, consumables
     var end = section(parent, "At the end of the match"), slots = seatSlots(pick);
-    var groups = [["ITEMS", 0, ITEM_SLOTS], ["BATTLE SPELLS", ITEM_SLOTS, ITEM_SLOTS + SPELL_SLOTS], ["CONSUMABLES", ITEM_SLOTS + SPELL_SLOTS, SLOTS]];
+    var groups = [["Items", 0, ITEM_SLOTS], ["Battle spells", ITEM_SLOTS, ITEM_SLOTS + SPELL_SLOTS], ["Consumables", ITEM_SLOTS + SPELL_SLOTS, SLOTS]];
     if (!list(pick.items).length) {
       noneBox(end, "No items at the end of the match.");
     } else {
-      var box = make("div", "panel tiles");
+      var box = make("div", "tiles");
       for (var g = 0; g < groups.length; g++) {
         var grp = make("div", "grp");
         grp.appendChild(make("div", "what", groups[g][0]));
         for (var k = groups[g][1]; k < groups[g][2]; k++) {
-          var tile = make("div", "tile"), tbox = itemIcon(slots[k], EMBED ? 32 : 40);
+          var tile = make("div", "tile"), tbox = itemIcon(slots[k], 40);
           tile.appendChild(tbox);
           tile.appendChild(make("div", "nm", slots[k] ? slots[k].name || "?" : ""));
           if (slots[k]) { tipOn(tile, slots[k], tbox); }
@@ -1375,14 +1476,14 @@
     if (!xs.length) {
       noneBox(buys, "No purchases recorded for this player.");
     } else {
-      var t = make("table", "buys panel"), cg = make("colgroup", ""), widths = [70, EMBED ? 34 : 40, 0, 180];
+      var t = make("table", "buys"), cg = make("colgroup", ""), widths = [70, 40, 0, 180];
       for (i = 0; i < widths.length; i++) { var c = make("col", ""); if (widths[i]) { c.style.width = widths[i] + "px"; } cg.appendChild(c); }
       t.appendChild(cg);
       var tb = make("tbody", "");
       for (i = 0; i < xs.length; i++) {
         var x = xs[i] || {}, kind = BUY_KINDS.hasOwnProperty(x.kind) ? x.kind : "buy", tr = make("tr", kind);
         tr.appendChild(make("td", "when", msClock(x.ms)));
-        var it = make("td", "ic"), rbox = itemIcon(x, EMBED ? 20 : 24);
+        var it = make("td", "ic"), rbox = itemIcon(x, 24);
         it.appendChild(rbox);
         tr.appendChild(it);
         tipOn(tr, x, rbox, tr);
@@ -1410,22 +1511,16 @@
   function renderSources(parent, m, group) {
     var what = group.sources, ss = ordered(m), withSrc = [];
     for (var i = 0; i < ss.length; i++) { if (sourcesOf(ss[i], what).length) { withSrc.push(ss[i]); } }
-    var s = section(parent, group.title);
-    if (!withSrc.length) { noneBox(s); return; }
+    if (!withSrc.length) { noneBox(section(parent, group.title)); return; }
     var pick = null;
     for (i = 0; i < withSrc.length; i++) { if (withSrc[i].seat == M.seat) { pick = withSrc[i]; } }
     if (!pick) { for (i = 0; i < withSrc.length; i++) { if (withSrc[i].you) { pick = withSrc[i]; } } }
     if (!pick) { pick = withSrc[0]; }
-    var chips = make("div", "");
-    chips.id = "seatPick";
-    for (i = 0; i < withSrc.length; i++) {
-      chips.appendChild(link(shaperOf(withSrc[i]) + " (" + seatName(withSrc[i]) + ")", "chip" + (withSrc[i] == pick ? " on" : ""),
-        (function (seat) { return function () { M.seat = seat; renderMatch(); }; })(withSrc[i].seat)));
-    }
-    s.appendChild(chips);
+    var s = section(parent, group.title, shaperOf(pick) + SEP + seatName(pick));
+    seatPicker(s, m, withSrc, pick);
     var xs = sourcesOf(pick, what), total = 0, top = xs[0][what];
     for (i = 0; i < xs.length; i++) { total += xs[i][what]; }
-    var t = make("table", "src panel"), cg = make("colgroup", ""), widths = [230, 120, 0, 90, 60];
+    var t = make("table", "src"), cg = make("colgroup", ""), widths = [230, 120, 0, 90, 60];
     for (i = 0; i < widths.length; i++) { var c = make("col", ""); if (widths[i]) { c.style.width = widths[i] + "px"; } cg.appendChild(c); }
     t.appendChild(cg);
     var tb = make("tbody", "");
@@ -1493,11 +1588,11 @@
   }
 
   function renderLead(parent, m, tl, sec) {
-    var g = teamGold(m, tl), s = section(parent, "Vim lead", "team 1 above the line, team 2 below");
+    var own = ownTeam(m), g = teamGold(m, tl), s = section(parent, "Vim lead", teamName(m, own) + " above the line, " + teamName(m, 3 - own).toLowerCase() + " below");
     if (!g[1] || !g[2]) { noneBox(s, "Not recorded for this match (the vim of one team is missing)."); return; }
     var n = sec.length, diff = [], top = 1, i;
-    for (i = 0; i < n; i++) { diff.push((g[1][i] || 0) - (g[2][i] || 0)); top = Math.max(top, Math.abs(diff[i])); }
-    var box = make("div", "graph panel"), W = EMBED ? 1040 : 1110, w = Math.max(2, Math.floor((W - 60) / n));
+    for (i = 0; i < n; i++) { diff.push((g[own][i] || 0) - (g[3 - own][i] || 0)); top = Math.max(top, Math.abs(diff[i])); }
+    var box = make("div", "graph"), W = (s.clientWidth || 1054) - 26, w = Math.max(2, Math.floor((W - 60) / n));
     box.appendChild(make("div", "mid", ""));
     for (i = 0; i < n; i++) {
       var h = Math.round(74 * Math.abs(diff[i]) / top), b = make("div", "b " + (diff[i] >= 0 ? "b1" : "b2"));
@@ -1505,12 +1600,12 @@
       b.style.width = Math.max(1, w - 2) + "px";
       b.style.height = Math.max(h, diff[i] ? 1 : 0) + "px";
       b.style.top = (diff[i] >= 0 ? 80 - h : 81) + "px";
-      b.title = clock(sec[i]) + ": " + (diff[i] >= 0 ? "team 1 +" : "team 2 +") + num(Math.abs(diff[i]));
+      b.title = clock(sec[i]) + ": " + teamName(m, diff[i] >= 0 ? own : 3 - own) + " +" + num(Math.abs(diff[i]));
       box.appendChild(b);
       var every = n > 40 ? 10 : 5;
       if ((i + 1) % every == 0 || i == 0) {
         var ax = make("div", "ax", Math.round(sec[i] / 60) + "'");
-        ax.style.left = (50 + i * w) + "px";
+        ax.style.left = (50 + i * w + Math.floor(w / 2)) + "px";
         box.appendChild(ax);
       }
     }
@@ -1531,8 +1626,7 @@
     if (!have.length) { noneBox(s); return; }
     var metric = have[0][0];
     for (i = 0; i < have.length; i++) { if (have[i][0] == M.metric) { metric = M.metric; } }
-    var chips = make("div", "");
-    chips.id = "seatPick";
+    var chips = make("div", "picks");
     for (i = 0; i < have.length; i++) {
       chips.appendChild(link(have[i][1], "chip" + (have[i][0] == metric ? " on" : ""),
         (function (v) { return function () { M.metric = v; renderMatch(); }; })(have[i][0])));
@@ -1547,22 +1641,22 @@
     }
     rows.sort(function (a, b) {
       var ta = a.seat ? a.seat.team : 3, tb = b.seat ? b.seat.team : 3;
-      return ta != tb ? ta - tb : a.idx - b.idx;
+      return ta != tb ? side(m, ta) - side(m, tb) : a.idx - b.idx;
     });
-    var t = make("table", "grid spark panel"), cg = make("colgroup", ""), widths = [EMBED ? 190 : 230, 0, 90];
+    var t = make("table", "score spark"), cg = make("colgroup", ""), widths = [220, 0, 90];
     for (i = 0; i < widths.length; i++) { var c = make("col", ""); if (widths[i]) { c.style.width = widths[i] + "px"; } cg.appendChild(c); }
     t.appendChild(cg);
-    var tb = make("tbody", ""), W = (EMBED ? 1040 : 1110) - widths[0] - widths[2] - 20, n = sec.length;
+    var tb = make("tbody", ""), W = (s.clientWidth || 1054) - widths[0] - widths[2] - 12, n = sec.length;
     var w = Math.max(1, Math.floor(W / n));
     for (j = 0; j < rows.length; j++) {
       var r = rows[j], team = r.seat ? r.seat.team : 1, tr = make("tr", r.seat && r.seat.you ? "mine" : "");
-      tr.appendChild(make("td", "lab t" + team, r.seat ? shaperOf(r.seat) + SEP + seatName(r.seat) : "seat " + r.idx));
+      tr.appendChild(r.seat ? seatCell(r.seat) : make("td", "", "seat " + r.idx));
       var cellBox = make("td", ""), box = make("div", "sparkbox");
       for (i = 0; i < r.v.length && i < n; i++) {
-        var b = make("div", "s" + team);
+        var b = make("div", "s" + side(m, team));
         b.style.left = (i * w) + "px";
         b.style.width = Math.max(1, w - 1) + "px";
-        b.style.height = Math.max(1, Math.round(22 * r.v[i] / top)) + "px";
+        b.style.height = Math.max(1, Math.round(24 * r.v[i] / top)) + "px";
         box.appendChild(b);
       }
       cellBox.appendChild(box);
@@ -1577,9 +1671,9 @@
   function eventText(m, e) {
     switch (e.kind) {
     case "kill": return e.a >= 0 ? who(m, e.a) + " killed " + who(m, e.b) : who(m, e.b) + " died";
-    case "structure": return "Team " + e.a + " destroyed a structure";
-    case "well": return "Team " + e.a + " took a well";
-    case "guardian": return "Team " + e.a + " brought down the Guardian";
+    case "structure": return teamName(m, e.a) + " destroyed a structure";
+    case "well": return teamName(m, e.a) + " took a well";
+    case "guardian": return teamName(m, e.a) + " brought down the Guardian";
     }
     return e.kind;
   }
@@ -1587,15 +1681,15 @@
   function eventClass(m, e) {
     if (e.kind == "kill") {
       var s = seatByIndex(m, e.a >= 0 ? e.a : e.b);
-      return s ? "t" + (e.a >= 0 ? s.team : 3 - s.team) : "";
+      return s ? "t" + side(m, e.a >= 0 ? s.team : 3 - s.team) : "";
     }
-    return e.a == 1 || e.a == 2 ? "t" + e.a : "";
+    return e.a == 1 || e.a == 2 ? "t" + side(m, e.a) : "";
   }
 
   function renderEvents(parent, m, tl) {
     var es = list(tl.events), s = section(parent, "Events", es.length ? es.length + " events" : "");
     if (!es.length) { noneBox(s); return; }
-    var box = make("div", "panel");
+    var box = make("div", "");
     box.id = "events";
     for (var i = 0; i < es.length; i++) {
       var p = make("p", eventClass(m, es[i]));
@@ -1615,14 +1709,13 @@
       c[e.a][e.kind] = (c[e.a][e.kind] || 0) + 1;
       any = true;
     }
-    var s = section(parent, title);
-    if (!any) { noneBox(s); return; }
-    var t = make("table", "grid panel"), rows = [["structure", "Structures destroyed"], ["well", "Wells taken"], ["guardian", "Guardian brought down"]];
-    t.style.width = EMBED ? "460px" : "520px";
+    if (!any) { noneBox(section(parent, title)); return; }
+    var s = section(parent), own = ownTeam(m), t = make("table", "grid"), rows = [["structure", "Structures destroyed"], ["well", "Wells taken"], ["guardian", "Guardian brought down"]];
+    s.style.width = "520px";
     var hr = make("tr", "");
-    hr.appendChild(make("th", "lab", ""));
-    hr.appendChild(make("th", "t1", "TEAM 1"));
-    hr.appendChild(make("th", "t2", "TEAM 2"));
+    hr.appendChild(make("th", "lab", title));
+    hr.appendChild(make("th", "t1", teamName(m, own)));
+    hr.appendChild(make("th", "t2", teamName(m, 3 - own)));
     var thead = make("thead", "");
     thead.appendChild(hr);
     t.appendChild(thead);
@@ -1630,8 +1723,8 @@
     for (var r = 0; r < rows.length; r++) {
       var tr = make("tr", "");
       tr.appendChild(make("td", "lab", rows[r][1]));
-      tr.appendChild(make("td", "", c[1][rows[r][0]] || 0));
-      tr.appendChild(make("td", "", c[2][rows[r][0]] || 0));
+      tr.appendChild(make("td", "", c[own][rows[r][0]] || 0));
+      tr.appendChild(make("td", "", c[3 - own][rows[r][0]] || 0));
       tb.appendChild(tr);
     }
     t.appendChild(tb);
@@ -1654,8 +1747,7 @@
     var id = matchFromHash();
     el("listView").style.display = id ? "none" : "block";
     el("matchView").style.display = id ? "block" : "none";
-    setText("pageTitle", id ? (id == WATCHED ? "WATCHED MATCH" : "MATCH") : "RECENT GAMES");
-    el("backLink").style.display = id ? "inline-block" : "none";
+    el("top").style.display = id ? "none" : "block";   // a match has its links in its own header
     bottomNav(!!id);
     window.scrollTo(0, 0);
     if (id) {
@@ -1697,7 +1789,7 @@
 
   window.onload = function () {
     EMBED = param("embed") == "1";
-    if (EMBED) { document.body.className = "embed"; el("homeLink").style.display = "none"; }
+    if (EMBED) { document.body.className = "embed"; el("homeLink").style.display = el("matchHome").style.display = "none"; }
     ME = clientCall("getLocalPlayerName") || param("me") || "";
     var n = parseInt(param("n"), 10);
     if (n >= 1 && n <= 50) { PAGE_N = n; }
@@ -1708,7 +1800,7 @@
     setText("build", clientCall("getBuildVersion") || "?");
     if ("onhashchange" in window) { window.onhashchange = route; } else { setInterval(route, 300); }
     if (param("latest") == "1" && !matchFromHash()) {
-      setText("pageTitle", "MATCH");
+      el("top").style.display = "none";
       el("listView").style.display = "none";
       el("matchView").style.display = "none";
       openLatest();
@@ -1721,9 +1813,8 @@
 <body>
 <div class="wrap">
   <div id="top">
-    <h1 id="pageTitle" class="head">RECENT GAMES</h1>
+    <h1 id="pageTitle" class="head">Recent games</h1>
     <div id="nav">
-      <a id="backLink" onclick="return showList();" style="display: none">&larr; Recent games</a>
       <a id="homeLink" onclick="return goHome();">Home</a>
     </div>
   </div>
@@ -1740,13 +1831,19 @@
   </div>
 
   <div id="matchView" style="display: none">
-    <div id="matchHead" class="panel">
+    <div id="matchHead">
+      <div id="matchFig" class="fig"></div>
       <div class="shade"></div>
+      <div class="edge"></div>
+      <div id="matchPor"></div>
       <div id="matchTitle" class="head">Loading...</div>
       <div id="matchLine"></div>
+      <div id="score" class="head"></div>
+      <div id="matchNav"><a class="btn" onclick="return showList();">Recent games</a><a id="matchHome" class="btn short" onclick="return goHome();">Home</a></div>
     </div>
-    <div id="tabs"></div>
+    <table id="tabs"></table>
     <div id="tabBody"></div>
+    <div id="matchMore"></div>
   </div>
   <!-- The links again at the bottom: after Load more (or on a long tab) the top ones are scrolled away, and the
        client's Dawngate logo doesn't leave this page (seen in the live check). Not in the embed. -->

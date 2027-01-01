@@ -265,11 +265,13 @@
   #rank { display: none; position: absolute; left: 217px; height: 60px; white-space: nowrap; z-index: 5; }
   #rank img { position: absolute; left: 0; top: 0; width: 51px; height: 60px; }
   #rank div { position: absolute; left: 63px; }
-  #rank .press { left: 0; top: 16px; width: 142px; height: 31px; line-height: 32px; border: 1px solid #0b0a0b; text-align: center; font-size: 15px; cursor: pointer; color: #f1ece4;
+  #rank .press { left: 0; top: 14px; width: 142px; height: 31px; line-height: 32px; border: 1px solid #0b0a0b; text-align: center; font-size: 15px; cursor: pointer; color: #f1ece4;
          background-color: #454042; background-image: -webkit-linear-gradient(top, #575254, #353133); }
   #rank .press i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, .141); }
   #rank .press:hover { color: #ffffff; background-image: -webkit-linear-gradient(top, #6a6467, #433e40); }
-  #rank .link { cursor: pointer; color: #e58a4e; }
+  /* from the name on its left; the mastery and the picked achievements follow on its right, so it stays within two short lines */
+  #rank .from { left: -16px; top: 7px; width: 1px; height: 46px; background: rgba(255, 255, 255, .141); }
+  #rank .link { cursor: pointer; color: #e58a4e; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 13px; }
   #rank .link:hover { color: #ffb07c; }
   #rank .wait { opacity: .45; cursor: default; }
   #tip.rich { width: 300px; color: #d0d5b4; }
@@ -530,34 +532,34 @@
     var q = d.player, n, all = tiers(d.ranks), i, next = null, x;
     if (q.you && CHOSE && q.rank != CHOSE) { return; } // an answer from before the choice
     clearTimeout(choosing); n = clear(el("rank")); HITS = [];
-    RANKS = d.ranks || null; MINE = RANKS && /^[a-z]{1,16}$/.test(q.badge || "") ? q.badge : ""; WANTS = !!MINE;
+    add(n, "div", "from"); RANKS = d.ranks || null; MINE = RANKS && /^[a-z]{1,16}$/.test(q.badge || "") ? q.badge : ""; WANTS = !!MINE;
     if (q.you && q.rank == "hidden") {
       MINE = ""; WANTS = true;
       x = add(n, "div", "press", "Show my rank"); add(x, "i"); choice(x, "shown");
-      x = add(n, "div", "say", "Your rank is hidden from you and from everyone else."); x.style.cssText = "left:157px;top:23px;font-size:14px;line-height:18px;color:#a9a197";
+      x = add(n, "div", "say", "Your rank is hidden from you and from everyone else."); x.style.cssText = "left:157px;top:21px;font-size:14px;line-height:18px;color:#a9a197";
       rankPlace(); return;
     }
     if (!MINE) {
       n.style.display = "none";
       if (q.you && q.rank == "shown") { // too few rated players for badges
-        WANTS = true; x = add(n, "div", "hi", q.rating ? "Rating " + num(q.rating).replace(",", "") : "Unranked"); x.style.cssText = "left:0;top:23px;font-size:14px;line-height:18px;color:#e6dfd4";
-        hideLink(x); rankPlace();
+        WANTS = true; x = add(n, "div", "hi", q.rating ? "Rating " + num(q.rating).replace(",", "") : "Unranked"); x.style.cssText = "left:0;top:21px;font-size:14px;line-height:18px;color:#e6dfd4";
+        hideLink(x, 22); rankPlace();
       }
       return;
     }
     x = n.appendChild(rankPic(MINE, (parseFloat(document.body.style.zoom) || 1) > 1.7)); HITS.push(x); tipFor(x, "b", "Rank badges");
-    x = add(n, "div", "m hi", rankName(MINE)); x.style.cssText = "top:" + (q.rating || q.you && q.rank ? 4 : 17) + "px;font-size:21px;line-height:26px";
+    x = add(n, "div", "m hi", rankName(MINE)); x.style.cssText = "top:" + (q.rating ? 4 : 15) + "px;font-size:20px;line-height:26px";
+    if (q.you && q.rank) { hideLink(x, 26); }
     if (q.rating) {
       for (i = 0; i < all.length; i++) { if (q.rating < all[i].from) { next = all[i]; } }
-      x = add(n, "div", "hi", "Rating " + num(q.rating).replace(",", "")); x.style.cssText = "top:31px;font-size:14px;line-height:18px;color:#e6dfd4"; i = x;
+      x = add(n, "div", "hi", "Rating " + num(q.rating).replace(",", "")); x.style.cssText = "top:31px;font-size:14px;line-height:18px;color:#e6dfd4";
       if (next && q.you && MINE != "wood") { x = add(x, "span", "", rankName(next.id) + " starts at " + next.from); x.style.cssText = "margin-left:10px;color:#a9a197"; }
-      if (q.you && q.rank) { hideLink(i); }
-    } else if (q.you && q.rank) { x = add(n, "div", ""); x.style.cssText = "top:31px;font-size:14px;line-height:18px"; hideLink(x); }
+    }
     rankPlace();
   }
   // ---- the player's own choice: ProfilePage reads "|on" or "|off" as the clicked name and tells the server
   var CHOSE = "", choosing = 0, HITS = [];      // the last choice the server has; what takes the pointer in the header
-  function hideLink(p) { var x = add(p, "span", "link", "Hide my rank"); if (p.childNodes.length > 1) { x.style.marginLeft = "22px"; } choice(x, "hidden"); }
+  function hideLink(p, gap) { var x = add(p, "span", "link", "Hide my rank"); x.style.marginLeft = gap + "px"; choice(x, "hidden"); }
   function choice(n, to) {
     HITS.push(n);
     n.onclick = function () {
@@ -594,7 +596,7 @@
   function rankPlace() {
     var n = el("rank");
     n.style.display = WANTS && HEAD && TOP >= 67 ? "block" : "none";
-    n.style.top = TOP - 67 + "px"; n.style.left = Math.max(217, NAMED + 14) + "px";
+    n.style.top = TOP - 67 + "px"; n.style.left = Math.max(217, NAMED + 30) + "px";
   }
   function rankTip(b) {
     var all = tiers(RANKS), i, y = 40, low = all.length ? all[all.length - 1].from : 0;
