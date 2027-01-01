@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 the OpenDawngateServer contributors.
 //
-// Options, Game tab: "Click to Level Up Abilities" (HudBar does it). One of the tab's own check boxes, beside "Attack
-// Move on Cursor". The answer is kept with the account (hud.prefs {clicklevel}); the box is only there once the server
-// said what it is, so an older server or a lost connection shows nothing. A click is kept at once, like the HUD's own
-// switches: Save and Cancel are the game's and don't know it.
+// Options, Game tab: "Level Up on Click or Key Press" (HudBar does the clicks, Dawngate.exe's keylearn piece the keys).
+// One of the tab's own check boxes, beside "Attack Move on Cursor". The answer is kept with the account (hud.prefs
+// {clicklevel}); the box is only there once the server said what it is, so an older server or a lost connection shows
+// nothing. A click is kept at once, like the HUD's own switches: Save and Cancel are the game's and don't know it.
 package {
     import flash.display.DisplayObject;
     import flash.display.DisplayObjectContainer;
@@ -17,7 +17,7 @@ package {
     public class ClickLevelOption extends MovieClip {
         private static const SKIN:String = "Options_GameSetCheckBox";
         private static const NAME:String = "DgClickLevel";
-        private static const LABEL:String = "Click to Level Up Abilities";
+        private static const LABEL:String = "Level Up on Click or Key Press";
         private static const BOX_X:Number = 610;
         private static const BOX_Y:Number = 200;
 

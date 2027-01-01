@@ -218,6 +218,17 @@ package {
             clickLevel = d != null && d.on === true;
             plusSince = [-1, -1, -1, -1];
             pressOn = -1;
+            tellKeys();
+        }
+
+        // The keys are the game's own program's (Dawngate.exe, exepatch keylearn): with the option on, the key of an
+        // ability that isn't learned yet learns it instead of casting. This is how it hears of the option. A game
+        // without that piece looks the text up, finds nothing, and its keys stay as they are.
+        private function tellKeys():void {
+            try {
+                ExternalInterface.call("Global.ForceTranslateString", clickLevel ? "^DG!KL1" : "^DG!KL0");
+            } catch (e:Error) {
+            }
         }
 
         // the "+" of ability i is fully there: it fades in, and out again once the last point is spent
@@ -2778,6 +2789,7 @@ package {
                 askPinned();
                 HudKit.call("hud.clicklevel", {}); // an older server doesn't know it: every click stays the game's
             }, {"guides.pinned": onPinned, "guides.match": onMatch, "hud.clicklevel": onClickLevel});
+            tellKeys(); // off until the server answers: the game keeps the switch from the last match
         }
 
         // The pinned guide is per Shaper. The 1.1.8 match host does not tell the server which Shaper we play, so we

@@ -411,6 +411,8 @@ type Options struct {
 	NoGameOverMusic bool
 	// NoResizeHold leaves out holding the renderer's resize while the lobby window's edge is dragged
 	NoResizeHold bool
+	// NoKeyLearn leaves out learning an unlearned ability with its own key (HUD option)
+	NoKeyLearn bool
 }
 
 // Error is a refusal: the exe isn't the expected build, or the options don't fit the profile (patch_client.py's
@@ -1294,6 +1296,32 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 		}
 		summary += fmt.Sprintf("; the lobby window resizes once when its edge is let go (cave at 0x%08x)", rhVA)
 	}
+	// --- an ability's own key learns it while it has no rank (HUD option, off until a HUD movie turns it on)
+	klSites := keyLearnSites()
+	for _, s := range klSites {
+		if err := expect(s.va, s.orig, "an ability key's hook site"); err != nil {
+			return nil, "", err
+		}
+	}
+	if !o.NoDgx && !o.NoKeyLearn {
+		if img.dllChars&0x40 != 0 || img.characteristics&0x1 == 0 {
+			return nil, "", errorf("exe is relocatable (ASLR or relocations); absolute addresses in the cave would break")
+		}
+		if !(fpsLimitState+fpsLimitStateRoom <= keyLearnState && keyLearnState+keyLearnStateRoom <= tlsVA+tlsRaw &&
+			expect(keyLearnState, make([]byte, keyLearnStateRoom), "unused .tls slack for keylearn") == nil) {
+			return nil, "", errorf("keylearn state doesn't fit into .tls's slack")
+		}
+		binary.LittleEndian.PutUint32(data[tls.headerAt+8:], tlsRaw)
+		klCode, _, _, _ := keyLearnCode()
+		klVA, err := dgxPlace(data, "keylearn", klCode)
+		if err != nil {
+			return nil, "", err
+		}
+		for _, s := range klSites {
+			write(s.va, s.new)
+		}
+		summary += fmt.Sprintf("; an ability's key learns it while the HUD's level-up option is on (cave at 0x%08x)", klVA)
+	}
 	return data, summary, nil
 }
 
@@ -1303,7 +1331,7 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 type Description map[string]string
 
 // DescriptionKeys are Description's keys in patch_client.py --show's order.
-var DescriptionKeys = []string{"redirector", "bind", "appdata", "documents", "raknet_loopback", "ca_sha256", "ca_flag", "laa", "preload", "maptable", "rating", "heaplocks", "numfmt", "averages", "fade", "dgx", "draggrab", "profilereload", "pausefx", "vanqbuff", "clockfix", "wardbush", "baseskin", "attackmovecursor", "fpslimit", "chatsfx", "winrestore", "spectimers", "shopkeep", "keycam", "fowhide", "surroundclamp", "memberinvite", "clipboard", "practicelobby", "gameovermusic", "resizehold"}
+var DescriptionKeys = []string{"redirector", "bind", "appdata", "documents", "raknet_loopback", "ca_sha256", "ca_flag", "laa", "preload", "maptable", "rating", "heaplocks", "numfmt", "averages", "fade", "dgx", "draggrab", "profilereload", "pausefx", "vanqbuff", "clockfix", "wardbush", "baseskin", "attackmovecursor", "fpslimit", "chatsfx", "winrestore", "spectimers", "shopkeep", "keycam", "fowhide", "surroundclamp", "memberinvite", "clipboard", "practicelobby", "gameovermusic", "resizehold", "keylearn"}
 
 // HostKeys are what a match host's copy must carry (setup_all.py's HOST_KEYS): its sockets are the harness's.
 var HostKeys = []string{"redirector", "appdata", "documents"}
@@ -1481,6 +1509,7 @@ func Describe(data []byte) (Description, error) {
 	out["practicelobby"] = describePracticeLobby(img)
 	out["gameovermusic"] = describeGameOverMusic(img, out["dgx"])
 	out["resizehold"] = describeResizeHold(img, out["dgx"])
+	out["keylearn"] = describeKeyLearn(img, out["dgx"])
 	return out, nil
 }
 

@@ -12,8 +12,8 @@ var OptionsTags = mustHex(optionsTagsHex)
 //go:embed options_tags.hex
 var optionsTagsHex string
 
-// ClickLevelOptionTags are the gameplay tab's second class (client_ui/options, ClickLevelOption): the "Click to Level Up
-// Abilities" check box. 2001 stays free for VanquishOption (branch shaper-select-popups-v2).
+// ClickLevelOptionTags are the gameplay tab's second class (client_ui/options, ClickLevelOption): the "Level Up on
+// Click or Key Press" check box. 2001 stays free for VanquishOption (branch shaper-select-popups-v2).
 var ClickLevelOptionTags = mustHex(clickLevelOptionTagsHex)
 
 //go:embed clickleveloption_tags.hex
