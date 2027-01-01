@@ -1111,7 +1111,12 @@ func start(cfg config) (*instance, error) {
 		describeSessionEnd(cfg, in.stopStatus != nil))
 	log.Logf("stub", "limits (PH6): %s", limitsNote)
 	log.Logf("stub", "match recorder (MATCHREC): %s", recordNote)
-	if in.discord, err = discordhook.Open(cfg.discord, discordhook.Options{Logf: func(f string, a ...any) { log.Logf("stub", f, a...) },
+	hookLog := func(f string, a ...any) { log.Logf("stub", f, a...) }
+	var openPosts *discordhook.OpenPosts // LOBBYPOST: what a crash left open
+	if cfg.dataDir != "" {
+		openPosts = discordhook.LoadOpenPosts(filepath.Join(cfg.dataDir, openPostsName), hookLog)
+	}
+	if in.discord, err = discordhook.Open(cfg.discord, discordhook.Options{Logf: hookLog, Open: openPosts,
 		UserAgent: "Dawngate-Reborn-Server/" + version.String()}); err != nil {
 		in.close()
 		log.Close()
@@ -1135,6 +1140,7 @@ func start(cfg config) (*instance, error) {
 		bz.SetDiscordLobbyCards(lobbies, blaze.LobbyCards{Draw: draw, Join: cfg.discord.LobbyJoin})
 	}
 	bz.SetDiscordLobbies(lobbies)
+	lobbies.ClearLeft(openPosts)
 	return in, nil
 }
 

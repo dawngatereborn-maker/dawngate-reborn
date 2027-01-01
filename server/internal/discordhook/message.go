@@ -30,6 +30,9 @@ type Message struct {
 	// Buttons are link buttons under the message (at most 5). Discord takes them from a plain webhook only with
 	// ?with_components=true, which the sender adds.
 	Buttons []Button `json:"-"`
+	// Open marks a message that must not outlive the server's run (a lobby's, with its Join button): Options.Open remembers
+	// it until an edit without Open, or its removal.
+	Open bool `json:"-"`
 	// Build makes the message when it is sent, in the sender's own goroutine (a message that has to draw its picture):
 	// the other fields are then ignored. An edit replaced by a newer one is never built.
 	Build func() Message `json:"-"`
