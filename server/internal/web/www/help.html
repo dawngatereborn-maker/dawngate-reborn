@@ -8,7 +8,7 @@
   lays it over the 2014 web page and its two Flash videos). It opens in a browser as well.
 
   To the class: window.dgAsk() answers "<state>|<order>". The state is "ok" once the page stands, "error: <text>" when its
-  script failed. The orders are "play", "options" and "guides": the menu screen a button leads to.
+  script failed. The orders are "play", "options", "guides" and "bug": the menu screen or the window a button leads to.
   Addresses outside the game open in the player's own browser through the client's Client object, and only those of OUTSIDE.
 
   Same rules as profile.html: self-contained, ES5, no flexbox, no inline SVG, no WebP (the web view is a 2011 WebKit).
@@ -166,7 +166,7 @@
     ["My game runs slowly", ["Open Options, then Graphics, and lower the settings one at a time. Start with the shadows.", "Close other games and videos before you play."], "Open Options", "options"],
     ["The game doesn\u2019t fill my screen", ["Open Options, then Graphics, and set Full Screen Mode to Fullscreen or Borderless Window."], "Open Options", "options"],
     ["A key does nothing", ["Open Options, then Key Bindings. Another command may be using that key.", "Reset to Defaults brings every key back."], "Open Options", "options"],
-    ["My game crashed", ["Start the game again from the launcher.", "Then tell us on Discord about the last thing you did. That helps us most."], "Join our Discord", "discord"],
+    ["My game crashed", ["Start the game again from the launcher.", "Then report the bug and tell us the last thing you did. That helps us most."], "Report a bug", "bug"],
     ["Someone is being rude", ["Click their name in chat and block them.", "Then open a report in our Discord. Only Game Masters can read it."], "Join our Discord", "discord"]];
 
   // ---- Small tools ----
@@ -538,6 +538,7 @@
       pick(0);
       s = div(p, "bar", 0, END - 110, WIDE, 110);
       lineAt(s, "Still stuck?", "H", 21, CREAM, 36, 55);
+      button(s, "dark", "Report a bug", WIDE - 512, 32, 230, function () { lead("bug"); }, "bug.png");
       button(s, "dark", "Ask on Discord", WIDE - 266, 32, 230, function () { outside(DISCORD); });
     }
   };
@@ -602,6 +603,10 @@
       rail[t[0]] = { box: n, word: pair(n, 107, 45, t[1], 21, CREAM, .04, 13, t[2], 17, "#9d968d") };
     }
     for (i = 0; i < TOPICS.length; i++) { topic(i); }
+    div(r, "rule", 0, 746, 372, 1);
+    var bug = press(div(r, "topic", 0, 747, 372, 90), function () { lead("bug"); });
+    img(bug, "bug.png", 38, 27, 32, 36);
+    pair(bug, 107, 45, "Report a bug", 21, CREAM, .04, 13, "Goes straight to the team", 17, "#9d968d");
     show("first");
   }
 

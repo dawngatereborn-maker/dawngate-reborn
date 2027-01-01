@@ -544,6 +544,35 @@ func TestHelpPageTags(t *testing.T) {
 	}
 }
 
+func TestBugReportTags(t *testing.T) {
+	// DefineSprite 2059, DoABC "bugreport", SymbolClass 2059 -> BugReport, PlaceObject3 at depth 2059
+	p := partNamed(t, "BugReport")
+	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
+	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
+		t.Fatalf("bugreport_tags.hex: %d tags, %v", len(tags), err)
+	}
+	for i, code := range []int{39, 82, 76, 70} {
+		if tags[i].code != code {
+			t.Errorf("tag %d: code %d, want %d", i, tags[i].code, code)
+		}
+	}
+	// the page, the top bar's button, the player's name, the game's web view, the web root's file, the UI channel's calls
+	for _, s := range []string{"/bug.html?embed=1", "dgAsk", "mcButtonBug", "MaxisChat.GetLocalUser", "maxis.WebView",
+		WebRootPath[len("UI/Scaleform/"):], "bug.report", "bug.sent", "bug.failed", "dgchannel.json"} {
+		if !bytes.Contains(p.Tags, []byte(s)) {
+			t.Errorf("the class lacks %q", s)
+		}
+	}
+	ps, err := pairs(p.Tags, tags[2].start, tags[2].end)
+	if err != nil || len(ps) != 1 || ps[0] != (pair{2059, "BugReport"}) || p.CharID != 2059 {
+		t.Errorf("SymbolClass %+v, %v: want 2059 -> BugReport", ps, err)
+	}
+	d := p.Tags[tags[3].start:tags[3].end]
+	if !bytes.Equal(d, cat([]byte{0x06, 0}, u16s(2059, 2059), []byte{0})) || p.Depth != 2059 {
+		t.Errorf("PlaceObject3 %x: not character 2059 at depth 2059 without a name", d)
+	}
+}
+
 // One id per class in a movie, and none of the ids the released client's own later classes have there.
 func TestClassIDsFree(t *testing.T) {
 	for _, c := range []struct {

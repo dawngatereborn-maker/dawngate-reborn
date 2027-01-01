@@ -7,7 +7,8 @@ with a later archive of its own (zz_zzChatLevel.snap in release 1.1.8 has the fr
 never shows the setup's. This script starts from the movie the copy does show and writes the result into one archive that
 sorts after every other one:
 
-    profile   ProfilePage (the Profile page) and HelpPage (the Help page) into UI/Scaleform/CDN/swf/code/UIRuntime.gfx
+    profile   ProfilePage (the Profile page), HelpPage (the Help page) and BugReport (the Bug Report window) into
+              UI/Scaleform/CDN/swf/code/UIRuntime.gfx
     guides    CollectionGuides (a Shaper's Guides tab) into the same movie, and its textures (client_ui/collection/guides)
               to UI/Scaleform/Collection/guides/
               Either of the two also puts the repo's HudInfoPing (client_ui/hudping, the HUD's chat pings) in place of the
@@ -23,7 +24,7 @@ sorts after every other one:
 
 Nothing of the copy is changed: one file is added, and deleting it takes everything back. A class id, a depth or a class
 that a movie already has stops the script before it writes. Build it again after each change to one of those movies: it
-holds a copy of them. dgweb.json (the web root both pages read) must be in one of the copy's archives; the setup's
+holds a copy of them. dgweb.json (the web root the pages read) must be in one of the copy's archives; the setup's
 zz_AfterActionReview.snap has it.
 
     python -I re/scripts/add_live_classes.py "<copy>/game/Data" --list             # which archive shows each movie
@@ -43,7 +44,7 @@ import ping_voices  # noqa: E402
 import snap  # noqa: E402
 
 NAME = "zz_zzzProfile.snap"
-SETS = {"profile": (("collection", ("ProfilePage", "HelpPage")),), "guides": (("collection", ("CollectionGuides",)),),
+SETS = {"profile": (("collection", ("ProfilePage", "HelpPage", "BugReport")),), "guides": (("collection", ("CollectionGuides",)),),
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),

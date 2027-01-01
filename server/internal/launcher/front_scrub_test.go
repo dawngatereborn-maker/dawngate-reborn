@@ -234,7 +234,7 @@ func TestIsServerData(t *testing.T) {
 	for p, want := range map[string]bool{"/a/1/common/home.json": true, "/a/1/common/games.json": true,
 		"/a/1/common/game.json": true, "/a/1/common/profile.json": true, "/a/1/common/profilegames.json": true, "/a/1/common/profiletips.json": true,
 		"/a/1/common/itemicons/Basic_Life.png": true, "/a/1/common/profileart/role_1.png": true,
-		"/a/1/common/profile.html": false, "/a/1/common/help.html": false, "/a/1/common/history.html": false, "/a/1/common/profileart/x.html": false,
+		"/a/1/common/profile.html": false, "/a/1/common/help.html": false, "/a/1/common/bug.html": false, "/a/1/common/history.html": false, "/a/1/common/profileart/x.html": false,
 		"/a/1/common/profileart/../profile.html": false, "/a/1/common/x.js": false, "/x.png": false} {
 		if got := isServerData(p); got != want {
 			t.Errorf("%s: %v, want %v", p, got, want)

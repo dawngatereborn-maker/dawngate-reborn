@@ -9,7 +9,8 @@
 // no web view, the page missing (an older launcher), a script error, or no answer in GIVE_UP frames. Until the page answers
 // they stay as they are; once it has worked in this run they are hidden from the screen's first frame.
 //
-// The page's orders (dgAsk): "play", "options" and "guides" open that screen of the top bar. The class opens no UI channel
+// The page's orders (dgAsk): "play", "options" and "guides" open that screen of the top bar, "bug" the
+// Bug Report window (client_ui/bugreport), or the game's own where that one isn't. The class opens no UI channel
 // connection.
 //
 // Off switch: dgweb.json (the web root's file, Battlegrounds/) with a line "help<TAB>off".
@@ -227,10 +228,25 @@ package {
                 return;
             }
             var done:Boolean = order == "play" ? TopBar.play() : order == "options" ? TopBar.options() :
-                order == "guides" ? TopBar.open(TopBar.COLLECTION) : false;
+                order == "guides" ? TopBar.open(TopBar.COLLECTION) : order == "bug" ? reportBug() : false;
             if (!done) {
                 note("order " + order, "not opened: " + order);
             }
+        }
+
+        private static function reportBug():Boolean {
+            try {
+                if (getDefinitionByName("BugReport").open()) {
+                    return true;
+                }
+            } catch (err:Error) {
+            }
+            var m:Object = TopBar.find();
+            if (m == null) {
+                return false;
+            }
+            m.ext.OnBugClicked();
+            return true;
         }
 
         // the frame and the body: its own container, its layout's root box and the screen's box for it (as ProfilePage.hide)

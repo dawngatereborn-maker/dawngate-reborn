@@ -150,6 +150,12 @@ package opendawngate {
             }
         }
 
+        // what a function of the page answers, "" without one
+        public function read(name:String):String {
+            var r:Object = web != null && address == null ? web.executeJavascriptWithResult("window." + name + " ? " + name + "() : ''") : null;
+            return r is String ? String(r) : "";
+        }
+
         public function show():void {
             alpha = 1;
             mouseChildren = true;

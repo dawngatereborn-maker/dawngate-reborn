@@ -43,7 +43,8 @@ var Collection = Spec{What: "the Collection's items", Source: "game/Data/code.sn
 		{Class: "RoleVimTip", CharID: 2004, Depth: 2004, Tags: RoleVimTags},
 		{Class: "CollectionGuides", CharID: 2054, Depth: 2054, Tags: CollGuidesTags},
 		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags},
-		{Class: "HelpPage", CharID: 2058, Depth: 2058, Tags: HelpPageTags}},
+		{Class: "HelpPage", CharID: 2058, Depth: 2058, Tags: HelpPageTags},
+		{Class: "BugReport", CharID: 2059, Depth: 2059, Tags: BugReportTags}},
 	Extra: []snap.File{{Name: RoleVimSettingsPath, Data: RoleVimSettings(false)}}}
 
 // ProfilePageTags are the Profile page's four tags (client_ui/profile/ProfilePage.as: the server's common/profile.html in
@@ -62,6 +63,14 @@ var HelpPageTags = mustHex(helpPageTagsHex)
 
 //go:embed helppage_tags.hex
 var helpPageTagsHex string
+
+// BugReportTags are the Bug Report window's four tags (client_ui/bugreport/BugReport.as: the server's common/bug.html
+// behind the top bar's bug button; its report goes up the UI channel, package bugreport): DefineSprite 2059, DoABC (the
+// class), SymbolClass 2059 -> BugReport, PlaceObject3 of 2059 at depth 2059 without an instance name.
+var BugReportTags = mustHex(bugReportTagsHex)
+
+//go:embed bugreport_tags.hex
+var bugReportTagsHex string
 
 // CollGuidesTags are the Collection > Guides editor's four tags (client_ui/collection, CollectionGuides: the shop
 // rework's pre-match guide builder over the UI channel's guides.*, server/internal/guides): DefineSprite 2054, DoABC

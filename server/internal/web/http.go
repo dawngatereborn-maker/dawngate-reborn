@@ -59,6 +59,8 @@ var Builtins = []Builtin{
 		Path: webContentRoot + "/common/profile.html"},
 	{Suffix: "/common/help.html", ContentType: "text/html", Body: HelpPage(),
 		Path: webContentRoot + "/common/help.html"},
+	{Suffix: "/common/bug.html", ContentType: "text/html", Body: BugPage(),
+		Path: webContentRoot + "/common/bug.html"},
 }
 
 // WriteBuiltins writes every built-in answer under dir at its Path (dgserver --write-www), so the files
