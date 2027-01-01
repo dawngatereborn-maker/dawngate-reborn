@@ -69,6 +69,28 @@ func (s *Store) Inventories(personaID int64) (map[int64][]int64, error) {
 	return out, err
 }
 
+// SeatInventories are the players' final inventories (11 item asset ids by slot) in the matches after one id up to
+// another, by match id and persona id. A seat without one, or with one that doesn't decode, is left out.
+func (s *Store) SeatInventories(after, upto int64) (map[[2]int64][]int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[[2]int64][]int64{}
+	err := each(s.db, func(r *sql.Rows) error {
+		var match, persona int64
+		var text string
+		if err := r.Scan(&match, &persona, &text); err != nil {
+			return err
+		}
+		var inv []int64
+		if json.Unmarshal([]byte(text), &inv) == nil {
+			out[[2]int64{match, persona}] = inv
+		}
+		return nil
+	}, `SELECT match_id, persona_id, inventory FROM match_seats
+		WHERE match_id > ? AND match_id <= ? AND persona_id IS NOT NULL AND inventory <> ''`, after, upto)
+	return out, err
+}
+
 // Companion is another player's seat in one of a persona's matches: Same is whether they were on the same team.
 type Companion struct {
 	MatchID   int64

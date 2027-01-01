@@ -5,11 +5,13 @@ package dgserver
 //	leaderboard.json   ?mode=standard|draft|custom&me=<name>: the ranking by skill rating as Stats::getLeaderboard
 //	                   answers it, and for each player the three shapers played most and the last three matches, both
 //	                   from the rated matches of that game type
+//	                   &shaper=<noun>: that shaper's own list instead (leaderboardshaper.go)
 //
 // Everything comes from the ratings and matches the server already stores: no table, no migration, nothing written. The
 // stored matches are read once, a page at a time, and after that only the new ones.
 
 import (
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -34,6 +36,7 @@ const (
 type boardStore interface {
 	RatingLeaderboard(mode, excludeFrom string, minGames, limit int) ([]store.LeaderRow, error)
 	MatchesAfter(after int64, limit int) ([]store.Match, error)
+	SeatInventories(after, upto int64) (map[[2]int64][]int64, error)
 	PersonaByName(name string) (store.Account, store.Persona, bool)
 }
 
@@ -43,6 +46,7 @@ type boardShaper struct {
 	Games int    `json:"games"` // 0: known only from before the matches were stored
 	Wins  int    `json:"wins"`
 	last  int64
+	plays []boardPlay // the last boardDays days' games, oldest first
 }
 
 type boardGame struct {
@@ -75,10 +79,11 @@ type boardRow struct {
 // boardMe is the asking player. Games are the rated ones in this game type; Week is the rating change of the last seven
 // days, left out when they had no rank before them.
 type boardMe struct {
-	Name  string `json:"name"`
-	Rank  int    `json:"rank"` // 0: not listed
-	Games uint32 `json:"games"`
-	Week  *int64 `json:"week,omitempty"`
+	Name  string        `json:"name"`
+	Rank  int           `json:"rank"` // 0: not listed
+	Games uint32        `json:"games"`
+	Week  *int64        `json:"week,omitempty"`
+	Top   []boardShaper `json:"top"`
 }
 
 // boardData is leaderboard.json.
@@ -89,6 +94,7 @@ type boardData struct {
 	MinGames   int               `json:"minGames"`
 	Rows       []boardRow        `json:"rows"`
 	Me         *boardMe          `json:"me,omitempty"`
+	Shaper     *boardList        `json:"shaper,omitempty"` // the asked shaper's list (Rows is then empty)
 	Pics       map[uint32]string `json:"pics"`
 	Nouns      map[uint32]string `json:"nouns"`
 }
@@ -97,6 +103,7 @@ type boardData struct {
 type boardRanking struct {
 	at                time.Time
 	now, before, week []store.LeaderRow
+	all               map[int64]store.LeaderRow // everyone with a rating, by persona
 }
 
 // board answers leaderboard.json.
@@ -104,6 +111,7 @@ type board struct {
 	p        *profile // the shapers' ids, names and portraits
 	st       boardStore
 	minGames int
+	builds   map[int64]bool                          // the items a build is made of, by asset id
 	shown    func(rating float64, games uint32) bool // whether players see this rating (nil: never)
 
 	mu      sync.Mutex
@@ -113,7 +121,8 @@ type board struct {
 }
 
 func newBoard(p *profile, st boardStore, minGames int) *board {
-	b := &board{p: p, st: st, minGames: max(minGames, 1), players: map[string]map[int64]*boardPlayer{}, ranks: map[string]boardRanking{}}
+	b := &board{p: p, st: st, minGames: max(minGames, 1), players: map[string]map[int64]*boardPlayer{}, ranks: map[string]boardRanking{},
+		builds: buildItems(p.h.c)}
 	for _, mode := range rating.Modes() {
 		b.players[mode] = map[int64]*boardPlayer{}
 	}
@@ -121,16 +130,25 @@ func newBoard(p *profile, st boardStore, minGames int) *board {
 }
 
 // read takes in the matches stored since the last time (b.mu held).
-func (b *board) read() error {
+func (b *board) read(now time.Time) error {
 	for {
 		ms, err := b.st.MatchesAfter(b.after, store.MaxMatchPage)
 		if err != nil {
 			return err
 		}
+		if len(ms) == 0 {
+			return nil
+		}
+		var bags map[[2]int64][]int64
+		if last := ms[len(ms)-1]; boardRecent(last, now) {
+			if bags, err = b.st.SeatInventories(b.after, last.ID); err != nil {
+				return err
+			}
+		}
 		for _, m := range ms {
 			b.after = m.ID
 			if v := rating.Judge(m); v.Rated && b.players[v.Mode] != nil {
-				b.count(b.players[v.Mode], m)
+				b.count(b.players[v.Mode], m, bags, now)
 			}
 		}
 		if len(ms) < store.MaxMatchPage {
@@ -139,7 +157,7 @@ func (b *board) read() error {
 	}
 }
 
-func (b *board) count(players map[int64]*boardPlayer, m store.Match) {
+func (b *board) count(players map[int64]*boardPlayer, m store.Match, bags map[[2]int64][]int64, now time.Time) {
 	seen := map[int64]bool{}
 	for _, s := range m.Seats {
 		if s.Bot || s.UserID == 0 || s.PersonaID == 0 || s.Team < 1 || s.Team > 2 || seen[s.PersonaID] {
@@ -168,6 +186,9 @@ func (b *board) count(players map[int64]*boardPlayer, m store.Match) {
 			sh.Wins++
 		}
 		sh.last = m.ID
+		if boardRecent(m, now) {
+			sh.plays = append(sh.recent(now), boardPlay{boardGame: g, ended: m.Ended, items: b.build(bags[[2]int64{m.ID, s.PersonaID}])})
+		}
 	}
 }
 
@@ -206,6 +227,14 @@ func (b *board) ranking(mode string, now time.Time) (boardRanking, error) {
 	if r.week, err = b.st.RatingLeaderboard(mode, day.AddDate(0, 0, 1-boardWeek).Format("2006-01-02"), b.minGames, boardRows); err != nil {
 		return r, err
 	}
+	all, err := b.st.RatingLeaderboard(mode, "", 1, math.MaxInt32)
+	if err != nil {
+		return r, err
+	}
+	r.all = map[int64]store.LeaderRow{}
+	for _, x := range all {
+		r.all[x.PersonaID] = x
+	}
 	b.ranks[mode] = r
 	return r, nil
 }
@@ -221,6 +250,10 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 	now := b.p.h.now()
 	d := boardData{Version: historyVersion, ServerTime: now.Unix(), Mode: mode, MinGames: b.minGames, Rows: []boardRow{}}
 	d.Pics, d.Nouns = b.p.pics()
+	shaper, ok := number(q, "shaper", 0)
+	if ok = ok && (shaper == 0 || d.Nouns[uint32(shaper)] != "" && shaper <= math.MaxUint32); !ok {
+		return nil, http.StatusBadRequest, "badRequest", "shaper must be a shaper's id"
+	}
 	var me int64
 	if acct, per, ok := b.st.PersonaByName(q.Get("me")); ok && strings.TrimSpace(q.Get("me")) != "" {
 		me = per.ID
@@ -230,11 +263,21 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 	defer b.mu.Unlock()
 	r, err := b.ranking(mode, now)
 	if err == nil {
-		err = b.read()
+		err = b.read(now)
 	}
 	if err != nil {
 		b.p.h.logf("http", "leaderboard: %v", err)
 		return nil, http.StatusInternalServerError, "storeError", "the leaderboard can't be read"
+	}
+	if d.Me != nil {
+		d.Me.Top = []boardShaper{}
+		if pl := b.players[mode][me]; pl != nil {
+			d.Me.Top = pl.top()
+		}
+	}
+	if shaper != 0 {
+		d.Shaper = b.shaperList(mode, uint32(shaper), r, me, now)
+		return d, http.StatusOK, "", ""
 	}
 	before := map[int64]int{}
 	for i, x := range r.before {

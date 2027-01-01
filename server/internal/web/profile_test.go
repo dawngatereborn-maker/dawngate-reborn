@@ -60,8 +60,8 @@ func TestProfilePage(t *testing.T) {
 // The Leaderboard page: the same rules, and every picture it names is there.
 func TestLeaderboardPage(t *testing.T) {
 	page := string(LeaderboardPage())
-	oldWebView(t, page, "window.dgAsk", "leaderboard.json", `"profile "`, `"match "`, `"menu "`, `"mode "`)
-	arts := regexp.MustCompile(`(\w+): \["([A-Za-z-]+)", \d+, [\d.]+, "[\d,]+"\]`).FindAllStringSubmatch(page, -1)
+	oldWebView(t, page, "window.dgAsk", "leaderboard.json", "&shaper=", "profiletips.json", `"profile "`, `"match "`, `"menu "`, `"mode "`)
+	arts := regexp.MustCompile(`(\w+): \["([A-Za-z-]+)", \d+, [\d.]+, "[\d,]+", "[GTH]{1,3}"\]`).FindAllStringSubmatch(page, -1)
 	if len(arts) != 36 {
 		t.Errorf("%d shapers in the page's table, want 36", len(arts))
 	}
