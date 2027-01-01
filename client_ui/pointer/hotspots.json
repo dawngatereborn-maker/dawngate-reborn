@@ -1,0 +1,358 @@
+{
+"classic-attack_move-48": [
+23,
+33
+],
+"classic-attack_move-64": [
+31,
+45
+],
+"classic-combat_blocked-48": [
+3,
+3
+],
+"classic-combat_blocked-64": [
+5,
+5
+],
+"classic-combat_friendly-48": [
+3,
+3
+],
+"classic-combat_friendly-64": [
+5,
+5
+],
+"classic-combat_ready-48": [
+3,
+3
+],
+"classic-combat_ready-64": [
+5,
+5
+],
+"classic-default-48": [
+3,
+3
+],
+"classic-default-64": [
+5,
+5
+],
+"classic-drag-48": [
+0,
+0
+],
+"classic-drag-64": [
+0,
+0
+],
+"classic-grab-48": [
+3,
+3
+],
+"classic-grab-64": [
+5,
+5
+],
+"classic-link-48": [
+3,
+3
+],
+"classic-link-64": [
+5,
+5
+],
+"classic-shop-48": [
+23,
+23
+],
+"classic-shop-64": [
+31,
+31
+],
+"classic-sizenesw-48": [
+0,
+0
+],
+"classic-sizenesw-64": [
+0,
+0
+],
+"classic-sizens-48": [
+0,
+0
+],
+"classic-sizens-64": [
+0,
+0
+],
+"classic-sizenwse-48": [
+0,
+0
+],
+"classic-sizenwse-64": [
+0,
+0
+],
+"classic-sizewe-48": [
+0,
+0
+],
+"classic-sizewe-64": [
+0,
+0
+],
+"classic-target_bush-48": [
+23,
+23
+],
+"classic-target_bush-64": [
+31,
+31
+],
+"classic-target_default-48": [
+23,
+23
+],
+"classic-target_default-64": [
+31,
+31
+],
+"classic-target_enemy-48": [
+23,
+23
+],
+"classic-target_enemy-64": [
+31,
+31
+],
+"classic-target_friendly-48": [
+23,
+23
+],
+"classic-target_friendly-64": [
+31,
+31
+],
+"classic-wait-48": [
+23,
+23
+],
+"classic-wait-64": [
+31,
+31
+],
+"modern-attack_move-32": [
+15,
+24
+],
+"modern-attack_move-48": [
+22,
+36
+],
+"modern-attack_move-64": [
+30,
+49
+],
+"modern-combat_blocked-32": [
+1,
+5
+],
+"modern-combat_blocked-48": [
+2,
+7
+],
+"modern-combat_blocked-64": [
+3,
+10
+],
+"modern-combat_friendly-32": [
+4,
+2
+],
+"modern-combat_friendly-48": [
+6,
+3
+],
+"modern-combat_friendly-64": [
+8,
+4
+],
+"modern-combat_ready-32": [
+2,
+2
+],
+"modern-combat_ready-48": [
+3,
+3
+],
+"modern-combat_ready-64": [
+5,
+5
+],
+"modern-default-32": [
+4,
+2
+],
+"modern-default-48": [
+6,
+3
+],
+"modern-default-64": [
+8,
+4
+],
+"modern-drag-32": [
+15,
+15
+],
+"modern-drag-48": [
+23,
+23
+],
+"modern-drag-64": [
+31,
+31
+],
+"modern-grab-32": [
+2,
+2
+],
+"modern-grab-48": [
+3,
+3
+],
+"modern-grab-64": [
+4,
+4
+],
+"modern-link-32": [
+2,
+2
+],
+"modern-link-48": [
+3,
+3
+],
+"modern-link-64": [
+4,
+4
+],
+"modern-shop-32": [
+15,
+15
+],
+"modern-shop-48": [
+23,
+23
+],
+"modern-shop-64": [
+31,
+31
+],
+"modern-sizenesw-32": [
+15,
+15
+],
+"modern-sizenesw-48": [
+23,
+23
+],
+"modern-sizenesw-64": [
+31,
+31
+],
+"modern-sizens-32": [
+15,
+15
+],
+"modern-sizens-48": [
+23,
+23
+],
+"modern-sizens-64": [
+31,
+31
+],
+"modern-sizenwse-32": [
+15,
+15
+],
+"modern-sizenwse-48": [
+23,
+23
+],
+"modern-sizenwse-64": [
+31,
+31
+],
+"modern-sizewe-32": [
+15,
+15
+],
+"modern-sizewe-48": [
+23,
+23
+],
+"modern-sizewe-64": [
+31,
+31
+],
+"modern-target_bush-32": [
+15,
+15
+],
+"modern-target_bush-48": [
+23,
+23
+],
+"modern-target_bush-64": [
+31,
+31
+],
+"modern-target_default-32": [
+15,
+15
+],
+"modern-target_default-48": [
+23,
+23
+],
+"modern-target_default-64": [
+31,
+31
+],
+"modern-target_enemy-32": [
+15,
+15
+],
+"modern-target_enemy-48": [
+23,
+23
+],
+"modern-target_enemy-64": [
+31,
+31
+],
+"modern-target_friendly-32": [
+15,
+15
+],
+"modern-target_friendly-48": [
+23,
+23
+],
+"modern-target_friendly-64": [
+31,
+31
+],
+"modern-wait-48": [
+23,
+23
+],
+"modern-wait-64": [
+31,
+31
+]
+}

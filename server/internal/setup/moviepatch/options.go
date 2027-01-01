@@ -12,6 +12,14 @@ var OptionsTags = mustHex(optionsTagsHex)
 //go:embed options_tags.hex
 var optionsTagsHex string
 
+// PointerOptionTags are the gameplay tab's second class (client_ui/options, PointerOption): the "Modern Pointer" and
+// "Large Pointer" check boxes. 2001 and 2002 are kept for VanquishOption and ClickLevelOption (branches
+// shaper-select-popups-v2, click-to-level).
+var PointerOptionTags = mustHex(pointerOptionTagsHex)
+
+//go:embed pointeroption_tags.hex
+var pointerOptionTagsHex string
+
 // OptionsGraphicsTags are the Options menu's Graphics tab's four tags (HudScaleOption + native card symbols
 // 84 -> HudCardBody, 87 -> HudCardHeader): adds the HUD Scale card below Mode.
 var OptionsGraphicsTags = mustHex(optionsGraphicsTagsHex)
@@ -60,4 +68,5 @@ var OptionsKeyBinding = Spec{What: "the Options menu's key binding search bar", 
 var Options = Spec{What: "the Options menu's drag scroll check box", Source: "game/Data/Options.snap",
 	Rel: "game/Data/zz_Options.snap", MoviePath: "UI/Scaleform/Options/Options_GameSettings.gfx",
 	Class: "DragGrabOption", CharID: 2000, Depth: 2000, Tags: OptionsTags,
+	More:        []Part{{Class: "PointerOption", CharID: 2003, Depth: 2003, Tags: PointerOptionTags}},
 	ExtraMovies: []Spec{OptionsGraphics, OptionsSound, OptionsKeyBinding}}

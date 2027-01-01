@@ -32,6 +32,8 @@ as it is; re/scripts/patch_login_movie.py and its Go port, server/internal/setup
                   screen, in the same movie as collection, after the guide editor's tags (character and depth 2055)
     options       client_ui/options/DragGrabOption.as, the Options menu's "Grab-style drag scroll (middle mouse)" check
                   box (one of the gameplay tab's own, OptionDragGrab), in UI/Scaleform/Options/Options_GameSettings.gfx
+    pointeroption  client_ui/options/PointerOption.as, the same tab's "Modern Pointer" and "Large Pointer" check boxes
+                  (character and depth 2003)
     hudbar        client_ui/hud/HudBar.as, the HUD rework's bottom bar, middle (abilities, spells, bars), in
                   the AbilityPanel symbol of UI/Scaleform/CDN/swf/art/HUD_002_Source.gfx (art.snap; the game
                   builds its HUD from there, not from UI/Scaleform/HUD)
@@ -116,6 +118,7 @@ SPECS = {
     "collguides": Spec("collection", "CollectionGuides", "collguides_tags.hex", char_id=2054, depth=2054),
     "profilepage": Spec("profile", "ProfilePage", "profilepage_tags.hex", char_id=2055, depth=2055),
     "options": Spec("options", "DragGrabOption", "options_tags.hex"),
+    "pointeroption": Spec("options", "PointerOption", "pointeroption_tags.hex", char_id=2003, depth=2003),
     "hudbar": Spec("hud", "HudBar", "hudbar_tags.hex"),
     "hudshaper": Spec("hud", "HudShaper", "hudshaper_tags.hex"),
     "hudscore": Spec("hud", "HudScore", "hudscore_tags.hex", char_id=2001, depth=2001),
