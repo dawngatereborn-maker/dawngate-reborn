@@ -41,19 +41,30 @@ func TestResizeHold(t *testing.T) {
 			t.Errorf("cave %d ends in % x", i, code[c.end-5:c.end])
 		}
 	}
-	// the drag's timer: only the period changes, from 20 ms to the 10 ms Windows takes at least
-	tm := sites[2]
-	if len(sites) != 3 || len(tm.new) != len(tm.orig) || tm.orig[1] != 20 || tm.new[1] != 10 ||
-		tm.orig[0] != 0x6A || tm.new[0] != 0x6A || !bytes.Equal(tm.orig[2:], tm.new[2:]) {
-		t.Errorf("timer site: % x -> % x", tm.orig, tm.new)
+	// the draw hook goes to its cave and back; both retries go over the padding to the pause and then to the loop's start
+	draw, retry := resizeDrawCode()
+	dva, _, _ := dgxPieceAt("resizedraw")
+	ds := resizeDrawSites()
+	if ds[0].va+5+rel(ds[0].new[1:]) != dva || dva+retry+rel(draw[retry-4:]) != resizeDrawResume ||
+		ds[0].va+uint32(len(ds[0].orig)) != resizeDrawResume {
+		t.Errorf("draw hook: % x", ds[0].new)
 	}
-	// a client patched before the timer was part of it must be seen as not up to date, so that the launcher patches it again
+	if ds[1].va+5+rel(ds[1].new[1:]) != dva+retry || dva+uint32(len(draw))+rel(draw[len(draw)-4:]) != resetRetryLoop {
+		t.Errorf("retry pause: % x", ds[1].new)
+	}
+	for _, s := range ds[2:] {
+		if s.new[0] != s.orig[0] || s.va+2+uint32(int32(int8(s.new[1]))) != resetRetryPad ||
+			s.va+2+uint32(int32(int8(s.orig[1]))) != resetRetryLoop {
+			t.Errorf("retry jump at %#x: % x", s.va, s.new)
+		}
+	}
+	// a client patched before the draw hook was part of it is not up to date, so the launcher patches it again
 	old := bytes.Clone(p)
 	oldImg, _ := parsePE(old)
-	oldAt, _ := oldImg.offset(tm.va, len(tm.orig))
-	copy(old[oldAt:], tm.orig)
+	oldAt, _ := oldImg.offset(ds[0].va, len(ds[0].orig))
+	copy(old[oldAt:], ds[0].orig)
 	if d, err := Describe(old); err != nil || d["resizehold"] == "on" {
-		t.Errorf("without the timer: describe resizehold %q (%v)", d["resizehold"], err)
+		t.Errorf("without the draw hook: describe resizehold %q (%v)", d["resizehold"], err)
 	}
 	corrupt := bytes.Clone(p)
 	img, _ := parsePE(corrupt)
