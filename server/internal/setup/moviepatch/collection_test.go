@@ -470,7 +470,7 @@ func TestRoleVimArchive(t *testing.T) {
 
 func TestProfilePageTags(t *testing.T) {
 	// DefineSprite 2055, DoABC "profilepage", SymbolClass 2055 -> ProfilePage, PlaceObject3 at depth 2055
-	p := Collection.More[len(Collection.More)-2]
+	p := Collection.More[len(Collection.More)-3]
 	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
 	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
 		t.Fatalf("profilepage_tags.hex: %d tags, %v", len(tags), err)
@@ -502,7 +502,7 @@ func TestProfilePageTags(t *testing.T) {
 
 func TestLeaderboardPageTags(t *testing.T) {
 	// DefineSprite 2056, DoABC "leaderboardpage", SymbolClass 2056 -> LeaderboardPage, PlaceObject3 at depth 2056
-	p := Collection.More[len(Collection.More)-1]
+	p := Collection.More[len(Collection.More)-2]
 	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
 	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
 		t.Fatalf("leaderboardpage_tags.hex: %d tags, %v", len(tags), err)
@@ -529,6 +529,35 @@ func TestLeaderboardPageTags(t *testing.T) {
 	d := p.Tags[tags[3].start:tags[3].end]
 	if !bytes.Equal(d, cat([]byte{0x06, 0}, u16s(2056, 2056), []byte{0})) || p.Depth != 2056 {
 		t.Errorf("PlaceObject3 %x: not character 2056 at depth 2056 without a name", d)
+	}
+}
+
+func TestRankBadgeTags(t *testing.T) {
+	// DefineSprite 2057, DoABC "rankbadge", SymbolClass 2057 -> RankBadge, PlaceObject3 at depth 2057
+	p := Collection.More[len(Collection.More)-1]
+	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
+	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
+		t.Fatalf("rankbadge_tags.hex: %d tags, %v", len(tags), err)
+	}
+	for i, code := range []int{39, 82, 76, 70} {
+		if tags[i].code != code {
+			t.Errorf("tag %d: code %d, want %d", i, tags[i].code, code)
+		}
+	}
+	// the top bar's profile box, the channel and its question, the pictures
+	for _, s := range []string{"mcProfile", "m_glickoText", "m_nameText", "ranks.get", "ranks.state", "Channel/dgchannel.json",
+		"img://UI/Scaleform/Menu/ranks/"} {
+		if !bytes.Contains(p.Tags, []byte(s)) {
+			t.Errorf("the class lacks %q", s)
+		}
+	}
+	ps, err := pairs(p.Tags, tags[2].start, tags[2].end)
+	if err != nil || len(ps) != 1 || ps[0] != (pair{2057, "RankBadge"}) || p.Class != "RankBadge" || p.CharID != 2057 {
+		t.Errorf("SymbolClass %+v, %v: want 2057 -> RankBadge", ps, err)
+	}
+	d := p.Tags[tags[3].start:tags[3].end]
+	if !bytes.Equal(d, cat([]byte{0x06, 0}, u16s(2057, 2057), []byte{0})) || p.Depth != 2057 {
+		t.Errorf("PlaceObject3 %x: not character 2057 at depth 2057 without a name", d)
 	}
 }
 

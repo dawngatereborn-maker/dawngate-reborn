@@ -71,6 +71,7 @@ type boardRow struct {
 	You    bool          `json:"you,omitempty"`
 	Games  uint32        `json:"games"`
 	Wins   uint32        `json:"wins"`
+	Badge  string        `json:"badge,omitempty"`  // ranks.go; by the Standard rating in every game type
 	Rating int64         `json:"rating,omitempty"` // left out when players see none (blaze's ShownRating)
 	Top    []boardShaper `json:"top"`
 	Last   []boardGame   `json:"last"`
@@ -84,6 +85,7 @@ type boardMe struct {
 	Games uint32        `json:"games"`
 	Week  *int64        `json:"week,omitempty"`
 	Top   []boardShaper `json:"top"`
+	Badge string        `json:"badge,omitempty"`
 }
 
 // boardData is leaderboard.json.
@@ -94,6 +96,7 @@ type boardData struct {
 	MinGames   int               `json:"minGames"`
 	Rows       []boardRow        `json:"rows"`
 	Me         *boardMe          `json:"me,omitempty"`
+	Ranks      *rankCuts         `json:"ranks,omitempty"`  // left out without badges
 	Shaper     *boardList        `json:"shaper,omitempty"` // the asked shaper's list (Rows is then empty)
 	Pics       map[uint32]string `json:"pics"`
 	Nouns      map[uint32]string `json:"nouns"`
@@ -111,6 +114,7 @@ type board struct {
 	p        *profile // the shapers' ids, names and portraits
 	st       boardStore
 	minGames int
+	badges   *ranks                                  // nil: no badges
 	builds   map[int64]bool                          // the items a build is made of, by asset id
 	shown    func(rating float64, games uint32) bool // whether players see this rating (nil: never)
 
@@ -269,7 +273,20 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 		b.p.h.logf("http", "leaderboard: %v", err)
 		return nil, http.StatusInternalServerError, "storeError", "the leaderboard can't be read"
 	}
+	badge := func(int64) string { return "" }
+	if d.Ranks = b.badges.current(); d.Ranks != nil {
+		std, err := b.ranking(store.ModeStandard, now)
+		if err != nil {
+			b.p.h.logf("http", "leaderboard: %v", err)
+			return nil, http.StatusInternalServerError, "storeError", "the leaderboard can't be read"
+		}
+		badge = func(persona int64) string {
+			x := std.all[persona]
+			return d.Ranks.badge(int64(x.Rating), b.shown != nil && b.shown(float64(x.Rating), x.RatedGames))
+		}
+	}
 	if d.Me != nil {
+		d.Me.Badge = badge(me)
 		d.Me.Top = []boardShaper{}
 		if pl := b.players[mode][me]; pl != nil {
 			d.Me.Top = pl.top()
@@ -277,6 +294,14 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 	}
 	if shaper != 0 {
 		d.Shaper = b.shaperList(mode, uint32(shaper), r, me, now)
+		for _, rows := range [][]boardListRow{d.Shaper.Rows, d.Shaper.Near} {
+			for i := range rows {
+				rows[i].Badge = badge(rows[i].persona)
+			}
+		}
+		if d.Shaper.Me != nil {
+			d.Shaper.Me.Badge = badge(me)
+		}
 		return d, http.StatusOK, "", ""
 	}
 	before := map[int64]int{}
@@ -285,7 +310,7 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 	}
 	for i, x := range r.now {
 		row := boardRow{Rank: i + 1, Before: before[x.PersonaID], Name: x.Name, You: x.PersonaID == me, Games: x.Games, Wins: x.Wins,
-			Top: []boardShaper{}, Last: []boardGame{}}
+			Top: []boardShaper{}, Last: []boardGame{}, Badge: badge(x.PersonaID)}
 		if b.shown != nil && b.shown(float64(x.Rating), x.RatedGames) {
 			row.Rating = int64(x.Rating)
 		}

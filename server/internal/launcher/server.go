@@ -201,6 +201,9 @@ rating_leaderboard = on
 ; The skill rating in the main menu's profile box ("Rating 1532" above the player's name): on shows each player their
 ; own rating once they have played as many rated games as the Leaderboard asks (10); off shows no rating.
 show_rating = on
+; on: rank badges, Champion to Bronze by the Standard rating, on the Leaderboard, the Profile and the top bar
+; (needs both keys above on and at least 10 rated players). off: none.
+rank_badges = off
 
 ; The match recorder: on writes a file per match next to the match's logs (Dawngate-Data\logs\hosts\<match>\
 ; matchrec_<match>_<start>.txt): the seats, every player's commands, every player's position and state five times a
@@ -298,7 +301,7 @@ var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "g
 	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
 	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "map", "custom_maps",
-	"match_record", "rating_leaderboard", "show_rating", "issues", "rule_presets", "default_rules",
+	"match_record", "rating_leaderboard", "show_rating", "rank_badges", "issues", "rule_presets", "default_rules",
 	"reborn_api_port", "updates_dir"}
 
 // IO is where a launcher talks: the console normally, buffers in tests.

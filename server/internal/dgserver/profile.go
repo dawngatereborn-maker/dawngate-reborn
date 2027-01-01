@@ -149,6 +149,7 @@ type profilePlayer struct {
 	You    bool   `json:"you"`
 	Level  uint32 `json:"level,omitempty"`
 	Rating int64  `json:"rating,omitempty"` // the rating players see (blaze's ShownRating); left out when they see none
+	Badge  string `json:"badge,omitempty"`  // the rank badge (ranks.go)
 }
 
 // profileData is profile.json.
@@ -166,9 +167,10 @@ type profileData struct {
 	Roles      []profileRole     `json:"roles"`   // the four roles that were played, in their order
 	Recent     []profileGame     `json:"recent"`
 	Items      []profileItem     `json:"items"`
-	Mates      []profileMate     `json:"mates"` // [] with the names off
-	Pics       map[uint32]string `json:"pics"`  // a noun's portrait, profileart/shaper_<pic>.png
-	Names2     map[uint32]string `json:"nouns"` // a noun's shaper name
+	Mates      []profileMate     `json:"mates"`           // [] with the names off
+	Pics       map[uint32]string `json:"pics"`            // a noun's portrait, profileart/shaper_<pic>.png
+	Names2     map[uint32]string `json:"nouns"`           // a noun's shaper name
+	Ranks      *rankCuts         `json:"ranks,omitempty"` // left out without badges
 }
 
 // profileRow is a match in profilegames.json.
@@ -207,6 +209,7 @@ type profile struct {
 	h      *history
 	st     profileStore
 	rating func(store.Account) (int64, bool) // the rating players see (blaze.Server.ShownRating; nil: none)
+	ranks  *ranks                            // nil: no badges
 
 	mu    sync.Mutex
 	cache map[int64]*profileGamesOf
@@ -326,9 +329,11 @@ func (p *profile) ask(q url.Values) (profileAsk, int, string, string) {
 func (p *profile) player(a profileAsk) profilePlayer {
 	pl := profilePlayer{Name: a.name, You: a.you, Level: a.acct.Level}
 	if p.rating != nil {
-		if r, shown := p.rating(a.acct); shown {
+		r, shown := p.rating(a.acct)
+		if shown {
 			pl.Rating = r
 		}
+		pl.Badge = p.ranks.current().badge(r, shown)
 	}
 	return pl
 }
@@ -470,6 +475,7 @@ func (p *profile) data(q url.Values) (any, int, string, string) {
 		Items: []profileItem{}, Mates: []profileMate{}}
 	mates, deaths := map[int64]*profileMate{}, map[int64][2]int{} // by deaths: wins, losses
 	d.Pics, d.Names2 = p.pics()
+	d.Ranks = p.ranks.current()
 	shapers, roles, items := map[uint32]*profileShaper{}, map[int]*profileRole{}, map[int64]*profileItem{}
 	for i := len(g.games) - 1; i >= 0; i-- { // newest first
 		m := g.games[i]

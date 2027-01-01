@@ -48,6 +48,7 @@ type boardListRow struct {
 	You     bool          `json:"you,omitempty"`
 	Score   int64         `json:"score,omitempty"` // Rating with the points; both left out when players see no rating
 	Rating  int64         `json:"rating,omitempty"`
+	Badge   string        `json:"badge,omitempty"`
 	Games   int           `json:"games"`
 	Wins    int           `json:"wins"`
 	Kills   int64         `json:"kills"`

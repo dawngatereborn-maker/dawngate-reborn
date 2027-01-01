@@ -7,7 +7,8 @@ with a later archive of its own (zz_zzChatLevel.snap in release 1.1.8 has the fr
 never shows the setup's. This script starts from the movie the copy does show and writes the result into one archive that
 sorts after every other one:
 
-    profile   ProfilePage and LeaderboardPage (the Profile and the Leaderboard page) into UI/Scaleform/CDN/swf/code/UIRuntime.gfx
+    profile   ProfilePage, LeaderboardPage and RankBadge (the Profile and the Leaderboard page, the top bar's rank badge) into
+              UI/Scaleform/CDN/swf/code/UIRuntime.gfx, and the badges' pictures (client_ui/menu/ranks) to UI/Scaleform/Menu/ranks/
     guides    CollectionGuides (a Shaper's Guides tab) into the same movie, and its textures (client_ui/collection/guides)
               to UI/Scaleform/Collection/guides/
               Either of the two also puts the repo's HudInfoPing (client_ui/hudping, the HUD's chat pings) in place of the
@@ -43,7 +44,7 @@ import ping_voices  # noqa: E402
 import snap  # noqa: E402
 
 NAME = "zz_zzzProfile.snap"
-SETS = {"profile": (("collection", ("ProfilePage", "LeaderboardPage")),), "guides": (("collection", ("CollectionGuides",)),),
+SETS = {"profile": (("collection", ("ProfilePage", "LeaderboardPage", "RankBadge")),), "guides": (("collection", ("CollectionGuides",)),),
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
@@ -60,6 +61,8 @@ HUD_TEXTURES = (("UI/Scaleform/HUD/MiniMap_I4.dds", "UI/Scaleform/HUD/dg/MiniMap
 CUTS = {"UI/Scaleform/HUD/dg/ShopCut.dds": (344, 768, 632, 232)}
 GUIDE_ART = os.path.join(plm.REPO, "client_ui", "collection", "guides")
 GUIDE_ART_PATH = "UI/Scaleform/Collection/guides/"
+RANK_ART = os.path.join(plm.REPO, "client_ui", "menu", "ranks")
+RANK_ART_PATH = "UI/Scaleform/Menu/ranks/"
 # Collection pictures of Shapers the player's own Documents\\Dawngate\\portraits.snap lacks (Rezen), in the game's format:
 # an uncompressed 216 x 320 TGA with RGB rows from the top down
 PORTRAIT_ART = os.path.join(plm.REPO, "client_ui", "collection", "portraits")
@@ -180,6 +183,10 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
             notes.append(f"{dst}: {'a part' if dst in CUTS else 'a copy'} of {src} from {archive}")
         else:
             notes.append(f"{dst}: left out, no archive has {src}")
+    if "profile" in sets:
+        for name in sorted(n for n in os.listdir(RANK_ART) if n.endswith(".dds")):
+            with open(os.path.join(RANK_ART, name), "rb") as f:
+                files.append((RANK_ART_PATH + name, f.read()))
     if "guides" in sets:
         for name in sorted(n for n in os.listdir(GUIDE_ART) if n.endswith(".dds")):
             with open(os.path.join(GUIDE_ART, name), "rb") as f:

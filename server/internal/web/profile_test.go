@@ -54,7 +54,7 @@ func TestIsPicturePath(t *testing.T) {
 // What the client's web view (EAWebKit, 2014) can run: no newer syntax or layout, no SVG, nothing from another host.
 func TestProfilePage(t *testing.T) {
 	oldWebView(t, string(ProfilePage()), "window.dgAsk", "window.dgProfile", "window.dgMatch", "profile.json", "profilegames.json", "game.json",
-		"profiletips.json", "kept=1")
+		"profiletips.json", "kept=1", "window.dgBadge")
 }
 
 // The Leaderboard page: the same rules, and every picture it names is there.
@@ -70,6 +70,22 @@ func TestLeaderboardPage(t *testing.T) {
 			if resp, _ := roundTrip(t, &HTTP{}, "GET /"+webContentRoot+"/common/"+p+a[2]+".jpg HTTP/1.1\r\n\r\n"); !strings.HasPrefix(resp, "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg") {
 				t.Errorf("%s%s.jpg: %q", p, a[2], resp[:min(len(resp), 60)])
 			}
+		}
+	}
+}
+
+// The rank badges both pages draw: each in two sizes, and no name of a server's that isn't one.
+func TestRankPictures(t *testing.T) {
+	for _, id := range []string{"champion", "diamond", "platinum", "gold", "silver", "bronze", "wood"} {
+		for _, p := range []string{id, id + "_l"} {
+			if resp, _ := roundTrip(t, &HTTP{}, "GET /"+webContentRoot+"/common/home-art/rank/"+p+".png HTTP/1.1\r\n\r\n"); !strings.HasPrefix(resp, "HTTP/1.1 200 OK\r\nContent-Type: image/png") {
+				t.Errorf("%s.png: %q", p, resp[:min(len(resp), 60)])
+			}
+		}
+	}
+	for name, page := range map[string]string{"profile": string(ProfilePage()), "leaderboard": string(LeaderboardPage())} {
+		if !strings.Contains(page, "/^[a-z]{1,16}$/.test(all[i].id)") || strings.Contains(page, "list(RANKS.tiers)") {
+			t.Errorf("%s: a badge's name goes into an address unchecked", name)
 		}
 	}
 }

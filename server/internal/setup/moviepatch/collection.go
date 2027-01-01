@@ -43,7 +43,8 @@ var Collection = Spec{What: "the Collection's items", Source: "game/Data/code.sn
 		{Class: "RoleVimTip", CharID: 2004, Depth: 2004, Tags: RoleVimTags},
 		{Class: "CollectionGuides", CharID: 2054, Depth: 2054, Tags: CollGuidesTags},
 		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags},
-		{Class: "LeaderboardPage", CharID: 2056, Depth: 2056, Tags: LeaderboardPageTags}},
+		{Class: "LeaderboardPage", CharID: 2056, Depth: 2056, Tags: LeaderboardPageTags},
+		{Class: "RankBadge", CharID: 2057, Depth: 2057, Tags: RankBadgeTags}},
 	Extra: []snap.File{{Name: RoleVimSettingsPath, Data: RoleVimSettings(false)}}}
 
 // ProfilePageTags are the Profile page's four tags (client_ui/profile/ProfilePage.as: the server's common/profile.html in
@@ -62,6 +63,14 @@ var LeaderboardPageTags = mustHex(leaderboardPageTagsHex)
 
 //go:embed leaderboardpage_tags.hex
 var leaderboardPageTagsHex string
+
+// RankBadgeTags are the top bar's rank badge's four tags (client_ui/menu/RankBadge.as, over the UI channel's ranks.get):
+// DefineSprite 2057, DoABC (the class), SymbolClass 2057 -> RankBadge, PlaceObject3 of 2057 at depth 2057 without an
+// instance name. Its pictures come with re/scripts/add_live_classes.py; without them nothing shows.
+var RankBadgeTags = mustHex(rankBadgeTagsHex)
+
+//go:embed rankbadge_tags.hex
+var rankBadgeTagsHex string
 
 // CollGuidesTags are the Collection > Guides editor's four tags (client_ui/collection, CollectionGuides: the shop
 // rework's pre-match guide builder over the UI channel's guides.*, server/internal/guides): DefineSprite 2054, DoABC

@@ -254,6 +254,13 @@
   /* the hover box: the game's tooltip */
   #tip { position: absolute; z-index: 99; display: none; pointer-events: none; padding: 6px 10px 7px 10px; font-size: 13px; line-height: 17px; color: #ffffff; background: rgba(4, 4, 4, .95);
          border: 1px solid #57503f; white-space: pre-line; }
+  #tip.ranks { width: 340px; height: 372px; padding: 0; white-space: normal; background: #0b0a0a; }
+  #tip.ranks div, #tip.ranks img { position: absolute; white-space: nowrap; }
+  #tip.ranks .mine { left: 5px; width: 330px; height: 38px; background-image: -webkit-linear-gradient(left, #9a3420, rgba(90, 32, 22, .4)); }
+  /* the rank in the screen's own header, over the page */
+  #rank { display: none; position: absolute; left: 217px; height: 60px; white-space: nowrap; z-index: 5; }
+  #rank img { position: absolute; left: 0; top: 0; width: 51px; height: 60px; }
+  #rank div { position: absolute; left: 63px; }
   #tip.rich { width: 300px; color: #d0d5b4; }
   #tip .h { font-size: 16px; line-height: 21px; color: #ffffff; }
   #tip .cost { float: right; color: #ffcc00; font-size: 14px; line-height: 21px; }
@@ -269,6 +276,7 @@
   <div id="bar"><div id="tabs" class="m"></div><div id="modes"></div></div>
   <div id="body"><div id="in"></div></div>
 </div>
+<div id="rank"></div>
 <div id="find"></div>
 <div id="tip"></div>
 <script type="text/javascript">
@@ -298,6 +306,8 @@
   var SORT = { key: "games", down: true };
   var SH = 0;                              // the shaper the Shapers screen shows (0: the first)
   var M = null;                            // the open match
+  var RANKS = null, MINE = "", WANTS = false; // the month's rank badges (--rank-badges), the shown player's, and whether there is one
+  var HEAD = 0, NAMED = 0;                 // the header's part of the view over the search field's lower edge; where its name ends
   // each Shaper's own colour, from the portrait: bars and backgrounds of the Shaper are drawn in it
   var HUES = { Alpha: "8a4a33", Artificer: "5f7387", Artist: "b06a1c", BloodMage: "9c2b22", Creature: "6f8f22", Dancer: "a8402a", DeepOne: "19899d", Desecrator: "278090", Doll: "4b7f8c", Dreamer: "a83c19", Druid: "278f7d", Enforcer: "8f3a26", Golem: "98571e",
     Guardian: "a8641c", Gunman: "7a5a38", HighHuntress: "4f8a3a", HuTank: "9a7a2c", KingOfMasks: "7a3d8c", LoreMaster: "9d4f19", MerchantPrincess: "a2487a", Otter: "3a7fa0", Outlaw: "8a5a2a", Penitent: "8e3629", Planeswalker: "1d998b",
@@ -498,6 +508,46 @@
   }
   // ---- the server ---------------------------------------------------------------------------------------------------
   // GET a JSON file beside the page: done(data, null) with a version 1 answer, else done(null, {code, message}).
+  // ---- the rank badge in the header ---------------------------------------------------------------------------------
+  function tiers(r) { // the ids are parts of pictures' names
+    for (var i = 0, all = list(r && r.tiers), out = []; i < all.length && i < 5; i++) { if (/^[a-z]{1,16}$/.test(all[i].id)) { out.push({ id: String(all[i].id), share: +all[i].share, from: +all[i].from }); } }
+    return out;
+  }
+  function rankName(id) { return id == "wood" ? "Unranked" : id.charAt(0).toUpperCase() + id.substr(1); }
+  function rankPic(id, large) { var i = load(make("img"), "home-art/rank/" + id + (large ? "_l" : "") + ".png"); return i; }
+  function rank(d) {
+    var q = d.player, n = clear(el("rank")), all = tiers(d.ranks), i, next = null, x;
+    RANKS = d.ranks || null; MINE = RANKS && /^[a-z]{1,16}$/.test(q.badge || "") ? q.badge : ""; WANTS = !!MINE;
+    if (!MINE) { n.style.display = "none"; return; }
+    tipFor(n.appendChild(rankPic(MINE, (parseFloat(document.body.style.zoom) || 1) > 1.7)), "b", "Rank badges");
+    x = add(n, "div", "m hi", rankName(MINE)); x.style.cssText = "top:" + (q.rating ? 4 : 17) + "px;font-size:21px;line-height:26px";
+    if (q.rating) {
+      for (i = 0; i < all.length; i++) { if (q.rating < all[i].from) { next = all[i]; } }
+      x = add(n, "div", "hi", "Rating " + num(q.rating).replace(",", "")); x.style.cssText = "top:31px;font-size:14px;line-height:18px;color:#e6dfd4";
+      if (next && q.you && MINE != "wood") { x = add(x, "span", "", rankName(next.id) + " starts at " + next.from); x.style.cssText = "margin-left:10px;color:#a9a197"; }
+    }
+    rankPlace();
+  }
+  // shown once the view has the room: ProfilePage makes it after dgAsk's "+"
+  function rankPlace() {
+    var n = el("rank");
+    n.style.display = MINE && HEAD && TOP >= 67 ? "block" : "none";
+    n.style.top = TOP - 67 + "px"; n.style.left = Math.max(217, NAMED + 14) + "px";
+  }
+  function rankTip(b) {
+    var all = tiers(RANKS), i, y = 40, low = all.length ? all[all.length - 1].from : 0;
+    function put(x, top, size, text, color, right) { var n = add(b, "div", "", text); n.style.cssText = (right ? "right:" : "left:") + x + "px;top:" + top + "px;font-size:" + size + "px;line-height:18px;color:" + color; return n; }
+    function row(k, share, from) {
+      if (k == MINE) { add(b, "div", "mine").style.top = y + "px"; }
+      b.appendChild(rankPic(k)).style.cssText = "left:15px;width:27px;height:32px;top:" + (y + 3) + "px";
+      put(54, y + 10, 15, rankName(k), "#ffffff"); put(142, y + 10, 14, share, "#ffd27a"); put(15, y + 10, 13, from, "#cfc6b9", true);
+      y += 39;
+    }
+    put(15, 12, 18, "Rank badges", "#ffffff").className = "m";
+    for (i = 0; i < all.length; i++) { row(all[i].id, "Top " + all[i].share + "%", i ? "from " + all[i].from : all[i].from + " and up"); }
+    row("bronze", "Everyone else", "under " + low); row("wood", "", "under " + RANKS.minGames + " rated games");
+    put(15, y + 7, 12, "Share of all rated players, from the Standard rating.", "#b9b0a4"); put(15, y + 24, 12, "These ratings change on the 1st of each month.", "#b9b0a4");
+  }
   function getJSON(url, done, tries) {
     var x, over = false;
     function end(d, e) {
@@ -669,7 +719,7 @@
       // a first load without an answer says nothing: the screen keeps the game's own panels
       STATE = !e || STATE == "ok" ? "ok" : e.code == "old" ? "old" : e.code == "network" ? "" : "ok";
       if (e) { failed(b, e, function () { draw(); }); return; }
-      bar();
+      bar(); rank(d);
       if (!d.total.games && k != "overview") { empty(b, d); return; }
       if (k == "history") { history(b, d); }
       else if (k == "shapers") { shapers(b, d); }
@@ -1289,16 +1339,19 @@
     n.style.marginLeft = k < 1 ? Math.floor((W / k - W) / 2) + "px" : "0";
   }
   // The view reaches up to the lower edge of the screen's search field, so that the drawer hangs on it: where the field
-  // is, and how far above the page's own top (which stays empty), in the page's units.
-  function place(left, width, top) {
+  // is, and how far above the page's own top (which stays empty), in the page's units. With rank badges it reaches over
+  // the whole header: head is how far the field's lower edge is from the view's top then, named where the header's name ends.
+  function place(left, width, top, head, named) {
     if (!(left >= 0 && width >= 120 && top >= 0 && top <= 160)) { return; }
+    HEAD = head > 0 && head <= top ? head : 0; NAMED = named > 0 && named < 600 ? named : 0;
+    el("find").style.top = HEAD + "px";
     el("find").style.left = left + "px"; el("find").style.width = width + "px";
-    TOP = top; fit();
+    TOP = top; fit(); rankPlace();
   }
   function start(name) {
     clearTimeout(findOff); closeFind();
     dropAll(); turn++;
-    PLAYER = name; P = {}; ASKED = {}; G = {}; M = null; SH = 0;
+    PLAYER = name; P = {}; ASKED = {}; G = {}; M = null; SH = 0; MINE = ""; WANTS = false; rankPlace();
     S.tab = "overview"; S.mode = "all";
     H = { role: 0, shaper: 0, result: "", rows: [], count: 0, more: false, before: 0, state: "" };
     draw();
@@ -1328,6 +1381,7 @@
   // the box's content for a key; false: nothing known, the plain text stays
   function rich(b, key, text) {
     var k = key.split(":"), d, i;
+    if (k[0] == "b") { rankTip(b); return true; }
     if (!TIPS) {
       if (!tipAsked) {
         tipAsked = true;
@@ -1373,7 +1427,7 @@
       clear(b);
       b.className = "";
       b.style.left = b.style.top = "0";
-      if (key && rich(b, key, text)) { b.className = "rich"; } else { b.appendChild(document.createTextNode(text)); }
+      if (key && rich(b, key, text)) { b.className = key == "b" ? "ranks" : "rich"; } else { b.appendChild(document.createTextNode(text)); }
       b.style.display = "block";
       tipW = b.offsetWidth; tipH = b.offsetHeight;
     }
@@ -1398,6 +1452,7 @@
   window.dgMatch = function (id) { if (!isNaN(id) && id > 0) { openMatch(id); } }; // a match clicked on the Leaderboard page
   window.dgProfile = function (name) { WANT = ""; start(String(name)); };
   window.dgAsk = function () { var w = WANT; WANT = ""; return (STATE || (window.dgErr ? "error: " + window.dgErr : "")) + "|" + w; };
+  window.dgBadge = function () { return WANTS ? "+" : ""; }; // stands before dgAsk's answer: make the room for the badge
   window.onresize = fit;
   fit(); place.apply(null, param("field").split("_").map(parseFloat));
   EMBED = param("embed") == "1";

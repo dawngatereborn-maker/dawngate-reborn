@@ -32,11 +32,12 @@ func ChatRoomsFlags(cfg Config) []string { return keyFlags(cfg, []string{"chat_r
 func MatchHistoryFlags(cfg Config) []string { return keyFlags(cfg, []string{"match_history_names"}) }
 
 // ratingKeys are Start-Server.ini's skill rating keys, each dgserver's flag of the same name: rating_leaderboard
-// (the Leaderboard ranks by the rating) and show_rating (players see their rating in the main menu's profile box).
-var ratingKeys = []string{"rating_leaderboard", "show_rating"}
+// (the Leaderboard ranks by the rating), show_rating (players see their rating in the main menu's profile box) and
+// rank_badges (the badges made from it).
+var ratingKeys = []string{"rating_leaderboard", "show_rating", "rank_badges"}
 
-// RatingFlags are dgserver's --rating-leaderboard and --show-rating for the rating keys that are set (an empty or
-// missing key, as in a file from an earlier release, keeps dgserver's default: on for both). They come before
+// RatingFlags are dgserver's --rating-leaderboard, --show-rating and --rank-badges for the rating keys that are set (an
+// empty or missing key, as in a file from an earlier release, keeps dgserver's default: on, on, off). They come before
 // server_flags; dgserver checks them.
 func RatingFlags(cfg Config) []string { return keyFlags(cfg, ratingKeys) }
 

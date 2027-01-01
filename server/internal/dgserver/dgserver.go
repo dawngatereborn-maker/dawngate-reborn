@@ -92,6 +92,7 @@ type config struct {
 	mmBots               bool               // B10d: bots in a matchmade game's open seats (--mm-bots, on by default)
 	leaderboardMinGames  int                // LBFIX: the fewest games for the Leaderboard (--leaderboard-min-games)
 	ratingLeaderboard    bool               // RATING1: the Leaderboard ranks by skill rating (--rating-leaderboard, on by default)
+	rankBadges           bool               // the rank badges (--rank-badges, off by default; ranks.go)
 	showRating           bool               // RATINGSHOW1: players see their rating in the profile box (--show-rating, on by default)
 	guidesPublic         string             // SHOPGUIDES: the public guide policy (--guides-public open|curated|off)
 	guidesWriters        string             // SHOPGUIDES: --guides-writers, stored as the setting guides.writers ("-" clears)
@@ -847,6 +848,11 @@ func start(cfg config) (*instance, error) {
 		if bz.RatingLeaderboard { // the Leaderboard page (leaderboardpage.go) ranks by rating as the game's own list does
 			hist.board = newBoard(hist.profile, bz.Store, bz.LeaderboardMinGames)
 			hist.board.shown = bz.ShowsRating
+			if cfg.rankBadges && cfg.showRating {
+				rk := &ranks{st: bz.Store, minGames: max(bz.LeaderboardMinGames, 1), now: bz.Now, logf: log.Logf}
+				hist.board.badges, hist.profile.ranks = rk, rk
+				rk.attach(ui, bz.Store, hist.profile.rating)
+			}
 		}
 		httpSrv.History = hist.Serve
 		if cfg.testHistorySeed != "" { // MHIST3's test aid (historyseed.go)
@@ -896,6 +902,7 @@ func start(cfg config) (*instance, error) {
 	log.Logf("stub", "leaderboard: %s, at least %d %s (--rating-leaderboard %s, --leaderboard-min-games)", leaderboardNote(cfg.ratingLeaderboard),
 		cfg.leaderboardMinGames, leaderboardGames(cfg.ratingLeaderboard), onOff(cfg.ratingLeaderboard))
 	log.Logf("stub", "profile box: %s (--show-rating %s)", profileRatingNote(cfg.showRating, cfg.leaderboardMinGames), onOff(cfg.showRating))
+	log.Logf("stub", "rank badges: %s (--rank-badges)", onOff(cfg.rankBadges && cfg.showRating && cfg.ratingLeaderboard))
 	if pkg != nil {
 		httpSrv.Download, cfg.web.download = webDownload(pkg), siteDownload(pkg)
 	}
@@ -1466,6 +1473,7 @@ func Run(args []string, h Hooks) int {
 	fs.StringVar(&cfg.guidesSeed, "guides-seed", "", `the guides added once as public guides of --guides-seed-author: empty = the project's own (one per Shaper and role, from Decade's guides), "-" = none, or a JSON file of guides in the same form`)
 	fs.StringVar(&cfg.guidesSeedAuthor, "guides-seed-author", "Decade", `the persona the --guides-seed guides belong to; until it exists nothing is added`)
 	showRating := fs.String("show-rating", "on", `players see their own skill rating in the main menu's profile box once they have --leaderboard-min-games rated games (on), or no rating (off); the ratings are kept either way`)
+	rankBadges := fs.String("rank-badges", "off", `the rank badges, Champion to Bronze by the Standard rating, on the Leaderboard page, the Profile and the top bar (on), or none (off); they need --show-rating and --rating-leaderboard on and at least 10 rated players`)
 	level := fs.String("map", blaze.HostedLevel, "the map every hosted game loads: SM_Map_v5 (the game's map) or MM_Map_v3 (the cut one-lane map; every player's copy and the host copy need its zz_MM_Map_v3.snap) or a map of --maps, by its name or tag; a custom game's name tag may pick another (--custom-maps)")
 	fs.StringVar(level, "level", blaze.HostedLevel, "the same as --map")
 	fs.StringVar(&cfg.mapsDir, "maps", "", "a folder of map packages (a sub-folder with map.json each) this server may host besides SM_Map_v5 and MM_Map_v3, by --map and --custom-maps with their names or tags; every player's copy and the host copy need each map's archive, which their setup compiles from the same folder")
@@ -1709,6 +1717,12 @@ func Run(args []string, h Hooks) int {
 		return 2
 	}
 	cfg.showRating = ratingOn
+	badgesOn, badgesErr := discordhook.ParseOnOff(*rankBadges)
+	if badgesErr != nil {
+		fmt.Fprintln(os.Stderr, "dgserver: --rank-badges:", badgesErr)
+		return 2
+	}
+	cfg.rankBadges = badgesOn
 	switch cfg.guidesPublic {
 	case guides.PublicCurated, guides.PublicOpen, guides.PublicOff:
 	default:
