@@ -290,3 +290,46 @@ func TestDiscordQueueServer(t *testing.T) {
 		t.Errorf("instant match: %q", ops)
 	}
 }
+
+// The server's stop closes the open queue message, and nothing follows; with none open it says nothing.
+func TestDiscordQueueStop(t *testing.T) {
+	r := newQueueRig(t, discordhook.DefaultSettings())
+	r.show(90, nil, "Alice")
+	r.hook.take()
+	r.q.Stop()
+	r.expect("stop", "edit: "+queueClosedText)
+	r.show(90, nil, "Alice", "Bob")
+	r.fire()
+	r.q.Stop()
+	r.expect("after the stop")
+	r = newQueueRig(t, discordhook.DefaultSettings())
+	r.q.Stop()
+	r.expect("no queue")
+}
+
+// The queue message is an open post from its first text to its last, so a crash's is removed at the next start; with
+// QueueEdit off no post is: each is news that stays.
+func TestDiscordQueueOpenPost(t *testing.T) {
+	set := discordhook.DefaultSettings()
+	r := newQueueRig(t, set)
+	h := &cardHook{}
+	r.q.hook = h
+	event := func(what string, want discordhook.Event) {
+		t.Helper()
+		if m, ok := h.take(); !ok || m.Open != want {
+			t.Errorf("%s: sent %v, open %q, want %q", what, ok, m.Open, want)
+		}
+	}
+	r.show(90, nil, "Alice")
+	event("first", discordhook.Queue)
+	r.advance(time.Minute)
+	r.show(90, nil, "Alice", "Bob")
+	event("edit", discordhook.Queue)
+	r.show(90, nil)
+	event("closed", "")
+	set.QueueEdit = false
+	r = newQueueRig(t, set)
+	r.q.hook = h
+	r.show(90, nil, "Alice")
+	event("a new post per change", "")
+}

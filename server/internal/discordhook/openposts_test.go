@@ -34,25 +34,25 @@ func TestOpenPosts(t *testing.T) {
 		if _, err := wait(t, h.Post(Message{Content: "done with what came before"})); err != nil {
 			t.Fatal(err)
 		}
-		if got := strings.Join(LoadOpenPosts(path, l.logf).IDs(), " "); got != want {
+		if got := strings.Join(LoadOpenPosts(path, l.logf).IDs(Lobby), " "); got != want {
 			t.Errorf("%s: the file has %q, want %q", what, got, want)
 		}
 	}
-	lobby := h.Post(Message{Build: func() Message { return Message{Content: "a", Open: true} }})
+	lobby := h.Post(Message{Build: func() Message { return Message{Content: "a", Open: Lobby} }})
 	expect("posted", "1") // 2
-	h.Edit(lobby, Message{Content: "b", Open: true})
+	h.Edit(lobby, Message{Content: "b", Open: Lobby})
 	expect("edited", "1") // 3, 4
 	status = http.StatusForbidden
 	h.Edit(lobby, Message{Content: "end"})
 	h.Delete(lobby)
 	expect("refused", "1") // 5, 6, 7
 	status = http.StatusNotFound
-	h.Edit(lobby, Message{Content: "c", Open: true})
+	h.Edit(lobby, Message{Content: "c", Open: Lobby})
 	expect("gone, so posted anew", "9") // 8 404, 9, :
 	status = 0
 	h.Edit(lobby, Message{Content: "end"})
 	expect("ended", "")
-	h.Edit(lobby, Message{Content: "open again", Open: true})
+	h.Edit(lobby, Message{Content: "open again", Open: Lobby})
 	expect("open again", "9")
 	status = http.StatusNotFound
 	h.Delete(RefOf("9"))
@@ -69,17 +69,17 @@ func TestOpenPosts(t *testing.T) {
 		t.Errorf("waited %v (%v)", sl2.list(), err)
 	}
 
-	os.WriteFile(path, []byte(`["12","../3",""]`), 0o644)
-	if got := LoadOpenPosts(path, l.logf).IDs(); len(got) != 1 || got[0] != "12" {
+	os.WriteFile(path, []byte(`[{"id":"12","event":"lobby"},{"id":"../3","event":"lobby"},{"event":"lobby"},{"id":"13","event":"queue"}]`), 0o644)
+	if got := LoadOpenPosts(path, l.logf).IDs(Lobby); len(got) != 1 || got[0] != "12" {
 		t.Errorf("ids %q", got)
 	}
-	os.WriteFile(path, []byte(`["12`), 0o644)
-	if got := LoadOpenPosts(path, l.logf).IDs(); len(got) != 0 || !strings.Contains(l.all(), "can't be read") {
+	os.WriteFile(path, []byte(`[{"id":"12`), 0o644)
+	if got := LoadOpenPosts(path, l.logf).IDs(Lobby); len(got) != 0 || !strings.Contains(l.all(), "can't be read") {
 		t.Errorf("half a file: %q\n%s", got, l.all())
 	}
 	var none *OpenPosts
-	none.set("1", true)
-	if none.IDs() != nil {
+	none.set("1", Lobby)
+	if none.IDs(Lobby) != nil {
 		t.Error("nil keeps something")
 	}
 }

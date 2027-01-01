@@ -2,7 +2,6 @@ package blaze
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -203,14 +202,14 @@ func (d *DiscordLobbies) messageLocked(gid int64, p *lobbyPost, v LobbyView) (di
 	if d.card != nil {
 		return d.cardLocked(gid, p, v)
 	}
-	text, isOpen := lobbyClosedText, false // private for now: it may open again
+	text, live := lobbyClosedText, discordhook.Event("") // private for now: it may open again
 	switch {
 	case v.Started:
 		text = lobbyStartedText(v)
 	case v.Open, v.Picking:
-		text, isOpen = lobbyText(v, d.names), true
+		text, live = lobbyText(v, d.names), discordhook.Lobby
 	}
-	return discordhook.Message{Content: text, Open: isOpen}, text
+	return discordhook.Message{Content: text, Open: live}, text
 }
 
 // endLocked ends lobby gid's message as v says, at once, and forgets the lobby.
@@ -270,32 +269,11 @@ func (d *DiscordLobbies) Gone(gid int64) {
 	}
 }
 
-// ClearLeft removes the messages the last run left open (it crashed: their lobbies and matches ended with it, and their
-// Join buttons are dead). What can't be removed yet, such as while Discord can't be reached, is tried again after
-// wait, then after twice as long and so on. Called once, at the start.
+// ClearLeft removes the lobby messages the last run left open (clearLeftPosts). Called once, at the start.
 func (d *DiscordLobbies) ClearLeft(open *discordhook.OpenPosts) {
-	if left := open.IDs(); d != nil && len(left) > 0 {
-		d.logf("discord lobby posts: removing %d the last run left open", len(left))
-		d.clearLeft(open, left, time.Minute)
+	if d != nil {
+		clearLeftPosts(d.hook, d.after, d.logf, open, discordhook.Lobby)
 	}
-}
-
-func (d *DiscordLobbies) clearLeft(open *discordhook.OpenPosts, left []string, wait time.Duration) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.stopped {
-		return
-	}
-	for _, id := range left {
-		d.hook.Delete(discordhook.RefOf(id))
-	}
-	d.after(wait, func() {
-		still := open.IDs()
-		left = slices.DeleteFunc(left, func(id string) bool { return !slices.Contains(still, id) })
-		if len(left) > 0 {
-			d.clearLeft(open, left, 2*wait)
-		}
-	})
 }
 
 // Stop closes every open message (the server goes down, and its lobbies with it); later changes send nothing.

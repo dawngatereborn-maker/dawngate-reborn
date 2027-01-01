@@ -70,7 +70,7 @@ func (d *discordFlags) settings() (discordhook.Settings, error) {
 	return s, nil
 }
 
-// openPostsName is the file in the data folder that lists the lobby posts still open in Discord (discordhook.OpenPosts).
+// openPostsName is the file in the data folder that lists the lobby and queue posts still open in Discord (discordhook.OpenPosts).
 const openPostsName = "discord-open-posts.json"
 
 // discordFlush is how long a stop waits for the Discord posts still queued (the "going down" post).

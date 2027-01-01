@@ -59,33 +59,38 @@ func TestDiscordStartLine(t *testing.T) {
 	}
 }
 
-// The start removes the lobby posts a crash left open (discord-open-posts.json in the data folder), by the lobbies' own
-// webhook.
+// The start removes the lobby and queue posts a crash left open (discord-open-posts.json in the data folder), each by
+// its own webhook.
 func TestLeftLobbyPostsRun(t *testing.T) {
 	fd := newFakeDiscord(t)
-	hook, data := "/api/webhooks/111/"+hookToken, t.TempDir()
+	lobby, queue, data := "/api/webhooks/111/"+hookToken, "/api/webhooks/222/"+hookToken, t.TempDir()
 	left := filepath.Join(data, openPostsName)
-	if err := os.WriteFile(left, []byte(`["77"]`), 0o644); err != nil {
+	if err := os.WriteFile(left, []byte(`[{"id":"77","event":"lobby"},{"id":"78","event":"queue"}]`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	stop, started, done := make(chan struct{}), make(chan Info, 1), make(chan int, 1)
 	go func() {
 		done <- Run([]string{"--bind", "127.0.9.74", "--certs", testCerts(t), "--log", t.TempDir(), "--data", data, "--broadcast-file", "",
-			"--plain", "off", "--tunnel", "on", "--gateway-port", "0", "--test-discord-local", "--discord-webhook-lobby", fd.srv.URL + hook},
+			"--plain", "off", "--tunnel", "on", "--gateway-port", "0", "--test-discord-local", "--discord-webhook-lobby", fd.srv.URL + lobby,
+			"--discord-webhook", fd.srv.URL + queue},
 			Hooks{Stop: stop, Quiet: true, Started: func(i Info) { started <- i }, StartFailed: func(error) { started <- Info{} }})
 	}()
 	if info := <-started; info.Log == "" {
 		t.Fatal("dgserver didn't start")
 	}
-	select {
-	case <-fd.got:
-	case <-time.After(10 * time.Second):
-		t.Error("nothing removed")
+	for range 2 {
+		select {
+		case <-fd.got:
+		case <-time.After(10 * time.Second):
+			t.Error("not both removed")
+		}
 	}
 	close(stop)
 	<-done
-	if got := fd.list(hook + "/messages/77"); len(got) != 1 || got[0] != "DELETE " {
-		t.Errorf("the left message got %q", got)
+	for _, p := range []string{lobby + "/messages/77", queue + "/messages/78"} {
+		if got := fd.list(p); len(got) != 1 || got[0] != "DELETE " {
+			t.Errorf("%s got %q", p[len(p)-2:], got)
+		}
 	}
 	if b, _ := os.ReadFile(left); strings.TrimSpace(string(b)) != "[]" {
 		t.Errorf("the file has %s", b)

@@ -350,7 +350,7 @@ func (h *Hook) do(j *job) {
 				}
 				return
 			}
-			h.open.set(id, false)
+			h.open.set(id, "")
 			h.logf("discord %s: message %s is gone (deleted in Discord?); posting it anew", h.label, id)
 		}
 		nid, err := h.send(http.MethodPost, h.url+"?wait=true", *m)
@@ -371,7 +371,7 @@ func (h *Hook) do(j *job) {
 			h.logf("discord %s: a message couldn't be removed: %v", h.label, err)
 			return
 		}
-		h.open.set(id, false)
+		h.open.set(id, "")
 	}
 }
 

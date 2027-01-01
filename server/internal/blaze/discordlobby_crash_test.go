@@ -79,7 +79,9 @@ func TestDiscordLobbyAfterCrash(t *testing.T) {
 			}
 		}
 	}
-	listed := func(r *run) func() string { return func() string { return strings.Join(r.open.IDs(), " ") } }
+	listed := func(r *run) func() string {
+		return func() string { return strings.Join(r.open.IDs(discordhook.Lobby), " ") }
+	}
 	inDiscord := func() string {
 		mu.Lock()
 		defer mu.Unlock()
@@ -98,7 +100,7 @@ func TestDiscordLobbyAfterCrash(t *testing.T) {
 		v := open(gid, "Host", 1)
 		one.d.Changed(gid, func() LobbyView { return v })
 		fire(one)
-		eventually("posted", strconv.Itoa(int(100+gid)), func() string { ids := one.open.IDs(); return append(ids, "")[max(len(ids)-1, 0)] })
+		eventually("posted", strconv.Itoa(int(100+gid)), func() string { ids := one.open.IDs(discordhook.Lobby); return append(ids, "")[max(len(ids)-1, 0)] })
 		if gid == 1 {
 			continue
 		}
@@ -135,7 +137,7 @@ func TestDiscordLobbyAfterCrash(t *testing.T) {
 	two.mu.Unlock()
 	two.d.Stop()
 	two.hooks.Close(10 * time.Second)
-	if got := inDiscord(); got != "103" || len(discordhook.LoadOpenPosts(path, t.Logf).IDs()) != 0 {
-		t.Errorf("after a clean stop: %s in Discord, listed %v", got, discordhook.LoadOpenPosts(path, t.Logf).IDs())
+	if got := inDiscord(); got != "103" || len(discordhook.LoadOpenPosts(path, t.Logf).IDs(discordhook.Lobby)) != 0 {
+		t.Errorf("after a clean stop: %s in Discord, listed %v", got, discordhook.LoadOpenPosts(path, t.Logf).IDs(discordhook.Lobby))
 	}
 }
