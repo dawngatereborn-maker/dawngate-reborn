@@ -33,12 +33,12 @@ type dgxPiece struct {
 // piece that has shipped never moves or shrinks, so the addresses the game's code is patched to reach stay where they
 // are.
 var dgxLayout = []dgxPiece{
-	{"header", 0x000, 0x010},   // dgxMagic
-	{"draggrab", 0x010, 0x3F0}, // dragGrabCode (452 bytes: the cave, the spectator helper, eps2)
-	{"options", 0x400, 0x100},  // the gameplay options' table with a 13th entry, and its name (reserved)
-	{"pausefx", 0x500, 0x100},  // pause grey screen (PausedFX) and AFK-timer immunity while paused
-	{"vanqbuff", 0x600, 0x100}, // pin Vanquish buff first on player & target buff bars
-	{"clockfix", 0x700, 0x100}, // carry sub-millisecond QPC remainders across frames in SporeApp::Tick
+	{"header", 0x000, 0x010},           // dgxMagic
+	{"draggrab", 0x010, 0x3F0},         // dragGrabCode (452 bytes: the cave, the spectator helper, eps2)
+	{"options", 0x400, 0x100},          // the gameplay options' table with a 13th entry, and its name (reserved)
+	{"pausefx", 0x500, 0x100},          // pause grey screen (PausedFX) and AFK-timer immunity while paused
+	{"vanqbuff", 0x600, 0x100},         // pin Vanquish buff first on player & target buff bars
+	{"clockfix", 0x700, 0x100},         // carry sub-millisecond QPC remainders across frames in SporeApp::Tick
 	{"wardbush", 0x800, 0x100},         // turn ward placement circle green when hovering over grass/brush
 	{"attackmovecursor", 0x900, 0x200}, // Attack Move on Cursor (OptionAttackMoveCursor)
 	{"fpslimit", 0xB00, 0x400},         // in-game Frame rate limit & HUD Scale options (OptionFrameRateLimit, OptionHudScale)
@@ -58,7 +58,8 @@ var dgxLayout = []dgxPiece{
 	{"resizehold", 0x1920, 0x080},      // one renderer reset when a lobby window drag ends, not one for every frame of it
 	{"resizedraw", 0x19A0, 0x060},      // draw while the window is dragged, and a pause between tries of a display reset
 	{"resizeswap", 0x1A00, 0x280},      // a new window size gets new picture buffers instead of a display reset
-	{"pointer", 0x1D80, 0x120}, // modern and large mouse pointers (OptionModernPointer, OptionLargePointer)
+	{"keylearn", 0x1C80, 0x100},        // an ability's own key learns it while it has no rank (HUD option)
+	{"pointer", 0x1D80, 0x120},         // modern and large mouse pointers (OptionModernPointer, OptionLargePointer)
 }
 
 // dgxPieceAt returns a piece's VA and room.

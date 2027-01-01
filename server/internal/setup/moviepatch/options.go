@@ -18,6 +18,7 @@ var VanquishOptionTags = mustHex(vanquishOptionTagsHex)
 
 //go:embed vanquishoption_tags.hex
 var vanquishOptionTagsHex string
+
 // PointerOptionTags are the gameplay tab's second class (client_ui/options, PointerOption): the "Modern Pointer" and
 // "Large Pointer" check boxes. 2001 and 2002 are kept for VanquishOption and ClickLevelOption (branches
 // shaper-select-popups-v2, click-to-level).
@@ -25,6 +26,13 @@ var PointerOptionTags = mustHex(pointerOptionTagsHex)
 
 //go:embed pointeroption_tags.hex
 var pointerOptionTagsHex string
+
+// ClickLevelOptionTags are the gameplay tab's second class (client_ui/options, ClickLevelOption): the "Level Up on
+// Click or Key Press" check box. 2001 stays free for VanquishOption (branch shaper-select-popups-v2).
+var ClickLevelOptionTags = mustHex(clickLevelOptionTagsHex)
+
+//go:embed clickleveloption_tags.hex
+var clickLevelOptionTagsHex string
 
 // OptionsGraphicsTags are the Options menu's Graphics tab's four tags (HudScaleOption + native card symbols
 // 84 -> HudCardBody, 87 -> HudCardHeader): adds the HUD Scale card below Mode.
@@ -76,7 +84,9 @@ var Options = Spec{What: "the Options menu's drag scroll check box", Source: "ga
 	Rel: "game/Data/zz_Options.snap", MoviePath: "UI/Scaleform/Options/Options_GameSettings.gfx",
 	Class: "DragGrabOption", CharID: 2000, Depth: 2000, Tags: OptionsTags,
 	// "Start with Vanquish as Hunter" (client_ui/options/VanquishOption.as)
-	More:        []Part{{Class: "VanquishOption", CharID: 2001, Depth: 2001, Tags: VanquishOptionTags},
+	More: []Part{{Class: "VanquishOption", CharID: 2001, Depth: 2001, Tags: VanquishOptionTags},
 		// "Modern Pointer" and "Large Pointer" (client_ui/options/PointerOption.as)
-		{Class: "PointerOption", CharID: 2003, Depth: 2003, Tags: PointerOptionTags}},
+		{Class: "PointerOption", CharID: 2003, Depth: 2003, Tags: PointerOptionTags},
+		// "Level Up on Click or Key Press" (client_ui/options/ClickLevelOption.as)
+		{Class: "ClickLevelOption", CharID: 2002, Depth: 2002, Tags: ClickLevelOptionTags}},
 	ExtraMovies: []Spec{OptionsGraphics, OptionsSound, OptionsKeyBinding}}

@@ -57,13 +57,17 @@ func TestOptionsTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sp.More) != 2 || sp.More[0].CharID != 2001 || !bytes.Contains(once, []byte("DgHunterVanquish")) ||
+	if len(sp.More) != 3 || sp.More[0].CharID != 2001 || !bytes.Contains(once, []byte("DgHunterVanquish")) ||
 		strings.Contains(sp.More[0].Class, "CheckBox") {
 		t.Errorf("the tab lacks the Vanquish check box: %+v", sp.More)
 	}
 	if sp.More[1].CharID != 2003 || !bytes.Contains(once, []byte("OptionModernPointer")) ||
 		!bytes.Contains(once, []byte("OptionLargePointer")) || strings.Contains(sp.More[1].Class, "CheckBox") {
 		t.Errorf("the tab lacks the pointers' check boxes: %+v", sp.More)
+	}
+	if sp.More[2].CharID != 2002 || !bytes.Contains(once, []byte("DgClickLevel")) ||
+		strings.Contains(sp.More[2].Class, "CheckBox") {
+		t.Errorf("the tab lacks the click to level up check box: %+v", sp.More)
 	}
 	if _, err := sp.PatchMovie(once); err == nil || !strings.Contains(err.Error(), "drag scroll check box already") {
 		t.Errorf("twice: %v", err)

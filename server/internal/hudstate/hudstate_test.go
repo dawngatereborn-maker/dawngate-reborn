@@ -126,6 +126,38 @@ func TestPrefsMap(t *testing.T) {
 	}
 }
 
+func TestPrefsClickLevel(t *testing.T) {
+	h, ui := newHub(t)
+	p := fakePrefs{}
+	h.UsePrefs(p)
+	last := func(back int) any { return ui.sent[len(ui.sent)-1-back].data }
+	ask := func(want bool) {
+		t.Helper()
+		if err := ui.h["hud.clicklevel"](7, json.RawMessage(`{}`)); err != nil || last(0).(map[string]bool)["on"] != want {
+			t.Fatalf("hud.clicklevel: err %v, sent %+v, want %v", err, last(0), want)
+		}
+	}
+	ask(false)
+	for _, on := range []bool{true, false} {
+		word := map[bool]string{true: "on", false: "off"}[on]
+		if err := ui.h["hud.prefs.set"](7, json.RawMessage(`{"clicklevel":`+map[bool]string{true: "true", false: "false"}[on]+`}`)); err != nil {
+			t.Fatal(err)
+		}
+		if p[SettingClickLevel] != word || last(1).(map[string]string)["clicklevel"] != word || last(0).(map[string]bool)["on"] != on {
+			t.Fatalf("set %v: prefs %v, sent %+v, %+v", on, p, last(1), last(0))
+		}
+		ask(on)
+	}
+	for _, bad := range []string{`{"clicklevel":"on"}`, `{"clicklevel":true,"map":100}`, `{"clicklevel":null}`} {
+		if ui.h["hud.prefs.set"](7, json.RawMessage(bad)) == nil {
+			t.Fatalf("%s accepted", bad)
+		}
+	}
+	if p[SettingPortraits] != "" || p[SettingMap] != "" {
+		t.Fatal("another setting changed")
+	}
+}
+
 type fakePrefs map[string]string
 
 func (f fakePrefs) HudPref(user int64, key string) string { return f[key] }

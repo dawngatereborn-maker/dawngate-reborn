@@ -175,11 +175,12 @@ SPECS = {
     "options": Spec("the Options menu's drag scroll check box", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                     "UI/Scaleform/Options/Options_GameSettings.gfx", os.path.join(MOVIEPATCH, "options_tags.hex"),
                     "DragGrabOption",
-                    # "Start with Vanquish as Hunter" (client_ui/options/VanquishOption.as), "Modern Pointer" and "Large Pointer"
-                    # (PointerOption.as)
+                    # "Start with Vanquish as Hunter" (client_ui/options/VanquishOption.as)
                     more=(Part("VanquishOption", 2001, 2001, os.path.join(MOVIEPATCH, "vanquishoption_tags.hex")),
-                    # "Modern Pointer" and "Large Pointer" (client_ui/options/PointerOption.as)
-                          Part("PointerOption", 2003, 2003, os.path.join(MOVIEPATCH, "pointeroption_tags.hex")))),
+                          # "Modern Pointer" and "Large Pointer" (client_ui/options/PointerOption.as)
+                          Part("PointerOption", 2003, 2003, os.path.join(MOVIEPATCH, "pointeroption_tags.hex")),
+                          # "Level Up on Click or Key Press" (client_ui/options/ClickLevelOption.as)
+                          Part("ClickLevelOption", 2002, 2002, os.path.join(MOVIEPATCH, "clickleveloption_tags.hex")))),
     # the Options menu's Key Bindings tab (client_ui/options/KeyBindPage.as)
     "keybinding": Spec("the Options menu's Key Bindings tab", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                        "UI/Scaleform/Options/Options_KeyBinding.gfx", os.path.join(MOVIEPATCH, "optionskeybinding_tags.hex"),

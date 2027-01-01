@@ -46,6 +46,8 @@ as it is; re/scripts/patch_login_movie.py and its Go port, server/internal/setup
                   options' tags (character and depth 2001)
     pointeroption  client_ui/options/PointerOption.as, the same tab's "Modern Pointer" and "Large Pointer" check boxes
                   (character and depth 2003)
+    clickleveloption  client_ui/options/ClickLevelOption.as, the same tab's "Click to Level Up Abilities" check box
+                  (character and depth 2002)
     hudbar        client_ui/hud/HudBar.as, the HUD rework's bottom bar, middle (abilities, spells, bars), in
                   the AbilityPanel symbol of UI/Scaleform/CDN/swf/art/HUD_002_Source.gfx (art.snap; the game
                   builds its HUD from there, not from UI/Scaleform/HUD)
@@ -75,10 +77,10 @@ of a folder above it), else the environment variables FLEX_SDK, PLAYERGLOBAL and
 the same source, so `check` can compare byte for byte.
 
 Usage:
-    python -I re/scripts/build_picker.py build [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|shopguides|shopbrowse|collection|lobby|leaderboard|profile|collguides|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile and write both files (default: all)
-    python -I re/scripts/build_picker.py check [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile into a temporary folder; exit 1 if a
+    python -I re/scripts/build_picker.py build [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|shopguides|shopbrowse|collection|lobby|leaderboard|profile|collguides|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|pointeroption|clickleveloption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile and write both files (default: all)
+    python -I re/scripts/build_picker.py check [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|pointeroption|clickleveloption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile into a temporary folder; exit 1 if a
                                                                          file differs
-    python -I re/scripts/build_picker.py tags <file.abc> <out.hex> [--spec picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # only the tags
+    python -I re/scripts/build_picker.py tags <file.abc> <out.hex> [--spec picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|pointeroption|clickleveloption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # only the tags
     python -I re/scripts/build_picker.py compile <Source.as> <out_tags.hex>   # a throwaway class (a spike): its tags,
                                                      character 2000 at depth 2000, class = the file's name
 """
@@ -138,6 +140,7 @@ SPECS = {
     "keybinding": Spec("options", "KeyBindPage", "optionskeybinding_tags.hex"),
     "vanquishoption": Spec("options", "VanquishOption", "vanquishoption_tags.hex", char_id=2001, depth=2001),
     "pointeroption": Spec("options", "PointerOption", "pointeroption_tags.hex", char_id=2003, depth=2003),
+    "clickleveloption": Spec("options", "ClickLevelOption", "clickleveloption_tags.hex", char_id=2002, depth=2002),
     "hudbar": Spec("hud", "HudBar", "hudbar_tags.hex"),
     "hudshaper": Spec("hud", "HudShaper", "hudshaper_tags.hex"),
     "hudscore": Spec("hud", "HudScore", "hudscore_tags.hex", char_id=2001, depth=2001),

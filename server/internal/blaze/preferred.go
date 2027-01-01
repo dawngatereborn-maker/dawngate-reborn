@@ -51,11 +51,14 @@ const settingHudMapSize = "DGHudMapSize"
 // settingHunterVanquish is whether a Hunter starts with Vanquish ("yes" or "no"), written only by hud.prefs.set too.
 const settingHunterVanquish = "DGHunterVanquish"
 
+// settingClickLevel is whether a click on an ability levels it up ("on" or "off"), written only by hud.prefs.set too.
+const settingClickLevel = "DGClickLevel"
+
 // ourSetting tells the account settings the server keeps for itself, which the client's settings calls never read or
 // write.
 func ourSetting(key string) bool {
 	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize ||
-		key == settingHunterVanquish || key == SettingShowRank
+		key == settingHunterVanquish || key == SettingShowRank || key == settingClickLevel
 }
 
 // The region area's call and event on the UI channel.

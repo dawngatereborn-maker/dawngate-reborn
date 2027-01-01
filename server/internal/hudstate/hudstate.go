@@ -123,8 +123,8 @@ type Prefs interface {
 	SetHudPref(user int64, key, value string) error
 }
 
-// The HUD settings on the channel: hud.prefs {} answers hud.prefs {portraits, map}; hud.prefs.set {portraits} or
-// {map} stores it and answers the same. map is the minimap's size in per cent of the HUD's (70 to 150, 100 by default). portraits is "top" (the default: both teams by the crest) or "sides" (the live client's
+// The HUD settings on the channel: hud.prefs {} answers hud.prefs {portraits, map, vanquish, clicklevel};
+// hud.prefs.set with one of them stores it and answers the same. map is the minimap's size in per cent of the HUD's (70 to 150, 100 by default). portraits is "top" (the default: both teams by the crest) or "sides" (the live client's
 // places: allies on the left edge, enemies on the right).
 const (
 	PrefPortraits    = "portraits"
@@ -141,6 +141,12 @@ const (
 	eventPrefs      = "hud.prefs"
 	eventFirstSpell = "hud.firstspell"
 	eventLoadout    = "hud.loadout"
+	// PrefClickLevel is whether a click on an ability levels it up while it has its "+": "off" (the default) or "on".
+	// hud.prefs.set {clicklevel: bool} stores it. The bar has its own event for it, hud.clicklevel {on}, because a HUD
+	// movie keeps one handler per event and the team portraits have hud.prefs.
+	PrefClickLevel    = "clicklevel"
+	SettingClickLevel = "DGClickLevel" // the account setting
+	eventClickLevel   = "hud.clicklevel"
 )
 
 // UsePrefs gives the hub its settings store; without one hud.prefs answers the defaults and hud.prefs.set fails.
@@ -252,7 +258,18 @@ func (h *Hub) prefsOf(user int64) map[string]string {
 			first = s
 		}
 	}
-	return map[string]string{PrefPortraits: v, PrefMap: size, PrefVanquish: first}
+	click := "off"
+	if h.clickLevel(user) {
+		click = "on"
+	}
+	return map[string]string{PrefPortraits: v, PrefMap: size, PrefVanquish: first, PrefClickLevel: click}
+}
+
+func (h *Hub) clickLevel(user int64) bool {
+	h.mu.Lock()
+	p := h.prefs
+	h.mu.Unlock()
+	return p != nil && p.HudPref(user, SettingClickLevel) == "on"
 }
 
 func New() *Hub {
@@ -287,17 +304,22 @@ func (h *Hub) Attach(ui UI) {
 		ui.Send(user, eventPrefs, h.prefsOf(user))
 		return nil
 	})
+	ui.Handle(eventClickLevel, func(user int64, args json.RawMessage) error {
+		ui.Send(user, eventClickLevel, map[string]bool{"on": h.clickLevel(user)})
+		return nil
+	})
 	ui.Handle("hud.prefs.set", func(user int64, args json.RawMessage) error {
 		var a struct {
-			Portraits *string `json:"portraits"`
-			Map       *int    `json:"map"`
-			Vanquish  *string `json:"vanquish"`
+			Portraits  *string `json:"portraits"`
+			Map        *int    `json:"map"`
+			Vanquish   *string `json:"vanquish"`
+			ClickLevel *bool   `json:"clicklevel"`
 		}
 		if json.Unmarshal(args, &a) != nil {
 			return errBad
 		}
 		given := 0
-		for _, is := range []bool{a.Portraits != nil, a.Map != nil, a.Vanquish != nil} {
+		for _, is := range []bool{a.Portraits != nil, a.Map != nil, a.Vanquish != nil, a.ClickLevel != nil} {
 			if is {
 				given++
 			}
@@ -314,8 +336,12 @@ func (h *Hub) Attach(ui UI) {
 			value = *a.Portraits
 		case a.Map != nil:
 			key, value = SettingMap, strconv.Itoa(*a.Map)
-		default:
+		case a.Vanquish != nil:
 			key, value = SettingVanquish, *a.Vanquish
+		case *a.ClickLevel:
+			key, value = SettingClickLevel, "on"
+		default:
+			key, value = SettingClickLevel, "off"
 		}
 		h.mu.Lock()
 		p := h.prefs
@@ -327,6 +353,9 @@ func (h *Hub) Attach(ui UI) {
 			return err
 		}
 		ui.Send(user, eventPrefs, h.prefsOf(user))
+		if a.ClickLevel != nil {
+			ui.Send(user, eventClickLevel, map[string]bool{"on": *a.ClickLevel}) // the match, if one runs, follows at once
+		}
 		return nil
 	})
 	// {} asks (the ability bar); {hunter: true|false} is Shaper select saying which role is picked, answered the same

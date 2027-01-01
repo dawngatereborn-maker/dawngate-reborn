@@ -30,6 +30,7 @@ sorts after every other one:
               code takes the place of the old in the same tag. Its pictures (client_ui/hudping/select) go to
               UI/Scaleform/Battlegrounds/dg/. And VanquishOption into UI/Scaleform/Options/Options_GameSettings.gfx
     options   PointerOption (the Game tab's "Modern Pointer" and "Large Pointer") into UI/Scaleform/Options/Options_GameSettings.gfx
+              and ClickLevelOption ("Level Up on Click or Key Press") into the same movie
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     keys      KeyBindPage (the Options menu's Key Bindings tab) into UI/Scaleform/Options/Options_KeyBinding.gfx, in place
               of the search field (KeyBindSearch) of release 1.1.8, and its pictures (client_ui/options/keys) to
@@ -64,7 +65,7 @@ SETS = {"profile": (("collection", ("ProfilePage", "LeaderboardPage", "RankBadge
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
         "menu": (), "loadouts": (), "loadoutguides": (("perks", ("LoadoutGuides",)),), "keys": (("keybinding", ("KeyBindPage",)),), "camps": (), "pings": (),
-        "select": (("options", ("VanquishOption",)),), "options": (("options", ("PointerOption",)),)}
+        "select": (("options", ("VanquishOption",)),), "options": (("options", ("PointerOption", "ClickLevelOption")),)}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of

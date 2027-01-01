@@ -181,6 +181,9 @@ func SyntheticExe() []byte {
 	put(manifestEntryVA, manifestEntryOrig)
 	binary.LittleEndian.PutUint32(b[opt+112:], 0x1801000) // the resource directory
 	binary.LittleEndian.PutUint32(b[opt+116:], rsrcVSize)
+	for _, s := range keyLearnSites() {
+		put(s.va, s.orig)
+	}
 	put(baseSkinSite, mustHex("3bc3750433c0eb028b008b7c247c508bcfe8d18f690089442410"))
 	put(optTable, optTableFirst)
 	return b
