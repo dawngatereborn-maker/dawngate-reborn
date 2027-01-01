@@ -282,7 +282,11 @@ package {
 
         private function onFrame(e:Event):void {
             if (off) {
-                return;
+                if (!nextMatch()) {
+                    return;
+                }
+                off = false;
+                errCnt = 0;
             }
             try {
                 tick();
@@ -295,9 +299,29 @@ package {
                 if (errCnt >= 15) {
                     off = true;
                     detachAll();
-                    removeEventListener(Event.ENTER_FRAME, onFrame);
                 }
             }
+        }
+
+        // Too many errors turned everything off: the next match starts afresh. True once, as that match begins.
+        private function nextMatch():Boolean {
+            var now:int = getTimer();
+            if (now - lastPlayingAsk < WALK_MS) {
+                return false;
+            }
+            lastPlayingAsk = now;
+            try {
+                var playing:* = ExternalInterface.call("Global.IsLocalUserPlayingGame");
+                if (playing === true) {
+                    return !wasPlaying;
+                }
+                if (playing === false && wasPlaying) {
+                    wasPlaying = false;
+                    resetMatchState();
+                }
+            } catch (err:Error) {
+            }
+            return false;
         }
 
         private function tick():void {
@@ -521,6 +545,7 @@ package {
             if (playing === true) {
                 if (!wasPlaying) {
                     wasPlaying = true;
+                    errCnt = 0;
                     playingSince = now;
                 }
                 if (leftovers.length > 0 && now - playingSince >= LEFTOVER_MS) {

@@ -340,6 +340,7 @@ package {
                     HudKit.here(this, letGo);
                     HudKit.uncloak(parent);
                 } catch (err:Error) {
+                    HudKit.fail("team.hook", err);
                     HudKit.uncloak(parent);
                     removeEventListener(Event.ENTER_FRAME, onFrame);
                 }
@@ -376,6 +377,7 @@ package {
                 try {
                     tick();
                 } catch (err2:Error) {
+                    HudKit.fail("team.tick", err2);
                 }
             }
             if (!enemies && !watched && frames % 1800 == 0 && HudKit.made != madeLogged) {
@@ -387,6 +389,7 @@ package {
                 try {
                     ultFrame();
                 } catch (err3:Error) {
+                    HudKit.fail("team.ults", err3);
                 }
             }
         }
