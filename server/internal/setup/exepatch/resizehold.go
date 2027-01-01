@@ -72,7 +72,7 @@ func resizeHoldCode() (code []byte, drop uint32) {
 	return c, drop
 }
 
-// resizeHoldSites are the lobby's two hooks and resizedraw.go's.
+// resizeHoldSites are the lobby's two hooks, resizedraw.go's and resizeswap.go's.
 func resizeHoldSites() []dragGrabSite {
 	va, _, _ := dgxPieceAt("resizehold")
 	_, drop := resizeHoldCode()
@@ -83,7 +83,7 @@ func resizeHoldSites() []dragGrabSite {
 	return append([]dragGrabSite{
 		{resizeHoldTakeSite, resizeHoldTakeOrig, jmp(resizeHoldTakeSite, va, len(resizeHoldTakeOrig))},
 		{resizeHoldDropSite, resizeHoldDropOrig, jmp(resizeHoldDropSite, va+drop, len(resizeHoldDropOrig))},
-	}, resizeDrawSites()...)
+	}, append(resizeDrawSites(), resizeSwapSites()...)...)
 }
 
 // describeResizeHold is Description["resizehold"]: "on", "as-shipped" or "unknown".
@@ -105,11 +105,16 @@ func describeResizeHold(img *peImage, dgx string) string {
 		want, _ := resizeHoldCode()
 		drawVA, _, _ := dgxPieceAt("resizedraw")
 		wantDraw, _ := resizeDrawCode()
-		got, err := img.bytesAt(va, len(want))
-		gotDraw, err2 := img.bytesAt(drawVA, len(wantDraw))
-		if err == nil && err2 == nil && bytes.Equal(got, want) && bytes.Equal(gotDraw, wantDraw) {
-			return "on"
+		swapVA, _, _ := dgxPieceAt("resizeswap")
+		for _, c := range []struct {
+			va   uint32
+			want []byte
+		}{{va, want}, {drawVA, wantDraw}, {swapVA, resizeSwapCode().code}} {
+			if got, err := img.bytesAt(c.va, len(c.want)); err != nil || !bytes.Equal(got, c.want) {
+				return "unknown"
+			}
 		}
+		return "on"
 	}
 	return "unknown"
 }
