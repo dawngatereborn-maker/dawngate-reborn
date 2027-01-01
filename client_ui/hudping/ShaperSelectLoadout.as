@@ -168,11 +168,13 @@ package {
         private var modalOpen:Boolean = false;
         private var modalHost:Sprite = null;
         private var modalScrim:Sprite = null;
+        private var scrimW:Number = -1, scrimH:Number = -1;
         private var modalFrame:Sprite = null;
         private var topBarBg:Sprite = null;
         private var topStatusTf:TextField = null;
         private var topTimerBg:Sprite = null;
         private var topTimerTf:TextField = null;
+        private var timerShown:String = "";
         private var topUsePageBtn:Sprite = null;
         private var prevModalClip:Object = null;
 
@@ -856,6 +858,7 @@ package {
             modalHost.addEventListener(MouseEvent.MOUSE_UP, onModalMouseUp, false, -10, false);
 
             modalScrim = new Sprite();
+            scrimW = scrimH = -1;
             modalScrim.mouseEnabled = true;
             modalScrim.addEventListener(MouseEvent.MOUSE_DOWN, stopProp, false, 0, false);
             modalScrim.addEventListener(MouseEvent.CLICK, stopProp, false, 0, false);
@@ -896,6 +899,7 @@ package {
             topTimerBg.x = 1116;
             topTimerBg.y = 5;
             modalFrame.addChild(topTimerBg);
+            timerShown = "";
             topTimerTf = makeLabel("--s", 1116, 8, 90, 20, 13, 0xF0C97A, true, TextFormatAlign.CENTER);
             modalFrame.addChild(topTimerTf);
 
@@ -947,10 +951,14 @@ package {
 
             modalScrim.x = tl.x;
             modalScrim.y = tl.y;
-            modalScrim.graphics.clear();
-            modalScrim.graphics.beginFill(0x000000, 0.84);
-            modalScrim.graphics.drawRect(0, 0, lw, lh);
-            modalScrim.graphics.endFill();
+            if (lw != scrimW || lh != scrimH) { // asked every frame, drawn for a new size only
+                scrimW = lw;
+                scrimH = lh;
+                modalScrim.graphics.clear();
+                modalScrim.graphics.beginFill(0x000000, 0.84);
+                modalScrim.graphics.drawRect(0, 0, lw, lh);
+                modalScrim.graphics.endFill();
+            }
 
             var totalH:Number = TOPBAR_H + PERKS_H;
             var s:Number = Math.min((lw - 24) / PERKS_W, (lh - 24) / totalH);
@@ -973,6 +981,8 @@ package {
                 if (tObj != null) txt = trimAll(tObj.text);
             } catch (err:Error) {}
             if (txt.length == 0) txt = "--";
+            if (txt == timerShown) return; // once a second, not every frame
+            timerShown = txt;
             var secs:int = parseInt(txt, 10);
             var urgent:Boolean = (!isNaN(secs) && secs <= 10 && secs > 0);
             drawPanel(topTimerBg.graphics, 90, 24, urgent ? 0x3D120D : 0x171412, 0.96, urgent ? 0xE64622 : 0x5E5248);
