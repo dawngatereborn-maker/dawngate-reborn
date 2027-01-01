@@ -5,10 +5,8 @@
 // replaced, byte for byte as dbpf.py's rebuild does: the replaced entries stored uncompressed, every
 // other entry's raw bytes, flags and index order kept.
 //
-// Differences from dbpf.py, on purpose: an entry whose data lies outside the file is an error here
-// (dbpf.py cut it short silently), and RefPack input that refers before the start of the output or
-// runs past its end is an error (dbpf.py read garbage or raised IndexError). Valid packages read the
-// same.
+// As in dbpf.py, an entry whose data lies outside the file is an error, and so is RefPack input that
+// refers before the start of the output or runs past its end.
 package dbpf
 
 import (

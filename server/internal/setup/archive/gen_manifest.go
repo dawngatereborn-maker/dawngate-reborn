@@ -2,7 +2,7 @@
 
 // gen_manifest writes manifest_gen.go, build 1.0.903.854's file list (path, size, SHA-256) from the repository's
 // docs/file_manifest.csv (columns path, size_A, sha256_A; rows without size_A belong to build 754 only). go:embed can't
-// reach docs/, so the table is generated into the package; TestManifestMatchesDocs fails when the two disagree.
+// reach docs/, so the table is generated into the package.
 //
 // Run from server/internal/setup/archive:
 //
