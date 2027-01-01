@@ -84,6 +84,9 @@ func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (disco
 	}
 	e := discordhook.Embed{Footer: &discordhook.Footer{Text: "Unofficial, made by fans"}}
 	m := discordhook.Message{Live: true}
+	if !v.Over.Done { // a closed one too: it is removed later
+		m.Open = discordhook.Lobby
+	}
 	picture := true
 	switch {
 	case v.Over.Done:

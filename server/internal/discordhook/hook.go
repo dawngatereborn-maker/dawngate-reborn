@@ -49,6 +49,8 @@ type Options struct {
 	MaxBackoff time.Duration
 	// Logf takes the hook's log lines (nil: none). They name the hook only by Mask.
 	Logf func(format string, a ...any)
+	// Open remembers the messages marked Open (nil: nobody does).
+	Open *OpenPosts
 	// UserAgent is sent with each request ("" = "DawngateReborn-Server").
 	UserAgent string
 
@@ -64,6 +66,7 @@ type Hook struct {
 	logf       func(string, ...any)
 	ua         string
 	maxBackoff time.Duration
+	open       *OpenPosts
 
 	queue chan *job
 	ctx   context.Context // canceled when Close's flush time is up: aborts the request and the waits
@@ -109,6 +112,13 @@ type Ref struct {
 
 func newRef() *Ref { return &Ref{done: make(chan struct{})} }
 
+// RefOf is the Ref of a message posted earlier, also by another run of the server.
+func RefOf(id string) *Ref {
+	r := newRef()
+	r.finish(id, nil)
+	return r
+}
+
 // ID is the message's id ("" until the post has succeeded, or after it failed).
 func (r *Ref) ID() string {
 	if r == nil {
@@ -151,7 +161,7 @@ func New(url string, o Options) (*Hook, error) {
 		return nil, err
 	}
 	h := &Hook{url: strings.TrimSpace(url), label: Mask(url), cl: o.Client, logf: o.Logf, ua: o.UserAgent,
-		maxBackoff: o.MaxBackoff, quit: make(chan struct{}), done: make(chan struct{}), now: time.Now, sleep: o.sleep}
+		maxBackoff: o.MaxBackoff, open: o.Open, quit: make(chan struct{}), done: make(chan struct{}), now: time.Now, sleep: o.sleep}
 	if h.sleep == nil {
 		h.sleep = sleepCtx
 	}
@@ -312,10 +322,12 @@ func (h *Hook) do(j *job) {
 	h.noteDrops()
 	switch j.kind {
 	case jobPost:
-		id, err := h.send(http.MethodPost, h.url+"?wait=true", j.msg.built())
+		m := j.msg.built()
+		id, err := h.send(http.MethodPost, h.url+"?wait=true", m)
 		if err != nil {
 			h.logf("discord %s: a post failed: %v", h.label, err)
 		}
+		h.open.set(id, m.Open)
 		j.ref.finish(id, err)
 	case jobEdit:
 		j.ref.mu.Lock()
@@ -333,9 +345,12 @@ func (h *Hook) do(j *job) {
 			if err == nil || !errors.As(err, &se) || se.code != http.StatusNotFound {
 				if err != nil {
 					h.logf("discord %s: an edit failed: %v", h.label, err)
+				} else {
+					h.open.set(id, m.Open)
 				}
 				return
 			}
+			h.open.set(id, "")
 			h.logf("discord %s: message %s is gone (deleted in Discord?); posting it anew", h.label, id)
 		}
 		nid, err := h.send(http.MethodPost, h.url+"?wait=true", *m)
@@ -343,6 +358,7 @@ func (h *Hook) do(j *job) {
 			h.logf("discord %s: a post failed: %v", h.label, err)
 			return
 		}
+		h.open.set(nid, m.Open)
 		j.ref.finish(nid, nil)
 	case jobDelete:
 		id := j.ref.ID()
@@ -353,7 +369,9 @@ func (h *Hook) do(j *job) {
 		var se *statusError
 		if err != nil && (!errors.As(err, &se) || se.code != http.StatusNotFound) {
 			h.logf("discord %s: a message couldn't be removed: %v", h.label, err)
+			return
 		}
+		h.open.set(id, "")
 	}
 }
 
@@ -451,6 +469,8 @@ func (h *Hook) tryBody(method, u string, body []byte, ctype string) (string, err
 			if limited < rateLimitAttempts {
 				continue
 			}
+		case errors.As(err, &se) && se.code == http.StatusNotFound && method == http.MethodDelete:
+			return "", err // gone already, which is no failure: the next request needn't wait
 		case errors.As(err, &se) && se.code < 500:
 			h.backOff()
 			return "", err
