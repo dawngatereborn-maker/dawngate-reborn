@@ -21,6 +21,9 @@ type Message struct {
 	// PingRoles are the role ids this message may ping (its content holds RoleMention(id)); the queue message's
 	// configured role, nothing else. Not sent as such: it becomes allowed_mentions.roles.
 	PingRoles []string `json:"-"`
+	// Thread, when set, makes the post a new thread of that name (at most 100 characters): a forum channel's webhook
+	// needs it, another channel's refuses it. Posts only.
+	Thread string `json:"thread_name,omitempty"`
 	// Files are uploaded with a post (multipart/form-data: EncodeBody); an embed shows one by its Image URL
 	// "attachment://<name>" (AttachmentURL). Posts only: Edit drops them (an edit never uploads).
 	Files []File `json:"-"`
@@ -99,6 +102,7 @@ const (
 	maxFieldValue  = 1024
 	maxFooter      = 2048
 	maxEmbeds      = 10
+	maxThread      = 100
 )
 
 // Encode returns the message's JSON body as the sender sends it: cut to Discord's limits (a cut text ends in "…"),
@@ -111,6 +115,7 @@ func Encode(m Message) ([]byte, error) {
 		}
 	}
 	p.Content = cut(p.Content, maxContent)
+	p.Thread = cut(p.Thread, maxThread)
 	if len(p.Embeds) > maxEmbeds {
 		p.Embeds = p.Embeds[:maxEmbeds]
 	}

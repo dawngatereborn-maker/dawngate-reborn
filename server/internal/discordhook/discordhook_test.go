@@ -261,12 +261,12 @@ func TestOpenSharesAndDescribes(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer hs.Close(0)
-	if hs.Hook(Queue) == nil || hs.Hook(Queue) != hs.Hook(Result) || hs.Hook(Server) == hs.Hook(Queue) || len(hs.all) != 2 {
+	if hs.Hook(Queue) == nil || hs.Hook(Queue) != hs.Hook(Result) || hs.Hook(Server) == hs.Hook(Queue) || hs.Hook(Bug) != nil || len(hs.all) != 2 {
 		t.Errorf("hooks: %v %v %v (%d)", hs.Hook(Queue), hs.Hook(Result), hs.Hook(Server), len(hs.all))
 	}
 	d := hs.Describe()
 	want := "discord webhooks: queue on (webhook id …1111), result on (webhook id …1111), server on (webhook id …2222, " +
-		"only its own webhook); ping role 333 (at most every 15m0s, not within 30s of the start); player names; " +
+		"only its own webhook), bug off; ping role 333 (at most every 15m0s, not within 30s of the start); player names; " +
 		"the queue message edited live; results of pvp,custom as text"
 	if d != want {
 		t.Errorf("Describe:\n got %s\nwant %s", d, want)
@@ -279,7 +279,7 @@ func TestOpenSharesAndDescribes(t *testing.T) {
 	if err != nil || none.Any() || none.Hook(Queue) != nil {
 		t.Fatalf("no URL: %v %v", none, err)
 	}
-	if got := none.Describe(); got != "discord webhooks: off (queue off, result off, server off)" {
+	if got := none.Describe(); got != "discord webhooks: off (queue off, result off, server off, bug off)" {
 		t.Errorf("off: %s", got)
 	}
 	var nilHooks *Hooks

@@ -731,8 +731,7 @@ func start(cfg config) (*instance, error) {
 	bz.GMSHost = cfg.gmsBind // "" = the public host
 	bz.Store, bz.Content, bz.Policy = st, cont, cfg.policy
 	wireGuides(cfg, bz, ui, st, cont, log) // SHOPGUIDES: guides.go
-	wireBugReports(cfg.dataDir, ui, bz.PersonaName, log, time.Now)
-	in.hud = hudstate.New() // HUD rework phase 2: hud.allies relay now; hud.enemies/hud.wells need dgsim
+	in.hud = hudstate.New()                // HUD rework phase 2: hud.allies relay now; hud.enemies/hud.wells need dgsim
 	in.hud.Attach(ui)
 	in.hud.UsePrefs(hudPrefs{st})       // the HUD's Settings rows (team portraits top or sides), in the account's settings
 	bz.HudWells = hudWells(in.hud, log) // HUDWELLS: the match host's well locks -> hud.wells
@@ -1114,6 +1113,7 @@ func start(cfg config) (*instance, error) {
 			log.Log("stub", drawNote)
 		}
 	}
+	wireBugReports(cfg.dataDir, ui, in.discord.Hook(discordhook.Bug), bz.PersonaName, log, time.Now)
 	bz.SetResultPosts(blaze.ResultPosts{Hook: in.discord.Hook(discordhook.Result), Settings: cfg.discord, Image: draw})
 	bz.SetDiscordQueue(blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord)) // DISCORD2b
 	return in, nil
