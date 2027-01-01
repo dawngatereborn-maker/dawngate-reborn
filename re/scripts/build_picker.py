@@ -117,6 +117,7 @@ SPECS = {
     "profile": Spec("profile", "ProfileModes", "profile_tags.hex", char_id=2003, depth=2003),
     "collguides": Spec("collection", "CollectionGuides", "collguides_tags.hex", char_id=2054, depth=2054),
     "profilepage": Spec("profile", "ProfilePage", "profilepage_tags.hex", char_id=2055, depth=2055),
+    "loadoutguides": Spec("loadouts", "LoadoutGuides", "loadoutguides_tags.hex", char_id=2003, depth=2003),
     "options": Spec("options", "DragGrabOption", "options_tags.hex"),
     "keybinding": Spec("options", "KeyBindPage", "optionskeybinding_tags.hex"),
     "hudbar": Spec("hud", "HudBar", "hudbar_tags.hex"),

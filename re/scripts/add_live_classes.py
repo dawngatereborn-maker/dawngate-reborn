@@ -22,6 +22,7 @@ sorts after every other one:
               (menu_topup.py)
     loadouts  the repo's LoadoutShare (client_ui/hudping, the code bar of the lobby's Loadouts screen) in place of the one
               UI/Scaleform/Battlegrounds/Perks.gfx has
+    loadoutguides  LoadoutGuides (the Loadouts screen's Guides tab) into the same movie, and the guides' textures
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     keys      KeyBindPage (the Options menu's Key Bindings tab) into UI/Scaleform/Options/Options_KeyBinding.gfx, in place
               of the search field (KeyBindSearch) of release 1.1.8, and its pictures (client_ui/options/keys) to
@@ -55,7 +56,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "menu": (), "loadouts": (), "keys": (("keybinding", ("KeyBindPage",)),), "camps": (), "pings": ()}
+        "menu": (), "loadouts": (), "loadoutguides": (("perks", ("LoadoutGuides",)),), "keys": (("keybinding", ("KeyBindPage",)),), "camps": (), "pings": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -212,6 +213,10 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         parts = [p for p in spec.parts() if p.class_name in names]
         tags = b"".join(plm.read_tags(p.tags) for p in parts)
         movie = plm.patch_movie(raw, tags, Only(spec.what, parts))
+        if k == "perks" and "loadouts" in sets:
+            with open(SHARE_ABC, "rb") as f:
+                movie = replace_class(movie, SHARE_TAG, f.read())
+            notes.append(f"{spec.movie_path}: LoadoutShare from the repo")
         if k == "collection":
             with open(PING_ABC, "rb") as f:
                 movie = replace_class(movie, PING_TAG, f.read())
@@ -229,10 +234,11 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
     if "hud" in sets:
         with open(BOARD_ART, "rb") as f:
             files.append((BOARD_ART_PATH, f.read()))
-    if "guides" in sets:
+    if "guides" in sets or "loadoutguides" in sets:
         for name in sorted(n for n in os.listdir(GUIDE_ART) if n.endswith(".dds")):
             with open(os.path.join(GUIDE_ART, name), "rb") as f:
                 files.append((GUIDE_ART_PATH + name, f.read()))
+    if "guides" in sets:
         for name in sorted(n for n in os.listdir(PORTRAIT_ART) if n.endswith(".tga")):
             with open(os.path.join(PORTRAIT_ART, name), "rb") as f:
                 files.append(("portraits/" + name, f.read()))
@@ -259,7 +265,7 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
             raise plm.MovieError(f"{late[0]} sorts after ours and holds camp assets of its own: leave camps out")
         files.extend(camp_dots.build({p: raw for p, (_, raw) in found.items()}))
         notes.append("minimap: the buff camps' dots in their buff's color")
-    if "loadouts" in sets:
+    if "loadouts" in sets and "perks" not in classes:
         if PERKS_MOVIE not in movies:
             raise plm.MovieError(f"no archive has {PERKS_MOVIE}")
         archive, raw = movies[PERKS_MOVIE]
