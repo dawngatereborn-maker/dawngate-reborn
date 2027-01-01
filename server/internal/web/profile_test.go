@@ -20,10 +20,10 @@ func TestProfileServed(t *testing.T) {
 			kinds = append(kinds, kind+" "+q.Get("player"))
 			return 200, []byte(`{}`)
 		}}
-	for _, p := range []string{ProfileJSONSuffix, ProfileGamesJSONSuffix, GamesJSONSuffix, ProfileTipsJSONSuffix} {
+	for _, p := range []string{ProfileJSONSuffix, ProfileGamesJSONSuffix, GamesJSONSuffix, ProfileTipsJSONSuffix, BoardJSONSuffix} {
 		roundTrip(t, h, "GET /a/1"+p+"?player=Al%20pha HTTP/1.1\r\n\r\n")
 	}
-	if got := strings.Join(kinds, ","); got != "profile Al pha,profilegames Al pha,games Al pha,profiletips Al pha" {
+	if got := strings.Join(kinds, ","); got != "profile Al pha,profilegames Al pha,games Al pha,profiletips Al pha,leaderboard Al pha" {
 		t.Errorf("kinds %q", got)
 	}
 	resp, _ := roundTrip(t, h, "GET /a/1"+ProfileArtPart+"role_1.png HTTP/1.1\r\n\r\n")
@@ -53,8 +53,30 @@ func TestIsPicturePath(t *testing.T) {
 
 // What the client's web view (EAWebKit, 2014) can run: no newer syntax or layout, no SVG, nothing from another host.
 func TestProfilePage(t *testing.T) {
-	page := string(ProfilePage())
-	for _, s := range []string{"window.dgAsk", "window.dgProfile", "profile.json", "profilegames.json", "game.json", "profiletips.json", "kept=1"} {
+	oldWebView(t, string(ProfilePage()), "window.dgAsk", "window.dgProfile", "window.dgMatch", "profile.json", "profilegames.json", "game.json",
+		"profiletips.json", "kept=1")
+}
+
+// The Leaderboard page: the same rules, and every picture it names is there.
+func TestLeaderboardPage(t *testing.T) {
+	page := string(LeaderboardPage())
+	oldWebView(t, page, "window.dgAsk", "leaderboard.json", `"profile "`, `"match "`, `"menu "`, `"mode "`)
+	arts := regexp.MustCompile(`(\w+): \["([A-Za-z-]+)", \d+, [\d.]+, "[\d,]+"\]`).FindAllStringSubmatch(page, -1)
+	if len(arts) != 36 {
+		t.Errorf("%d shapers in the page's table, want 36", len(arts))
+	}
+	for _, a := range arts {
+		for _, p := range []string{"home-art/", "home-art/row/"} {
+			if resp, _ := roundTrip(t, &HTTP{}, "GET /"+webContentRoot+"/common/"+p+a[2]+".jpg HTTP/1.1\r\n\r\n"); !strings.HasPrefix(resp, "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg") {
+				t.Errorf("%s%s.jpg: %q", p, a[2], resp[:min(len(resp), 60)])
+			}
+		}
+	}
+}
+
+func oldWebView(t *testing.T, page string, has ...string) {
+	t.Helper()
+	for _, s := range has {
 		if !strings.Contains(page, s) {
 			t.Errorf("the page lacks %q", s)
 		}

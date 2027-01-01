@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Dawngate Reborn Leaderboard</title>
+<!--
+  Our page (nothing of EA's in it): the body of the main menu's Leaderboard screen. The client's LeaderboardPage.as
+  (client_ui/leaderboard) shows it over the screen's own list, as leaderboard.html?embed=1&me=<the signed-in player>.
+
+  leaderboard.json?mode=standard|draft|custom&me=<name> gives the ranking, each player's three most played Shapers and last
+  three matches. A click on a player opens a panel with both; its button opens that player's Profile.
+
+  To the class: window.dgAsk() answers "<state>|<order>". The state is "" while the page loads, "ok" once it shows, "old" when
+  the server has no leaderboard.json, "error: <text>" when this script failed. An order is given out once: "profile <name>",
+  "match <id> <name>", "menu <name>" for a right click on a player (the game's own player menu), "mode <id>" for the list shown.
+
+  Same rules as profile.html: self-contained, ES5 (no bind, no flexbox, no inline SVG: the web view is a 2011 WebKit), server
+  text always as text nodes, pictures only by names from the table below or ones that pass NAME.
+  The layout is 1904 x 821 units (the screen's area in a 1920 x 1080 window) and zooms to the view's width; a lower or higher
+  view changes the height of the three large pictures and of the list. Under 770 units high the whole page shrinks instead.
+
+  Room is kept for the rank badges (BADGE: where a name starts with and without one) and for a Shapers tab beside Players.
+-->
+<style type="text/css">
+  html, body { margin: 0; padding: 0; background: #0c0a0d; }
+  body { color: #f1ece4; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 18px; overflow: hidden; cursor: default;
+         -webkit-user-select: none; user-select: none; }
+  img { border: 0; display: block; position: absolute; }
+  /* never font-weight: bold here: the client installs the regular cut only and takes another font for a bold one */
+  .m { font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif; font-weight: normal; -webkit-text-stroke: .03em; }
+  .t, .c, .ring, .edge { position: absolute; }
+  .t { white-space: nowrap; line-height: 1.15; }
+  .c { overflow: hidden; }
+  .cut { overflow: hidden; text-overflow: ellipsis; }
+  .go { cursor: pointer; }
+  .big { text-shadow: 0 4px 18px #000000; }
+  .sh8 { text-shadow: 0 2px 8px #000000; }
+  .sh4 { text-shadow: 0 1px 4px #000000; }
+  .rate { color: #ff7a45; }
+  .dim { color: #a9a197; }
+  .soft { color: #b9b0a4; }
+  .hi { color: #ffffff; }
+  .up { color: #8fd06a; }
+  .down { color: #e2604a; }
+  /* a picture's frame: a dark line inside a light one, both outside the picture */
+  .ring { border: 1px solid rgba(255, 255, 255, .15); }
+  .ring div { position: absolute; left: 0; top: 0; border: 1px solid rgba(0, 0, 0, .6); background-color: #1d191e; overflow: hidden; }
+  .edge { left: 0; top: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, .133); }
+  .row { position: absolute; left: 0; width: 760px; height: 70px; overflow: hidden; cursor: pointer; background-color: #1a161b;
+         background-image: -webkit-linear-gradient(left, #171318, #1d191e); }
+  .row .edge { border-color: rgba(255, 255, 255, .08); }
+  .row:hover .edge, .hero:hover .edge { border-color: rgba(255, 255, 255, .4); }
+  .row.you .edge { border-color: #ee7a4a; }
+  .open { position: absolute; border: 2px dashed rgba(255, 255, 255, .227); background-color: #0c0a0d; overflow: hidden; }
+  .open .t { color: #b5b4b5; }
+  .arrow { display: inline-block; width: 0; height: 0; border: 5px solid transparent; margin-right: 4px; }
+  .up .arrow { border-bottom: 7px solid #8fd06a; border-top: 0; }
+  .down .arrow { border-top: 7px solid #e2604a; border-bottom: 0; }
+  .tab { position: absolute; top: 9px; width: 150px; height: 40px; line-height: 33px; text-align: center; font-size: 18px; color: #ffffff; }
+  .tab .ground { position: absolute; left: 0; top: 0; width: 150px; height: 37px; border-bottom: 3px solid #ee5a33;
+         background-image: -webkit-linear-gradient(top, rgba(198, 63, 40, 0), rgba(198, 63, 40, .333)); }
+  .tab span { position: relative; }
+  .btn { position: absolute; border: 1px solid #0b0a0b; text-align: center; cursor: pointer; color: #c9c0b4; background-color: #2f2b2d;
+         background-image: -webkit-linear-gradient(top, #3b3639, #221f21); }
+  .btn .in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, .141); }
+  .btn:hover { color: #ffffff; }
+  .btn.red { color: #ffffff; background-color: #b03a28; background-image: -webkit-linear-gradient(top, #d2503a, #8d2416); }
+  .btn.red:hover { background-image: -webkit-linear-gradient(top, #e05f48, #a02c1c); }
+  .mode { top: 5px; width: 134px; height: 40px; line-height: 37px; font-size: 19px; }
+  #page { position: absolute; left: 0; top: 0; width: 1904px; overflow: hidden; }
+  #bar { left: 0; top: 0; width: 1904px; height: 53px; }
+  #bar .line { position: absolute; left: 0; top: 53px; width: 1904px; height: 1px; background-color: #242226; }
+  #field { position: absolute; left: 1136px; top: 5px; width: 224px; height: 40px; border: 1px solid #343235; background-color: #0a080b; overflow: hidden; }
+  #field.on { border-color: #8a7a6a; }
+  #q { position: absolute; left: 40px; top: 0; width: 146px; height: 40px; line-height: 20px; padding: 0; margin: 0; border: 0; outline: none; background: transparent; color: #ffffff;
+         font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 18px; -webkit-user-select: text; user-select: text; -webkit-appearance: none; }
+  #hint { left: 40px; top: 9px; color: #a9a197; font-size: 18px; }
+  #wipe { left: 188px; top: 0; width: 36px; height: 40px; display: none; }
+  .glass { position: absolute; left: 13px; top: 12px; width: 9px; height: 9px; border: 2px solid #a9a197; border-radius: 7px; }
+  .stick { position: absolute; left: 23px; top: 25px; width: 7px; height: 2px; background-color: #a9a197; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+  .cross i { position: absolute; width: 18px; height: 2px; background-color: #ffffff; }
+  .cross i.a { -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+  .cross i.b { -webkit-transform: rotate(-45deg); transform: rotate(-45deg); }
+  .cross:hover i { background-color: #ff7a45; }
+  #info { left: 544px; top: 16px; width: 18px; height: 18px; border: 1px solid #a9a197; border-radius: 10px; }
+  #info i { position: absolute; left: 8px; width: 2px; background-color: #a9a197; }
+  #list { position: absolute; left: 1136px; width: 768px; overflow-x: hidden; overflow-y: auto; }
+  #list::-webkit-scrollbar { width: 8px; }
+  #list::-webkit-scrollbar-track { background-color: #0c0a0d; }
+  #list::-webkit-scrollbar-thumb { background-color: #3c3736; border: 1px solid #0c0a0d; }
+  #rows { position: relative; width: 760px; }
+  #shade { position: absolute; left: 0; top: 0; width: 1904px; display: none; background-color: rgba(5, 4, 6, .72); }
+  #panel { position: absolute; width: 860px; height: 430px; overflow: hidden; background-color: #141015; }
+  #panel > .edge { border-color: #8a7a6a; }
+  .last { position: absolute; left: 508px; width: 320px; height: 42px; overflow: hidden; cursor: pointer; background-color: #1b171c; }
+  .last .edge { border-color: rgba(255, 255, 255, .11); }
+  .last:hover .edge { border-color: rgba(255, 255, 255, .45); }
+  #tip { position: absolute; display: none; max-width: 420px; padding: 8px 12px; background-color: #141015; border: 1px solid #8a7a6a; color: #f1ece4; font-size: 17px; line-height: 22px;
+         white-space: pre-line; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="page">
+  <div id="main"></div>
+  <div id="bar" class="c"></div>
+  <div id="shade"></div>
+  <div id="tip"></div>
+</div>
+<script type="text/javascript">
+  // First and on its own: a script error below reaches the game's log through LeaderboardPage.as ("error: <text> (<line>)|").
+  window.dgErr = "";
+  window.onerror = function (text, file, line) { if (!window.dgErr) { window.dgErr = String(text).replace(/[|]/g, " ").substr(0, 160) + " (" + line + ")"; } return false; };
+  window.dgAsk = function () { return (window.dgErr ? "error: " + window.dgErr : "") + "|"; };
+</script>
+<script type="text/javascript">
+(function () {
+  var W = 1904, TALL = 821, LEAST = 770, TOP = 61, GAP = 8;
+  var BADGE = false;                      // the rank badges stand between a row's picture and its name, once there are any
+  var ROW = 76, OWN = 142, AGAIN = 60000; // a row with its gap; the own row's height; how often the ranking is asked for again
+  var FEW = 5;                            // under so many matches: wins and losses, no percent
+  var NAME = /^[A-Za-z0-9_]{1,64}$/;
+  var MODES = [["standard", "Standard"], ["draft", "Draft"], ["custom", "Custom"]];
+  var RULES = { standard: "Skill rating from balanced PvP and standard custom games.", draft: "Skill rating from balanced custom games in Draft.",
+    custom: "Skill rating from balanced custom games with other rules." };
+  var METAL = ["#ffd27a", "#d5dde4", "#dd9a63"];
+  // each Shaper's scene (home-art/), where the face is in it (units of a 318 wide picture, part of the height), its colour
+  var ART = {
+    TidalQueen: ["Amarynth", 185, 0.3, "158,78,99"], Dancer: ["Ashabel", 180, 0.3, "158,47,45"], Enforcer: ["Basko", 180, 0.44, "158,73,35"],
+    Warden: ["Cerulean", 185, 0.3, "131,158,140"], Desecrator: ["Desecrator", 205, 0.3, "158,120,58"], Dreamer: ["Dibs", 190, 0.3, "158,73,44"],
+    Golem: ["Faris", 170, 0.3, "158,88,57"], Alpha: ["Fenmore", 187, 0.3, "158,86,78"], HuTank: ["Flin", 195, 0.3, "158,96,63"],
+    Survivor: ["Freia", 180, 0.3, "158,50,45"], Raider: ["Kahgen", 205, 0.3, "158,79,37"], Shepherd: ["Kel", 180, 0.36, "158,96,64"],
+    Savage: ["Kensu", 180, 0.3, "158,59,36"], ShadowAssassin: ["Kindra", 185, 0.3, "158,73,111"], KingOfMasks: ["King-of-Masks", 160, 0.3, "158,89,77"],
+    Planeswalker: ["Lillin", 195, 0.36, "158,80,68"], Druid: ["Marah", 185, 0.38, "158,118,81"], MerchantPrincess: ["Mikella", 190, 0.3, "158,86,41"],
+    Doll: ["Mina", 190, 0.3, "113,143,158"], Otter: ["Moya", 160, 0.3, "158,113,125"], HighHuntress: ["Nissa", 190, 0.3, "158,91,47"],
+    Artificer: ["Petrus", 185, 0.3, "158,91,46"], Guardian: ["Raina", 185, 0.3, "158,95,44"], Sculptor: ["Renzo", 185, 0.3, "158,78,48"],
+    Weaver: ["Rezen", 180, 0.3, "158,95,48"], Outlaw: ["Ronan", 211, 0.22, "158,59,33"], SnowQueen: ["Sakari", 180, 0.3, "121,109,158"],
+    Penitent: ["Salous", 200, 0.3, "158,71,53"], SkyCaptain: ["Tess", 185, 0.36, "158,94,63"], Gunman: ["Varion", 180, 0.3, "158,102,74"],
+    Creature: ["Vex", 195, 0.36, "158,138,118"], DeepOne: ["Viridian", 195, 0.33, "127,158,147"], BloodMage: ["Viyana", 180, 0.3, "158,45,47"],
+    WarlockKnight: ["Voluc", 190, 0.3, "153,158,79"], LoreMaster: ["Zalgus", 185, 0.3, "158,64,34"], Artist: ["Zeri", 180, 0.3, "158,78,86"]
+  };
+  var ME = "", WANT = "", STATE = "", mode = "standard", turn = 0, DATA = null, TEXT = "", zoom = 1, high = TALL, filter = "", shown = [], open = "", tries = 0, timer = 0;
+
+  // ---- small helpers ------------------------------------------------------------------------------------------------
+  function el(id) { return document.getElementById(id); }
+  function list(v) { return v && v.length ? v : []; }
+  function make(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text != null && text !== "") { n.appendChild(document.createTextNode(String(text))); }
+    return n;
+  }
+  function add(p, tag, cls, text) { var n = make(tag, cls, text); p.appendChild(n); return n; }
+  function clear(n) { while (n.firstChild) { n.removeChild(n.firstChild); } return n; }
+  function box(n, x, y, w, h) { n.style.left = x + "px"; n.style.top = y + "px"; if (w != null) { n.style.width = w + "px"; } if (h != null) { n.style.height = h + "px"; } return n; }
+  function text(p, x, y, size, s, cls, color) {
+    var n = add(p, "div", "t " + (cls || ""), s);
+    n.style.left = x + "px"; n.style.top = y + "px"; n.style.fontSize = size + "px";
+    if (color) { n.style.color = color; }
+    return n;
+  }
+  function right(n, x) { n.style.left = "auto"; n.style.right = x + "px"; return n; }
+  function on(n, fn) { n.onclick = function (e) { e = e || window.event; if (e.stopPropagation) { e.stopPropagation(); } hideTip(); fn(); return false; }; return n; }
+  function num(v) { return String(Math.round(v)); }
+  function many(n, a, b) { return n + " " + (n == 1 ? a : b); }
+  function percent(w, g) { return Math.floor(100 * w / g + .5) + "%"; }
+  function record(w, g) { return many(w, "win", "wins") + ", " + many(g - w, "loss", "losses"); }
+  function rgba(c, a, k) { var v = c.split(","), i, o = []; for (i = 0; i < 3; i++) { o.push(Math.min(255, Math.floor(v[i] * (k || 1)))); } return "rgba(" + o.join(",") + "," + a + ")"; }
+  // a name as large as its room lets it be, cut when even the smallest is too long
+  function within(n, size, least, width) {
+    var y = parseFloat(n.style.top), was = size;
+    while (size > least && n.offsetWidth > width) { size -= 2; n.style.fontSize = size + "px"; }
+    n.style.top = Math.round(y + (was - size) * .575) + "px";
+    if (n.offsetWidth > width) { tip(n, n.firstChild.nodeValue); n.className += " cut"; n.style.width = width + "px"; }
+    return n;
+  }
+  function load(i, src) {
+    var n = 0;
+    i.onerror = function () { i.style.visibility = "hidden"; if (n < 3) { setTimeout(function () { i.src = src + "?t=" + n; }, 1500 * ++n); } };
+    i.onload = function () { i.style.visibility = ""; };
+    i.src = src;
+    return i;
+  }
+  function pic(noun) { return String(DATA && DATA.pics && DATA.pics[noun] || "").replace("PC_", ""); }
+  function title(noun) { return DATA && DATA.nouns && DATA.nouns[noun] || "Shaper"; }
+  function artOf(row) { var s = list(row.top)[0]; return s ? ART[pic(s.noun)] : null; }
+
+  // ---- hover texts --------------------------------------------------------------------------------------------------
+  function hideTip() { el("tip").style.display = "none"; }
+  function tip(n, s) {
+    n.onmouseover = function () {
+      var t = clear(el("tip")), x = 0, y = 0, o = n;
+      t.appendChild(document.createTextNode(s)); box(t, 0, 0); t.style.display = "block";
+      var list_ = el("list");
+      while (o && o.id != "page") { x += o.offsetLeft; y += o.offsetTop; if (o == list_) { y -= o.scrollTop; } o = o.offsetParent; }
+      x = Math.max(8, Math.min(W - 8 - t.offsetWidth, Math.round(x + n.offsetWidth / 2 - t.offsetWidth / 2)));
+      box(t, x, y - t.offsetHeight - 6 < 4 ? y + n.offsetHeight + 6 : y - t.offsetHeight - 6);
+    };
+    n.onmouseout = hideTip;
+    return n;
+  }
+  function face(p, s, x, y, size) {
+    var r = box(add(p, "div", "ring"), x - 1, y - 1, size, size), d = add(r, "div", ""), c = pic(s.noun);
+    d.style.width = d.style.height = size - 2 + "px";
+    if (NAME.test(c)) { box(load(add(d, "img", ""), "profileart/shaper_PC_" + c + (size * zoom > 64 ? "_l" : "") + ".png"), 0, 0, size - 2, size - 2); }
+    if (s.games != null) { tip(r, title(s.noun) + (s.games ? "\n" + (s.games < FEW ? record(s.wins, s.games) : percent(s.wins, s.games) + " win rate in " + s.games + " matches") : "")); }
+    return r;
+  }
+  // a Shaper's scene, as wide as the wide number says, the face at tx, ty when the picture still fills the w x h place
+  function scene(p, a, w, h, wide, tx, ty) {
+    wide = Math.max(wide, Math.ceil(h * 1600 / 700));
+    var t = wide * 700 / 1600;
+    return box(load(add(p, "img", ""), "home-art/" + a[0] + ".jpg"), Math.round(Math.min(0, Math.max(w - wide, tx - a[1] / 318 * wide))),
+      Math.round(Math.min(0, Math.max(h - t, ty - a[2] * t))), wide, t);
+  }
+  function wash(p, w, h, g) { var n = box(add(p, "div", "c"), 0, 0, w, h); n.style.backgroundImage = "-webkit-linear-gradient(" + g + ")"; return n; }
+  function bar(p, x, y, w, h, wins, games) {
+    var o = box(add(p, "div", "c"), x - 1, y - 1, w + 2, h + 2), a = Math.round(w * wins / Math.max(1, games)), r, b;
+    o.style.backgroundColor = "rgba(0,0,0,.53)";
+    r = box(add(o, "div", "c"), 1, 1, w, h); r.style.backgroundColor = "#c2432f";
+    b = box(add(r, "div", "c"), 0, 0, a, h); b.style.backgroundColor = "#86a9e0";
+    if (a > 2 && a < w) { b = box(add(r, "div", "c"), a - 2, 0, 2, h); b.style.backgroundColor = "#0e0c0f"; }
+    return o;
+  }
+  function rate(p, x, y, size, r, cls) {
+    var n = text(p, x, y, size, "", "soft " + (cls || ""));
+    if (r.games < FEW) { n.appendChild(document.createTextNode(record(r.wins, r.games))); return n; }
+    add(n, "span", "hi", percent(r.wins, r.games) + " win rate"); n.appendChild(document.createTextNode(String.fromCharCode(160, 32, 160, 32) + r.games + " matches"));
+    return n;
+  }
+  function moved(r) { return r.before ? r.before - r.rank : 0; }
+  function arrow(p, r) {
+    var v = moved(r), n;
+    if (!v) { return null; }
+    n = add(p, "span", v > 0 ? "up" : "down"); add(n, "span", "arrow"); n.appendChild(document.createTextNode(String(Math.abs(v))));
+    return n;
+  }
+  function cross(p, x, y, w, h) {
+    var c = box(add(p, "div", "c go cross"), x, y, w, h);
+    box(add(c, "i", "a"), (w - 18) / 2, h / 2 - 1); box(add(c, "i", "b"), (w - 18) / 2, h / 2 - 1);
+    return c;
+  }
+  function button(p, x, y, w, h, s, size, line, cls) {
+    var b = box(add(p, "div", "btn " + cls), x, y, w - 2, h - 2); b.style.fontSize = size + "px"; b.style.lineHeight = line + "px";
+    b.appendChild(document.createTextNode(s)); add(b, "div", "in");
+    return b;
+  }
+  function pick(n, r) {
+    on(n, function () { panel(r); });
+    n.onmousedown = function (e) { e = e || window.event; if (e.button == 2) { hideTip(); WANT = "menu " + r.name; return false; } };
+    n.oncontextmenu = function () { return false; };
+  }
+
+  // ---- the three best -----------------------------------------------------------------------------------------------
+  function hero(p, r, i, x, y, w, h) {
+    var big = i == 0, n, a, t, j, top, q = null;
+    if (!r) {
+      n = box(add(p, "div", "open"), x, y, w - 4, h - 4);
+      text(n, big ? 32 : 20, big ? 6 : 6, big ? 190 : 104, i + 1, "m");
+      text(n, big ? 32 : 20, big ? 204 : 118, big ? 46 : 30, "Open place", "m");
+      return;
+    }
+    n = box(add(p, "div", "c hero go"), x, y, w, h); a = artOf(r); top = list(r.top);
+    n.style.backgroundColor = "#171318";
+    if (a) { scene(n, a, w, h, big ? 1240 : 900, big ? 700 : 400, big ? 170 : i == 1 ? 120 : 130); }
+    wash(n, w, h, "bottom, rgba(12,10,13,.8), rgba(12,10,13,0) 45%");
+    wash(n, w, h, "left, rgba(12,10,13,.95), rgba(12,10,13,.753) " + (big ? 32 : 40) + "%, rgba(12,10,13,0) " + (big ? 62 : 74) + "%");
+    add(n, "div", "edge"); box(add(n, "div", "c"), 0, 0, w, 4).style.backgroundColor = METAL[i];
+    if (big) {
+      text(n, 34, 8, 190, 1, "m big", METAL[0]);
+      within(text(n, 34, 206, 60, r.name, "m hi sh8"), 60, 30, 560);
+      if (r.rating) { q = text(n, 36, 282, 46, num(r.rating), "m rate"); }
+      bar(n, 36, 350, 300, 10, r.wins, r.games); rate(n, 36, 368, 19, r, "");
+      for (j = 0; j < top.length; j++) { face(n, top[j], w - 16 - 78 * (top.length - j), h - 92, 68); }
+    } else {
+      text(n, 22, 8, 104, i + 1, "m big", METAL[i]);
+      within(text(n, 22, 120, 38, r.name, "m hi sh8"), 38, 20, 330);
+      if (r.rating) { q = text(n, 23, 168, 32, num(r.rating), "m rate"); }
+      rate(n, 23, 220, 18, r, "sh4");
+      for (j = 0; j < top.length; j++) { face(n, top[j], w - 10 - 50 * (top.length - j), h - 58, 44); }
+    }
+    if (moved(r)) { t = text(n, q ? q.offsetLeft + q.offsetWidth + 14 : big ? 36 : 23, big ? 304 : 181, big ? 20 : 17, ""); arrow(t, r); }
+    pick(n, r);
+  }
+
+  // ---- the list -----------------------------------------------------------------------------------------------------
+  function fillRow(n, r, h, own) {
+    var a = artOf(r), mid = Math.floor(70 / 2) + (own ? 2 : 0), x = BADGE ? 288 : 244, top = list(r.top), j, t, c;
+    if (a) { box(load(add(n, "img", ""), "home-art/row/" + a[0] + ".jpg"), 0, 0, 232, 142); }
+    add(n, "div", "edge");
+    c = text(n, 0, mid - (moved(r) ? 30 : 24), 32, r.rank || "-", "m hi"); c.style.width = "62px"; c.style.textAlign = "center";
+    if (moved(r)) { t = text(n, 0, mid + 8, 14, ""); t.style.width = "62px"; t.style.textAlign = "center"; arrow(t, r); }
+    within(text(n, x, mid - 14, 22, r.name, "hi"), 22, 16, 388 - x);
+    for (j = 0; j < top.length; j++) { face(n, top[j], 398 + j * 44, mid - 20, 40); }
+    if (r.games >= FEW) { text(n, 552, mid - 20, 18, percent(r.wins, r.games) + " win rate", "hi"); text(n, 552, mid + 3, 15, r.games + " matches", "dim"); }
+    else if (r.games) { text(n, 552, mid - 10, 17, record(r.wins, r.games), "dim"); }
+    if (r.rating) { right(text(n, 0, mid - 22, 30, num(r.rating), "m rate"), 18); }
+  }
+  function seen() {
+    var L = el("list"), i, n, from = Math.floor(L.scrollTop / ROW) - 4, to = Math.ceil((L.scrollTop + L.offsetHeight) / ROW) + 4;
+    for (i = Math.max(0, from); i < Math.min(shown.length, to); i++) {
+      if (!shown[i].node) {
+        n = shown[i].node = box(add(el("rows"), "div", "row" + (shown[i].r.you ? " you" : "")), 0, i * ROW);
+        fillRow(n, shown[i].r, 70, false); pick(n, shown[i].r);
+      }
+    }
+  }
+  function drawRows(keep) {
+    var R = clear(el("rows")), rows = list(DATA.rows), i, q = filter.toLowerCase(), y = keep ? el("list").scrollTop : 0, n, k;
+    shown = [];
+    for (i = 0; i < rows.length; i++) {
+      if (q ? rows[i].name.toLowerCase().indexOf(q) >= 0 : i >= 3) { shown.push({ r: rows[i] }); }
+    }
+    k = Math.floor((el("list").offsetHeight + 6) / ROW);
+    R.style.height = Math.max(0, shown.length * ROW - 6) + "px";
+    if (!shown.length && q) { text(R, 0, 14, 20, "No player with that name on this list.", "dim"); }
+    if (!q) {
+      for (i = shown.length; i < k; i++) { // the places nobody has taken
+        n = box(add(R, "div", "open"), 0, i * ROW, 756, 66);
+        text(n, -2, 14, 32, i + 4, "m").style.cssText += ";width:62px;text-align:center"; text(n, 242, 18, 24, "Open place", "m");
+      }
+      if (shown.length < k) { R.style.height = k * ROW - 6 + "px"; }
+    }
+    el("list").scrollTop = y; seen();
+  }
+  function label() { var i; for (i = 0; i < MODES.length; i++) { if (MODES[i][0] == mode) { return MODES[i][1]; } } return ""; }
+  function ownRow(p, y) {
+    var me = DATA.me, rows = list(DATA.rows), i, r = null, above, n, x = BADGE ? 236 : 244, need, diff;
+    for (i = 0; i < rows.length; i++) { if (rows[i].you) { r = rows[i]; above = rows[i - 1]; } }
+    n = box(add(p, "div", "row you"), 1136, y, 760, OWN); n.id = "own";
+    fillRow(n, r || { rank: 0, name: me.name, games: 0, wins: 0, top: [] }, OWN, true);
+    if (r) {
+      pick(n, r);
+      diff = above && r.rating && above.rating ? above.rating - r.rating : -1;
+      text(n, x, OWN - 54, 17, !above ? "You lead this list" : diff < 0 ? "Next: number " + above.rank : diff == 0 ? "Level with number " + above.rank : diff + " rating behind number " + above.rank, "", "#e6dfd4");
+      if (me.week != null) { text(n, x, OWN - 30, 17, me.week ? (me.week > 0 ? "+" : String.fromCharCode(8722)) + Math.abs(me.week) + " this week" : "No change this week", me.week > 0 ? "up" : me.week < 0 ? "down" : "dim"); }
+    } else {
+      n.style.cursor = "default";
+      need = Math.max(0, DATA.minGames - me.games);
+      text(n, x, OWN - 54, 17, need ? "Play " + many(need, "more rated " + label() + " match", "more rated " + label() + " matches") + " to enter this list." : "You are not among the best " + rows.length + " yet.", "", "#e6dfd4");
+      text(n, x, OWN - 30, 17, me.games + " of " + DATA.minGames + " played", "dim");
+      if (!need) { n.removeChild(n.lastChild); }
+    }
+  }
+
+  // ---- a player's panel ---------------------------------------------------------------------------------------------
+  function closePanel() { open = ""; hideTip(); clear(el("shade")).style.display = "none"; }
+  function panel(r) {
+    var S = clear(el("shade")), p = add(S, "div", ""), a = artOf(r), x = BADGE ? 156 : 32, top = list(r.top), last = list(r.last), i, s, c;
+    open = r.name; S.style.height = high + "px"; S.style.display = "block"; S.onclick = closePanel;
+    p.id = "panel"; box(p, (W - 860) / 2, Math.round((high - 430) / 2)); p.onclick = function (e) { e = e || window.event; e.stopPropagation(); return false; };
+    if (a) { c = box(add(p, "div", "c"), 0, 0, 860, 250); scene(c, a, 860, 250, 1000, 660, 90); }
+    wash(p, 860, 430, "left, rgba(20,16,21,.95), rgba(20,16,21,.467) 55%, rgba(20,16,21,0)");
+    wash(p, 860, 430, "bottom, #141015 48%, rgba(20,16,21,0) 86%");
+    add(p, "div", "edge"); box(add(p, "div", "c"), 0, 0, 860, 4).style.backgroundColor = "#ee5a33";
+    within(text(p, x, 30, 46, r.name, "m hi sh8"), 46, 24, 700);
+    text(p, x + (BADGE ? 2 : 1), 86, 23, "Number " + r.rank + (r.rating ? ", " + num(r.rating) + " rating" : ""), "sh4", "#ffd27a");
+    rate(p, x + (BADGE ? 2 : 1), 118, 20, r, "sh4");
+    text(p, 32, 176, 19, top.length ? "Most played, with win rate" : "No rated matches stored yet", "", "#c9c0b4");
+    for (i = 0; i < top.length; i++) {
+      s = top[i]; face(p, { noun: s.noun }, 32 + i * 152, 206, 62);
+      within(text(p, 32 + i * 152, 274, 18, title(s.noun), "hi"), 18, 14, 144);
+      if (s.games >= FEW) { c = text(p, 32 + i * 152, 297, 18, percent(s.wins, s.games), "hi"); c = add(c, "span", "soft", String.fromCharCode(160, 160) + s.games + " matches"); c.style.fontSize = "15px"; }
+      else if (s.games) { text(p, 32 + i * 152, 299, 16, record(s.wins, s.games), "soft"); }
+    }
+    if (last.length) { text(p, 508, 176, 19, "Last matches", "", "#c9c0b4"); }
+    for (i = 0; i < last.length; i++) { lastRow(p, r, last[i], 204 + i * 46); }
+    on(button(p, 32, 352, 210, 48, "Open Profile", 20, 45, "red"), function () { WANT = "profile " + r.name; });
+    on(cross(p, 800, 0, 60, 56), closePanel);
+  }
+  function lastRow(p, r, m, y) {
+    var n = add(p, "div", "last"), color = m.won ? "#7ea3dc" : "#e2604a", c;
+    n.style.top = y + "px"; n.style.backgroundImage = "-webkit-linear-gradient(left, " + (m.won ? "#22304a" : "#45170f") + ", #1b171c 85%)";
+    add(n, "div", "edge"); c = box(add(n, "div", "c"), 0, 0, 4, 42); c.style.backgroundColor = color;
+    face(n, { noun: m.noun }, 11, 4, 34);
+    text(n, 57, 9, 19, m.won ? "Victory" : "Defeat", "", color); text(n, 139, 9, 19, m.kills + " / " + m.deaths + " / " + m.assists, "hi");
+    c = box(add(n, "div", "c"), 297, 15, 12, 12); c.style.overflow = "visible";
+    c = box(add(c, "div", ""), 0, 2, 6, 6); c.style.cssText += ";position:absolute;border-top:2px solid #a9a197;border-right:2px solid #a9a197;-webkit-transform:rotate(45deg);transform:rotate(45deg)";
+    on(n, function () { WANT = "match " + m.id + " " + r.name; });
+  }
+
+  // ---- the bar ------------------------------------------------------------------------------------------------------
+  function drawBar() {
+    var B = clear(el("bar")), i, n, q, f;
+    add(B, "div", "line");
+    n = add(B, "div", "tab m"); n.style.left = GAP + "px"; add(n, "div", "ground"); add(n, "span", "", "Players");
+    text(B, 342, 15, 18, "Click a player for more", "dim");
+    n = add(B, "div", "c"); n.id = "info"; box(add(n, "i", ""), 8, 4, 2, 2); box(add(n, "i", ""), 8, 8, 2, 6);
+    text(B, 1378, 15, 18, "Game mode", "", "#d6cec2");
+    f = add(B, "div", ""); f.id = "field"; add(f, "div", "glass"); add(f, "div", "stick");
+    n = add(f, "div", "t", "Find a player"); n.id = "hint";
+    q = add(f, "input", ""); q.id = "q"; q.type = "text"; q.maxLength = 64; q.setAttribute("autocomplete", "off"); q.setAttribute("spellcheck", "false");
+    n = cross(f, 188, 0, 36, 40); n.id = "wipe"; on(n, function () { q.value = ""; typed(); q.focus(); });
+    q.oninput = q.onkeyup = typed;
+    q.onkeydown = function (e) {
+      e = e || window.event;
+      if (e.keyCode == 27) { q.value = ""; typed(); q.blur(); }
+      if (e.keyCode == 13 && shown.length && filter) { panel(shown[0].r); }
+    };
+    q.onfocus = function () { f.className = "on"; typed(); }; q.onblur = function () { f.className = ""; typed(); };
+    f.onmousedown = function (e) { if ((e || window.event).target != q) { setTimeout(function () { q.focus(); }, 0); } };
+    for (i = 0; i < MODES.length; i++) { modeButton(B, i); }
+  }
+  function modeButton(B, i) {
+    var m = MODES[i][0], b = add(B, "div", "btn mode m" + (m == mode ? " red" : ""), MODES[i][1]); add(b, "div", "in");
+    b.style.left = 1484 + i * 138 + "px"; b.id = "mode_" + m;
+    on(b, function () { if (m != mode) { mode = m; WANT = "mode " + m; paintModes(); ask(true); } });
+  }
+  function paintModes() {
+    var i;
+    for (i = 0; i < MODES.length; i++) { el("mode_" + MODES[i][0]).className = "btn mode m" + (MODES[i][0] == mode ? " red" : ""); }
+    tip(el("info"), RULES[mode] + "\nYou need " + (DATA ? DATA.minGames : 10) + " rated matches to be listed.");
+  }
+  function typed() {
+    var q = el("q"), v = q.value.replace(/^\s+|\s+$/g, "");
+    el("hint").style.display = q.value || el("field").className ? "none" : "block"; el("wipe").style.display = q.value ? "block" : "none";
+    if (v != filter) { filter = v; if (DATA && el("list")) { drawRows(false); } }
+  }
+
+  // ---- the page -----------------------------------------------------------------------------------------------------
+  function draw(keep) {
+    var M = el("main"), y = keep && el("list") ? el("list").scrollTop : 0, L, rows = list(DATA.rows), room = high - TOP - GAP, big, low, own = DATA.me ? OWN + GAP : 0, i, again = null;
+    hideTip(); clear(M);
+    big = Math.round(440 + (high - TALL) * .6); low = room - big - GAP;
+    hero(M, rows[0], 0, 8, TOP, 1112, big); hero(M, rows[1], 1, 8, TOP + big + GAP, 552, low); hero(M, rows[2], 2, 568, TOP + big + GAP, 552, low);
+    L = add(M, "div", ""); L.id = "list"; L.style.top = TOP + "px"; L.style.height = room - own + (own ? 2 : 0) + "px"; add(L, "div", "").id = "rows";
+    L.onscroll = function () { hideTip(); seen(); };
+    if (own) { ownRow(M, high - GAP - OWN); }
+    L.scrollTop = y; drawRows(keep); L.scrollTop = y; seen();
+    if (open) {
+      for (i = 0; i < rows.length; i++) { if (rows[i].name == open) { again = rows[i]; } }
+      if (again) { panel(again); } else { closePanel(); }
+    }
+  }
+  function message(s) { var M = clear(el("main")); text(M, 32, TOP + 24, 24, s, "", "#d6cec2"); }
+  function fit() {
+    var w = Math.max(200, window.innerWidth), h = Math.max(120, window.innerHeight);
+    zoom = Math.min(w / W, h / LEAST); high = Math.floor(h / zoom);
+    document.body.style.zoom = zoom;
+    box(el("page"), Math.max(0, Math.floor((w / zoom - W) / 2)), 0, W, high);
+  }
+  function getJSON(url, fn) {
+    var x = new XMLHttpRequest(), done = false;
+    function end(d, code, s) { if (!done) { done = true; clearTimeout(t); fn(d, code, s); } }
+    var t = setTimeout(function () { end(null, 0, ""); try { x.abort(); } catch (e) { } }, 15000);
+    x.onreadystatechange = function () {
+      var d = null;
+      if (x.readyState != 4) { return; }
+      if (x.status == 200) { try { d = JSON.parse(x.responseText); } catch (e) { d = null; } }
+      end(d, x.status, x.responseText);
+    };
+    x.open("GET", url, true); x.send(null);
+  }
+  function ask(fresh) {
+    var my = ++turn;
+    clearTimeout(timer);
+    if (fresh) { closePanel(); if (DATA) { el("main").style.opacity = ".45"; } tries = 0; }
+    getJSON("leaderboard.json?mode=" + mode + "&me=" + encodeURIComponent(ME) + "&t=" + new Date().getTime(), function (d, code, s) {
+      var had = DATA && DATA.mode == mode, same;
+      if (my != turn) { return; }
+      if (!d || !d.rows || d.mode != mode) {
+        if (STATE != "ok" && (code == 404 || code == 200 || ++tries > 2)) { STATE = "old"; return; } // the game's own list
+        if (STATE == "ok" && !had) { el("main").style.opacity = "1"; DATA = null; message("The server doesn't answer. Trying again."); }
+        timer = setTimeout(function () { ask(false); }, STATE == "ok" ? 5000 : 1500);
+        return;
+      }
+      tries = 0; d.serverTime = 0; same = had && JSON.stringify(d) == TEXT; DATA = d; TEXT = same ? TEXT : JSON.stringify(d);
+      if (!same) { draw(had); paintModes(); }
+      el("main").style.opacity = "1"; STATE = "ok";
+      timer = setTimeout(function () { ask(false); }, AGAIN);
+    });
+  }
+  function param(k) {
+    var a = String(location.search).replace("?", "").split("&"), i, p;
+    for (i = 0; i < a.length; i++) { p = a[i].split("="); if (p[0] == k) { try { return decodeURIComponent((p[1] || "").replace(/\+/g, " ")); } catch (e) { return ""; } } }
+    return "";
+  }
+  window.dgAsk = function () { var w = WANT; WANT = ""; return (window.dgErr ? "error: " + window.dgErr : STATE) + "|" + w; };
+  window.onresize = function () { fit(); if (DATA) { draw(true); } };
+  document.onkeydown = function (e) { e = e || window.event; if (e.keyCode == 27 && open) { closePanel(); } };
+  document.oncontextmenu = function () { return false; };
+  ME = param("me").substr(0, 64);
+  if (param("mode") == "draft" || param("mode") == "custom") { mode = param("mode"); }
+  WANT = "mode " + mode;
+  fit(); drawBar(); paintModes(); ask(false);
+})();
+</script>
+</body>
+</html>

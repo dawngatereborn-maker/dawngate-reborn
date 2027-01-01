@@ -21,7 +21,7 @@ import (
 // The files in www/ are our own content (the originals came from EA's CDN). The builders below serve
 // them when --www has no file of the same path.
 
-//go:embed www/home.html www/history.html www/profile.html www/dynamic_strings.xml www/dynamic_lore.xml
+//go:embed www/home.html www/history.html www/profile.html www/leaderboard.html www/dynamic_strings.xml www/dynamic_lore.xml
 var wwwFiles embed.FS
 
 // DynamicLoreXMLPath is the archive path of the lore XML inside dynamic_lore.snap: Config.package's
@@ -78,3 +78,7 @@ func HistoryPage() []byte { return wwwFile("history.html") }
 // ProfilePage is our profile.html beside home.html (<com>/profile.html): the Profile screen's body (client_ui/profile,
 // ProfilePage.as shows it under the screen's own header), from profile.json, profilegames.json and game.json.
 func ProfilePage() []byte { return wwwFile("profile.html") }
+
+// LeaderboardPage is our leaderboard.html beside home.html (<com>/leaderboard.html): the Leaderboard screen's body
+// (client_ui/leaderboard, LeaderboardPage.as shows it over the screen's own list), from leaderboard.json.
+func LeaderboardPage() []byte { return wwwFile("leaderboard.html") }

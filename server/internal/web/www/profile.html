@@ -1395,6 +1395,7 @@
   // the search field: its text while it is in use, null when it is left (late, so that a click in the drawer still counts)
   window.dgSearch = function (text) { if (text == null) { clearTimeout(findOff); findOff = setTimeout(closeFind, 400); } else { find(text); } };
   window.dgField = place;
+  window.dgMatch = function (id) { if (!isNaN(id) && id > 0) { openMatch(id); } }; // a match clicked on the Leaderboard page
   window.dgProfile = function (name) { WANT = ""; start(String(name)); };
   window.dgAsk = function () { var w = WANT; WANT = ""; return (STATE || (window.dgErr ? "error: " + window.dgErr : "")) + "|" + w; };
   window.onresize = fit;

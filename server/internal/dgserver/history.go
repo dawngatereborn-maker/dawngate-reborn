@@ -231,7 +231,9 @@ type history struct {
 	// profile answers the Profile page's data (profile.go; nil: 404); legendary are the finished items' names, for it
 	profile   *profile
 	legendary map[string]bool
-	tips      []byte // profiletips.json (profiletips.go), made once
+	// board answers the Leaderboard page's data (leaderboardpage.go; nil: 404, the client then keeps the game's own list)
+	board *board
+	tips  []byte // profiletips.json (profiletips.go), made once
 }
 
 // newHistory reads the content's names once (it doesn't change while the server runs).
@@ -319,6 +321,12 @@ func (h *history) Serve(kind string, q url.Values) (int, []byte) {
 			v, code, errCode, msg = h.profile.data(q)
 		default:
 			v, code, errCode, msg = h.profile.list(q)
+		}
+	case web.HistoryBoard:
+		if h.board == nil {
+			code, errCode, msg = http.StatusNotFound, "notFound", "no such data"
+		} else {
+			v, code, errCode, msg = h.board.data(q)
 		}
 	case web.HistoryProfileTips:
 		return code, h.tips

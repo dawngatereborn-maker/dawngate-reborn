@@ -42,7 +42,8 @@ var Collection = Spec{What: "the Collection's items", Source: "game/Data/code.sn
 		{Class: "ProfileModes", CharID: 2003, Depth: 2003, Tags: ProfileTags},
 		{Class: "RoleVimTip", CharID: 2004, Depth: 2004, Tags: RoleVimTags},
 		{Class: "CollectionGuides", CharID: 2054, Depth: 2054, Tags: CollGuidesTags},
-		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags}},
+		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags},
+		{Class: "LeaderboardPage", CharID: 2056, Depth: 2056, Tags: LeaderboardPageTags}},
 	Extra: []snap.File{{Name: RoleVimSettingsPath, Data: RoleVimSettings(false)}}}
 
 // ProfilePageTags are the Profile page's four tags (client_ui/profile/ProfilePage.as: the server's common/profile.html in
@@ -53,6 +54,14 @@ var ProfilePageTags = mustHex(profilePageTagsHex)
 
 //go:embed profilepage_tags.hex
 var profilePageTagsHex string
+
+// LeaderboardPageTags are the Leaderboard page's four tags (client_ui/leaderboard/LeaderboardPage.as: the server's
+// common/leaderboard.html in the Leaderboard screen, over its header and list): DefineSprite 2056, DoABC (the class),
+// SymbolClass 2056 -> LeaderboardPage, PlaceObject3 of 2056 at depth 2056 without an instance name.
+var LeaderboardPageTags = mustHex(leaderboardPageTagsHex)
+
+//go:embed leaderboardpage_tags.hex
+var leaderboardPageTagsHex string
 
 // CollGuidesTags are the Collection > Guides editor's four tags (client_ui/collection, CollectionGuides: the shop
 // rework's pre-match guide builder over the UI channel's guides.*, server/internal/guides): DefineSprite 2054, DoABC

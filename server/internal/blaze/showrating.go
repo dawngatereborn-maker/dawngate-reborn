@@ -27,6 +27,12 @@ func (s *Server) ShownRating(h store.History) (int64, bool) {
 	return s.shownRating(r.Value, r.Games)
 }
 
+// ShowsRating says whether players see a rating with this many rated games (the Leaderboard page).
+func (s *Server) ShowsRating(value float64, games uint32) bool {
+	_, ok := s.shownRating(value, games)
+	return ok
+}
+
 // shownRating is ShownRating's rule for a rating and its rated games.
 func (s *Server) shownRating(value float64, games uint32) (int64, bool) {
 	if s == nil || !s.ShowRating {

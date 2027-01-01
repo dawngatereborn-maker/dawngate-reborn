@@ -844,6 +844,10 @@ func start(cfg config) (*instance, error) {
 		hist.watched = bz.WatchedMatch // SPECSTATS: a spectator's review opens the match it watched
 		// the Profile page shows the rating the main menu's box does (profile.go)
 		hist.profile.rating = func(a store.Account) (int64, bool) { return bz.ShownRating(a.History) }
+		if bz.RatingLeaderboard { // the Leaderboard page (leaderboardpage.go) ranks by rating as the game's own list does
+			hist.board = newBoard(hist.profile, bz.Store, bz.LeaderboardMinGames)
+			hist.board.shown = bz.ShowsRating
+		}
 		httpSrv.History = hist.Serve
 		if cfg.testHistorySeed != "" { // MHIST3's test aid (historyseed.go)
 			if note, err := seedHistory(bz.Store, bz.Content, cfg.testHistorySeed, bz.Now()); err != nil {

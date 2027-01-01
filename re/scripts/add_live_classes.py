@@ -7,7 +7,7 @@ with a later archive of its own (zz_zzChatLevel.snap in release 1.1.8 has the fr
 never shows the setup's. This script starts from the movie the copy does show and writes the result into one archive that
 sorts after every other one:
 
-    profile   ProfilePage (the Profile page) into UI/Scaleform/CDN/swf/code/UIRuntime.gfx
+    profile   ProfilePage and LeaderboardPage (the Profile and the Leaderboard page) into UI/Scaleform/CDN/swf/code/UIRuntime.gfx
     guides    CollectionGuides (a Shaper's Guides tab) into the same movie, and its textures (client_ui/collection/guides)
               to UI/Scaleform/Collection/guides/
               Either of the two also puts the repo's HudInfoPing (client_ui/hudping, the HUD's chat pings) in place of the
@@ -43,7 +43,7 @@ import ping_voices  # noqa: E402
 import snap  # noqa: E402
 
 NAME = "zz_zzzProfile.snap"
-SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection", ("CollectionGuides",)),),
+SETS = {"profile": (("collection", ("ProfilePage", "LeaderboardPage")),), "guides": (("collection", ("CollectionGuides",)),),
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
