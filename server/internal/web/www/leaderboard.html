@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Dawngate Reborn Leaderboard</title>
+<!--
+  Our page (nothing of EA's in it): the body of the main menu's Leaderboard screen. The client's LeaderboardPage.as
+  (client_ui/leaderboard) shows it over the screen's own list, as leaderboard.html?embed=1&me=<the signed-in player>.
+
+  leaderboard.json?mode=standard|draft|custom&me=<name> gives the ranking, each player's three most played Shapers and last
+  three matches. A click on a player opens a panel with both; its button opens that player's Profile.
+  With &shaper=<noun> it gives that Shaper's own list instead, for the tab Shapers: a column to find a Shaper in, and the
+  Shaper's best players beside it, or who is close while the list has too few.
+
+  To the class: window.dgAsk() answers "<state>|<order>". The state is "" while the page loads, "ok" once it shows, "old" when
+  the server has no leaderboard.json, "error: <text>" when this script failed. An order is given out once: "profile <name>",
+  "match <id> <name>", "menu <name>" for a right click on a player (the game's own player menu), "mode <id>" for the list
+  shown, "rank on" for "Show my rank". window.dgKeep() is what the page shows, as a piece of an address: the class takes it
+  before it opens a match, and adds it to the page's address when that match's Back leads here again.
+
+  Same rules as profile.html: self-contained, ES5 (no bind, no flexbox, no inline SVG: the web view is a 2011 WebKit), server
+  text always as text nodes, pictures only by names from the table below or ones that pass NAME.
+  The layout is 1904 x 821 units (the screen's area in a 1920 x 1080 window) and zooms to the view's width; a lower or higher
+  view changes the height of the three large pictures and of the list. Under 770 units high the whole page shrinks instead.
+
+  Rank badges (home-art/rank/) show when the answer has "ranks", the month's ratings (--rank-badges); without it a name starts
+  where the badge would be (BADGE). On a Shaper's list room is kept for its guide.
+-->
+<style type="text/css">
+  html, body { margin: 0; padding: 0; background: #0c0a0d; }
+  body { color: #f1ece4; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 18px; overflow: hidden; cursor: default;
+         -webkit-user-select: none; user-select: none; }
+  img { border: 0; display: block; position: absolute; }
+  /* never font-weight: bold here: the client installs the regular cut only and takes another font for a bold one */
+  .m { font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif; font-weight: normal; -webkit-text-stroke: .03em; }
+  .t, .c, .ring, .edge { position: absolute; }
+  .t { white-space: nowrap; line-height: 1.15; }
+  .c { overflow: hidden; }
+  .cut { overflow: hidden; text-overflow: ellipsis; }
+  .go { cursor: pointer; }
+  .big { text-shadow: 0 4px 18px #000000; }
+  .sh8 { text-shadow: 0 2px 8px #000000; }
+  .sh4 { text-shadow: 0 1px 4px #000000; }
+  .rate { color: #ff7a45; }
+  .dim { color: #a9a197; }
+  .soft { color: #b9b0a4; }
+  .hi { color: #ffffff; }
+  .up { color: #8fd06a; }
+  .down { color: #e2604a; }
+  /* a picture's frame: a dark line inside a light one, both outside the picture */
+  .ring { border: 1px solid rgba(255, 255, 255, .15); }
+  .ring div { position: absolute; left: 0; top: 0; border: 1px solid rgba(0, 0, 0, .6); background-color: #1d191e; overflow: hidden; }
+  .edge { left: 0; top: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, .133); }
+  .row { position: absolute; left: 0; width: 760px; height: 70px; overflow: hidden; cursor: pointer; background-color: #1a161b;
+         background-image: -webkit-linear-gradient(left, #171318, #1d191e); }
+  .row .edge { border-color: rgba(255, 255, 255, .08); }
+  .row:hover .edge, .hero:hover .edge { border-color: rgba(255, 255, 255, .4); }
+  .row.you .edge { border-color: #ee7a4a; }
+  .open { position: absolute; border: 2px dashed rgba(255, 255, 255, .227); background-color: #0c0a0d; overflow: hidden; }
+  .open .t { color: #b5b4b5; }
+  .arrow { display: inline-block; width: 0; height: 0; border: 5px solid transparent; margin-right: 4px; }
+  .up .arrow { border-bottom: 7px solid #8fd06a; border-top: 0; }
+  .down .arrow { border-top: 7px solid #e2604a; border-bottom: 0; }
+  .tab { position: absolute; top: 9px; width: 150px; height: 40px; line-height: 33px; text-align: center; font-size: 18px; color: #ffffff; }
+  .tab .ground { position: absolute; left: 0; top: 0; width: 150px; height: 37px; border-bottom: 3px solid #ee5a33;
+         background-image: -webkit-linear-gradient(top, rgba(198, 63, 40, 0), rgba(198, 63, 40, .333)); }
+  .tab span { position: relative; }
+  .tab.off { color: #c9c0b4; cursor: pointer; }
+  .tab.off:hover { color: #ffffff; }
+  .tab.off .ground { display: none; }
+  .btn { position: absolute; border: 1px solid #0b0a0b; text-align: center; cursor: pointer; color: #c9c0b4; background-color: #2f2b2d;
+         background-image: -webkit-linear-gradient(top, #3b3639, #221f21); }
+  .btn .in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, .141); }
+  .btn:hover { color: #ffffff; }
+  .btn.red { color: #ffffff; background-color: #b03a28; background-image: -webkit-linear-gradient(top, #d2503a, #8d2416); }
+  .btn.wait { opacity: .45; cursor: default; }
+  .btn.red:hover { background-image: -webkit-linear-gradient(top, #e05f48, #a02c1c); }
+  .mode { top: 5px; width: 134px; height: 40px; line-height: 37px; font-size: 19px; }
+  #page { position: absolute; left: 0; top: 0; width: 1904px; overflow: hidden; }
+  #bar { left: 0; top: 0; width: 1904px; height: 53px; }
+  #bar .line { position: absolute; left: 0; top: 53px; width: 1904px; height: 1px; background-color: #242226; }
+  #field { position: absolute; left: 1136px; top: 5px; width: 224px; height: 40px; border: 1px solid #343235; background-color: #0a080b; overflow: hidden; }
+  #field.on { border-color: #8a7a6a; }
+  #q { position: absolute; left: 40px; top: 0; width: 146px; height: 40px; line-height: 20px; padding: 0; margin: 0; border: 0; outline: none; background: transparent; color: #ffffff;
+         font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 18px; -webkit-user-select: text; user-select: text; -webkit-appearance: none; }
+  #hint { left: 40px; top: 9px; color: #a9a197; font-size: 18px; }
+  #wipe { left: 188px; top: 0; width: 36px; height: 40px; display: none; }
+  .glass { position: absolute; left: 13px; top: 12px; width: 9px; height: 9px; border: 2px solid #a9a197; border-radius: 7px; }
+  .stick { position: absolute; left: 23px; top: 25px; width: 7px; height: 2px; background-color: #a9a197; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+  .cross i { position: absolute; width: 18px; height: 2px; background-color: #ffffff; }
+  .cross i.a { -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+  .cross i.b { -webkit-transform: rotate(-45deg); transform: rotate(-45deg); }
+  .cross:hover i { background-color: #ff7a45; }
+  #info { left: 544px; top: 16px; width: 18px; height: 18px; border: 1px solid #a9a197; border-radius: 10px; }
+  #info i { position: absolute; left: 8px; width: 2px; background-color: #a9a197; }
+  #finder { display: none; }
+  #finder .ground { position: absolute; left: 0; top: 54px; width: 436px; background-color: #110e12; }
+  #field2 { position: absolute; left: 8px; top: 63px; width: 418px; height: 46px; border: 1px solid #343235; background-color: #0a080b; overflow: hidden; }
+  #field2.on { border-color: #8a7a6a; }
+  #field2 .glass { left: 16px; top: 13px; width: 11px; height: 11px; border-width: 3px; border-radius: 9px; }
+  #field2 .stick { left: 29px; top: 30px; width: 10px; height: 3px; }
+  #q2 { position: absolute; left: 48px; top: 0; width: 322px; height: 46px; line-height: 24px; padding: 0; margin: 0; border: 0; outline: none; background: transparent; color: #ffffff;
+        font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 20px; -webkit-user-select: text; user-select: text; -webkit-appearance: none; }
+  #hint2 { left: 48px; top: 11px; color: #a9a197; font-size: 20px; }
+  .role { height: 42px; line-height: 42px; top: 121px; font-size: 16px; }
+  .role span { position: absolute; left: 40px; top: 0; }
+  .role.picked { border-color: #ff7a45; color: #ffffff; }
+  .role.picked .in { border-color: #ff7a45; }
+  #tiles { position: absolute; left: 0; top: 170px; width: 428px; overflow-x: hidden; overflow-y: auto; }
+  #tiles::-webkit-scrollbar, #list::-webkit-scrollbar { width: 8px; }
+  #tiles::-webkit-scrollbar-track { background-color: #110e12; }
+  #tiles::-webkit-scrollbar-thumb { background-color: #3c3736; border: 1px solid #110e12; }
+  .tile { position: absolute; width: 200px; height: 62px; overflow: hidden; cursor: pointer; background-color: #1a161b; }
+  .tile .edge { border-color: rgba(255, 255, 255, .125); }
+  .tile:hover .edge { border-color: rgba(255, 255, 255, .4); }
+  .tile.picked .edge { border: 2px solid #ff7a45; }
+  .srow { position: absolute; left: 0; width: 1452px; height: 58px; overflow: hidden; cursor: pointer; background-color: #171318; }
+  .srow .edge { border-color: rgba(255, 255, 255, .08); }
+  .srow.first .edge, .srow.ready .edge { border-color: rgba(255, 255, 255, .19); }
+  .srow:hover .edge { border-color: rgba(255, 255, 255, .4); }
+  .srow.you .edge { border-color: #ff8a5a; }
+  .more { position: absolute; width: 8px; height: 8px; border-top: 2px solid #c9c0b4; border-right: 2px solid #c9c0b4; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+  #ask { position: absolute; width: 18px; height: 18px; line-height: 19px; border-radius: 9px; background-color: #4a4447; color: #ffffff; font-size: 14px; text-align: center; }
+  #list { position: absolute; left: 1136px; width: 768px; overflow-x: hidden; overflow-y: auto; }
+  #list::-webkit-scrollbar-track { background-color: #0c0a0d; }
+  #list::-webkit-scrollbar-thumb { background-color: #3c3736; border: 1px solid #0c0a0d; }
+  #rows { position: relative; width: 760px; }
+  #shade { position: absolute; left: 0; top: 0; width: 1904px; display: none; background-color: rgba(5, 4, 6, .72); }
+  #panel { position: absolute; width: 860px; height: 430px; overflow: hidden; background-color: #141015; }
+  #panel > .edge { border-color: #8a7a6a; }
+  .last { position: absolute; left: 508px; width: 320px; height: 42px; overflow: hidden; cursor: pointer; background-color: #1b171c; }
+  .last .edge { border-color: rgba(255, 255, 255, .11); }
+  .last:hover .edge { border-color: rgba(255, 255, 255, .45); }
+  #tip { position: absolute; display: none; max-width: 420px; padding: 8px 12px; background-color: #141015; border: 1px solid #8a7a6a; color: #f1ece4; font-size: 17px; line-height: 22px;
+         white-space: pre-line; z-index: 9; }
+  #tip.rich { width: 380px; color: #d0d5b4; font-size: 16px; line-height: 21px; }
+  #tip.ranks { width: 438px; max-width: 438px; height: 470px; padding: 0; white-space: normal; }
+  #tip.ranks .top { position: absolute; left: 0; top: 0; width: 438px; height: 3px; background-color: #ee5a33; }
+  #tip.ranks .mine { position: absolute; left: 7px; width: 424px; height: 48px; background-image: -webkit-linear-gradient(left, #9a3420, rgba(90, 32, 22, .4)); }
+  .badge { position: absolute; }
+  #tip .h { font-size: 20px; line-height: 26px; color: #ffffff; }
+  #tip .cost { float: right; color: #ffcc00; font-size: 17px; line-height: 26px; }
+  #tip .k { font-size: 15px; color: #a9a197; }
+  #tip .g { margin-top: 7px; }
+  #tip .advanced { color: #4d94ff; }
+  #tip .legendary { color: #b066ff; }
+</style>
+</head>
+<body>
+<div id="page">
+  <div id="main"></div>
+  <div id="finder"></div>
+  <div id="bar" class="c"></div>
+  <div id="shade"></div>
+  <div id="tip"></div>
+</div>
+<script type="text/javascript">
+  // First and on its own: a script error below reaches the game's log through LeaderboardPage.as ("error: <text> (<line>)|").
+  window.dgErr = "";
+  window.onerror = function (text, file, line) { if (!window.dgErr) { window.dgErr = String(text).replace(/[|]/g, " ").substr(0, 160) + " (" + line + ")"; } return false; };
+  window.dgAsk = function () { return (window.dgErr ? "error: " + window.dgErr : "") + "|"; };
+</script>
+<script type="text/javascript">
+(function () {
+  var W = 1904, TALL = 821, LEAST = 770, TOP = 61, GAP = 8;
+  var BADGE = false;                      // the server has rank badges on: each stands between a row's picture and its name
+  var ROW = 76, OWN = 142, AGAIN = 60000; // a row with its gap; the own row's height; how often the ranking is asked for again
+  var FEW = 5;                            // under so many matches: wins and losses, no percent
+  var NAME = /^[A-Za-z0-9_]{1,64}$/;
+  var MODES = [["standard", "Standard"], ["draft", "Draft"], ["custom", "Custom"]];
+  var RULES = { standard: "Skill rating from balanced PvP and standard custom games.", draft: "Skill rating from balanced custom games in Draft.",
+    custom: "Skill rating from balanced custom games with other rules." };
+  var ROLES = { G: ["Gladiator", 1], T: ["Tactician", 2], H: ["Hunter", 3] };
+  var COUNT = ["No", "One", "Two", "Three", "Four", "Five"];
+  var METAL = ["#ffd27a", "#d5dde4", "#dd9a63"];
+  // each Shaper's scene (home-art/), where the face is in it (units of a 318 wide picture, part of the height), its colour
+  // and its roles, the usual one first (G, T, H). A Shaper that isn't here isn't in the finder either.
+  var ART = {
+    TidalQueen: ["Amarynth", 185, 0.3, "158,78,99", "T"], Dancer: ["Ashabel", 180, 0.3, "158,47,45", "GH"], Enforcer: ["Basko", 180, 0.44, "158,73,35", "H"],
+    Warden: ["Cerulean", 185, 0.3, "131,158,140", "T"], Desecrator: ["Desecrator", 205, 0.3, "158,120,58", "GH"], Dreamer: ["Dibs", 190, 0.3, "158,73,44", "T"],
+    Golem: ["Faris", 170, 0.3, "158,88,57", "GHT"], Alpha: ["Fenmore", 187, 0.3, "158,86,78", "G"], HuTank: ["Flin", 195, 0.3, "158,96,63", "H"],
+    Survivor: ["Freia", 180, 0.3, "158,50,45", "H"], Raider: ["Kahgen", 205, 0.3, "158,79,37", "H"], Shepherd: ["Kel", 180, 0.36, "158,96,64", "T"],
+    Savage: ["Kensu", 180, 0.3, "158,59,36", "G"], ShadowAssassin: ["Kindra", 185, 0.3, "158,73,111", "H"], KingOfMasks: ["King-of-Masks", 160, 0.3, "158,89,77", "T"],
+    Planeswalker: ["Lillin", 195, 0.36, "158,80,68", "G"], Druid: ["Marah", 185, 0.38, "158,118,81", "T"], MerchantPrincess: ["Mikella", 190, 0.3, "158,86,41", "G"],
+    Doll: ["Mina", 190, 0.3, "113,143,158", "T"], Otter: ["Moya", 160, 0.3, "158,113,125", "H"], HighHuntress: ["Nissa", 190, 0.3, "158,91,47", "G"],
+    Artificer: ["Petrus", 185, 0.3, "158,91,46", "H"], Guardian: ["Raina", 185, 0.3, "158,95,44", "T"], Sculptor: ["Renzo", 185, 0.3, "158,78,48", "T"],
+    Weaver: ["Rezen", 180, 0.3, "158,95,48", "H"], Outlaw: ["Ronan", 211, 0.22, "158,59,33", "G"], SnowQueen: ["Sakari", 180, 0.3, "121,109,158", "T"],
+    Penitent: ["Salous", 200, 0.3, "158,71,53", "H"], SkyCaptain: ["Tess", 185, 0.36, "158,94,63", "T"], Gunman: ["Varion", 180, 0.3, "158,102,74", "G"],
+    Creature: ["Vex", 195, 0.36, "158,138,118", "G"], DeepOne: ["Viridian", 195, 0.33, "127,158,147", "H"], BloodMage: ["Viyana", 180, 0.3, "158,45,47", "T"],
+    WarlockKnight: ["Voluc", 190, 0.3, "153,158,79", "H"], LoreMaster: ["Zalgus", 185, 0.3, "158,64,34", "T"], Artist: ["Zeri", 180, 0.3, "158,78,86", "T"]
+  };
+  var SPOT = 0;                            // how far the list was scrolled before a match was opened
+  var ME = "", WANT = "", STATE = "", mode = "standard", turn = 0, DATA = null, TEXT = "", zoom = 1, high = TALL, filter = "", shown = [], open = "", view = "players", shaper = 0, role = "", find = "",
+    KEPT = {}, NOUNS = [], pitch = ROW, makeRow = null, tries = 0, timer = 0;
+
+  // ---- small helpers ------------------------------------------------------------------------------------------------
+  function el(id) { return document.getElementById(id); }
+  function list(v) { return v && v.length ? v : []; }
+  function make(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text != null && text !== "") { n.appendChild(document.createTextNode(String(text))); }
+    return n;
+  }
+  function add(p, tag, cls, text) { var n = make(tag, cls, text); p.appendChild(n); return n; }
+  function clear(n) { while (n.firstChild) { n.removeChild(n.firstChild); } return n; }
+  function box(n, x, y, w, h) { n.style.left = x + "px"; n.style.top = y + "px"; if (w != null) { n.style.width = w + "px"; } if (h != null) { n.style.height = h + "px"; } return n; }
+  function text(p, x, y, size, s, cls, color) {
+    var n = add(p, "div", "t " + (cls || ""), s);
+    n.style.left = x + "px"; n.style.top = y + "px"; n.style.fontSize = size + "px";
+    if (color) { n.style.color = color; }
+    return n;
+  }
+  function right(n, x) { n.style.left = "auto"; n.style.right = x + "px"; return n; }
+  function on(n, fn) { n.onclick = function (e) { e = e || window.event; if (e.stopPropagation) { e.stopPropagation(); } hideTip(); fn(); return false; }; return n; }
+  function num(v) { return String(Math.round(v)); }
+  function many(n, a, b) { return n + " " + (n == 1 ? a : b); }
+  function percent(w, g) { return Math.floor(100 * w / g + .5) + "%"; }
+  function record(w, g) { return many(w, "win", "wins") + ", " + many(g - w, "loss", "losses"); }
+  function rgba(c, a, k) { var v = c.split(","), i, o = []; for (i = 0; i < 3; i++) { o.push(Math.min(255, Math.floor(v[i] * (k || 1)))); } return "rgba(" + o.join(",") + "," + a + ")"; }
+  // a name as large as its room lets it be, cut when even the smallest is too long
+  function within(n, size, least, width) {
+    var y = parseFloat(n.style.top), was = size;
+    while (size > least && n.offsetWidth > width) { size -= 2; n.style.fontSize = size + "px"; }
+    n.style.top = Math.round(y + (was - size) * .575) + "px";
+    if (n.offsetWidth > width) { tip(n, n.firstChild.nodeValue); n.className += " cut"; n.style.width = width + "px"; }
+    return n;
+  }
+  function load(i, src) {
+    var n = 0;
+    i.onerror = function () { i.style.visibility = "hidden"; if (n < 3) { setTimeout(function () { i.src = src + "?t=" + n; }, 1500 * ++n); } };
+    i.onload = function () { i.style.visibility = ""; };
+    i.src = src;
+    return i;
+  }
+  function pic(noun) { return String(DATA && DATA.pics && DATA.pics[noun] || "").replace("PC_", ""); }
+  function title(noun) { return DATA && DATA.nouns && DATA.nouns[noun] || "Shaper"; }
+  function artOf(row) { var s = list(row.top)[0]; return s ? ART[pic(s.noun)] : null; }
+
+  // ---- hover texts --------------------------------------------------------------------------------------------------
+  function hideTip() { el("tip").style.display = "none"; }
+  function tip(n, s) {
+    n.onmouseover = function () {
+      var t = clear(el("tip")), x = 0, y = 0, o = n;
+      box(t, 0, 0);
+      var list_ = el("list"), key = n.getAttribute("data-tk");
+      t.className = ""; if (key && rich(t, key)) { t.className = "rich"; } else if (n.rank) { rankTip(t, n.rank); } else { t.appendChild(document.createTextNode(s)); }
+      t.style.display = "block";
+      while (o && o.id != "page") { x += o.offsetLeft; y += o.offsetTop; if (o == list_ || o.id == "tiles") { y -= o.scrollTop; } o = o.offsetParent; }
+      if (n.rank) { // the table is too high for a place above or below
+        x = x + n.offsetWidth + 10 + t.offsetWidth > W - 8 ? x - t.offsetWidth - 10 : x + n.offsetWidth + 10;
+        box(t, x, Math.max(6, Math.min(high - 6 - t.offsetHeight, Math.round(y + n.offsetHeight / 2 - t.offsetHeight / 2)))); return;
+      }
+      x = Math.max(8, Math.min(W - 8 - t.offsetWidth, Math.round(x + n.offsetWidth / 2 - t.offsetWidth / 2)));
+      box(t, x, y - t.offsetHeight - 6 < 4 ? y + n.offsetHeight + 6 : y - t.offsetHeight - 6);
+    };
+    n.onmouseout = hideTip;
+    return n;
+  }
+  // an item's own text, from the Profile page's profiletips.json: asked for at the first hover, its name until it is there
+  var TIPS = null, tipAsked = false;
+  function runs(p, cls, rs) {
+    var n = add(p, "div", cls), i, x;
+    for (i = 0; i < list(rs).length; i++) { x = add(n, "span", "", rs[i][0]); if (/^#[0-9A-Fa-f]{6}$/.test(rs[i][1] || "")) { x.style.color = rs[i][1]; } }
+    return n;
+  }
+  function effect(p, e, active) {
+    var kind = { unique: "Unique ", stackable: "Stackable " }[e.kind] || "", h;
+    if (e.title || kind) {
+      h = add(p, "div", "g", kind + (active ? "Active" : "Passive") + (e.title ? ": " + e.title : "")); h.style.color = "#ffff99";
+      if (e.cooldown) { add(h, "span", "k", "  " + num(e.cooldown) + " s cooldown"); }
+    }
+    runs(p, "", e.text);
+  }
+  function rich(b, key) {
+    var d, i;
+    if (!TIPS) {
+      if (!tipAsked) { tipAsked = true; getJSON("profiletips.json?v=1", function (g, code) { if (g) { TIPS = g; } else if (!code) { tipAsked = false; } }); }
+      return false;
+    }
+    d = TIPS.items && TIPS.items[key];
+    if (!d) { return false; }
+    if (d.cost) { add(b, "div", "cost", num(d.cost) + " vim"); }
+    add(b, "div", "h", d.name);
+    add(b, "div", "k " + d.kind, { advanced: "Advanced", legendary: "Legendary" }[d.kind] || "");
+    if (d.stats) { var st = add(b, "div", "g"); for (i = 0; i < d.stats.length; i++) { runs(st, "", d.stats[i]); } }
+    for (i = 0; i < list(d.passives).length; i++) { effect(b, d.passives[i], false); }
+    if (d.active) { effect(b, d.active, true); }
+    return true;
+  }
+  function framed(p, x, y, size) {
+    var r = box(add(p, "div", "ring"), x - 1, y - 1, size, size), d = add(r, "div", "");
+    d.style.width = d.style.height = size - 2 + "px";
+    return r;
+  }
+  // ---- rank badges: the picture, and the table of all of them on hovering one
+  function tiers(r) { // the ids are parts of pictures' names
+    for (var i = 0, all = list(r && r.tiers), out = []; i < all.length && i < 5; i++) { if (/^[a-z]{1,16}$/.test(all[i].id)) { out.push({ id: String(all[i].id), share: +all[i].share, from: +all[i].from }); } }
+    return out;
+  }
+  function rankName(id) { return id == "wood" ? "Unranked" : id.charAt(0).toUpperCase() + id.substr(1); }
+  function rankPic(p, id, x, y, h) {
+    return box(load(add(p, "img", "badge"), "home-art/rank/" + id + (h * zoom > 100 ? "_l" : "") + ".png"), x, y, Math.round(h * 108 / 128), h);
+  }
+  function badge(p, id, x, y, h) {
+    if (!BADGE || !/^[a-z]{1,16}$/.test(id || "")) { return null; }
+    var n = rankPic(p, id, x, y, h); n.rank = id;
+    return tip(n, "");
+  }
+  function rankTip(t, id) {
+    var R = DATA.ranks, all = tiers(R), i, y = 52, low = all.length ? all[all.length - 1].from : 0;
+    function row(k, share, from) {
+      if (k == id) { add(t, "div", "mine").style.top = y + "px"; }
+      rankPic(t, k, 20, y + 3, 42); text(t, 70, y + 12, 20, rankName(k), "hi"); text(t, 184, y + 13, 18, share, "", "#ffd27a"); right(text(t, 0, y + 14, 16, from, "", "#cfc6b9"), 20);
+      y += 50;
+    }
+    t.className = "ranks"; add(t, "div", "top"); text(t, 20, 15, 24, "Rank badges", "m hi");
+    for (i = 0; i < all.length; i++) { row(all[i].id, "Top " + all[i].share + "%", i ? "from " + all[i].from : all[i].from + " and up"); }
+    row("bronze", "Everyone else", "under " + low); row("wood", "", "under " + R.minGames + " rated games");
+    text(t, 20, y + 10, 15, "Share of all rated players, from the Standard rating.", "", "#b9b0a4"); text(t, 20, y + 32, 15, "These ratings change on the 1st of each month.", "", "#b9b0a4");
+  }
+  // the next better badge than a rating's, with the rating it starts at and the one the present badge started at
+  function nextRank(id) {
+    var all = tiers(DATA.ranks), i;
+    for (i = 0; i < all.length; i++) { if (all[i].id == id) { return i ? { id: all[i - 1].id, from: all[i - 1].from, was: all[i].from } : null; } }
+    return id == "bronze" && all.length ? { id: all[all.length - 1].id, from: all[all.length - 1].from, was: all[all.length - 1].from - 100 } : null;
+  }
+  function itemPic(p, id, x, y, size, more) {
+    var it = DATA.shaper.items[id] || {}, r = framed(p, x, y, size);
+    if (NAME.test(it.icon || "")) { box(load(add(r.firstChild, "img", ""), "itemicons/" + it.icon + ".png"), 0, 0, size - 2, size - 2); r.setAttribute("data-tk", it.icon); }
+    return tip(r, (it.name || "Item") + (more ? "\n" + more : ""));
+  }
+  function rolePic(p, k, x, y, size) { return box(load(add(p, "img", ""), "profileart/role_" + ROLES[k][1] + ".png"), x, y, size, size); }
+  function face(p, s, x, y, size) {
+    var r = framed(p, x, y, size), d = r.firstChild, c = pic(s.noun);
+    if (NAME.test(c)) { box(load(add(d, "img", ""), "profileart/shaper_PC_" + c + (size * zoom > 64 ? "_l" : "") + ".png"), 0, 0, size - 2, size - 2); }
+    if (s.games != null) { tip(r, title(s.noun) + (s.games ? "\n" + (s.games < FEW ? record(s.wins, s.games) : percent(s.wins, s.games) + " win rate in " + s.games + " matches") : "") + (ART[c] ? "\nClick for this Shaper's best players" : ""));
+      if (ART[c]) { r.className += " go"; on(r, function () { goShaper(s.noun); }); }
+    }
+    return r;
+  }
+  // a Shaper's scene, as wide as the wide number says, the face at tx, ty when the picture still fills the w x h place
+  function scene(p, a, w, h, wide, tx, ty) {
+    wide = Math.max(wide, Math.ceil(h * 1600 / 700));
+    var t = wide * 700 / 1600;
+    return box(load(add(p, "img", ""), "home-art/" + a[0] + ".jpg"), Math.round(Math.min(0, Math.max(w - wide, tx - a[1] / 318 * wide))),
+      Math.round(Math.min(0, Math.max(h - t, ty - a[2] * t))), wide, t);
+  }
+  function wash(p, w, h, g) { var n = box(add(p, "div", "c"), 0, 0, w, h); n.style.backgroundImage = "-webkit-linear-gradient(" + g + ")"; return n; }
+  function bar(p, x, y, w, h, wins, games) {
+    var o = box(add(p, "div", "c"), x - 1, y - 1, w + 2, h + 2), a = Math.round(w * wins / Math.max(1, games)), r, b;
+    o.style.backgroundColor = "rgba(0,0,0,.53)";
+    r = box(add(o, "div", "c"), 1, 1, w, h); r.style.backgroundColor = "#c2432f";
+    b = box(add(r, "div", "c"), 0, 0, a, h); b.style.backgroundColor = "#86a9e0";
+    if (a > 2 && a < w) { b = box(add(r, "div", "c"), a - 2, 0, 2, h); b.style.backgroundColor = "#0e0c0f"; }
+    return o;
+  }
+  function rate(p, x, y, size, r, cls) {
+    var n = text(p, x, y, size, "", "soft " + (cls || ""));
+    if (r.games < FEW) { n.appendChild(document.createTextNode(record(r.wins, r.games))); return n; }
+    add(n, "span", "hi", percent(r.wins, r.games) + " win rate"); n.appendChild(document.createTextNode(String.fromCharCode(160, 32, 160, 32) + r.games + " matches"));
+    return n;
+  }
+  function moved(r) { return r.before ? r.before - r.rank : 0; }
+  function arrow(p, r) {
+    var v = moved(r), n;
+    if (!v) { return null; }
+    n = add(p, "span", v > 0 ? "up" : "down"); add(n, "span", "arrow"); n.appendChild(document.createTextNode(String(Math.abs(v))));
+    return n;
+  }
+  function cross(p, x, y, w, h) {
+    var c = box(add(p, "div", "c go cross"), x, y, w, h);
+    box(add(c, "i", "a"), (w - 18) / 2, h / 2 - 1); box(add(c, "i", "b"), (w - 18) / 2, h / 2 - 1);
+    return c;
+  }
+  function button(p, x, y, w, h, s, size, line, cls) {
+    var b = box(add(p, "div", "btn " + cls), x, y, w - 2, h - 2); b.style.fontSize = size + "px"; b.style.lineHeight = line + "px";
+    b.appendChild(document.createTextNode(s)); add(b, "div", "in");
+    return b;
+  }
+  function pick(n, r) {
+    on(n, function () { panel(r); });
+    n.onmousedown = function (e) { e = e || window.event; if (e.button == 2) { hideTip(); WANT = "menu " + r.name; return false; } };
+    n.oncontextmenu = function () { return false; };
+  }
+
+  // ---- the three best -----------------------------------------------------------------------------------------------
+  function hero(p, r, i, x, y, w, h) {
+    var big = i == 0, n, a, t, j, top, q = null;
+    if (!r) {
+      n = box(add(p, "div", "open"), x, y, w - 4, h - 4);
+      text(n, big ? 32 : 20, big ? 6 : 6, big ? 190 : 104, i + 1, "m");
+      text(n, big ? 32 : 20, big ? 204 : 118, big ? 46 : 30, "Open place", "m");
+      return;
+    }
+    n = box(add(p, "div", "c hero go"), x, y, w, h); a = artOf(r); top = list(r.top);
+    n.style.backgroundColor = "#171318";
+    if (a) { scene(n, a, w, h, big ? 1240 : 900, big ? 700 : 400, big ? 170 : i == 1 ? 120 : 130); }
+    wash(n, w, h, "bottom, rgba(12,10,13,.8), rgba(12,10,13,0) 45%");
+    wash(n, w, h, "left, rgba(12,10,13,.95), rgba(12,10,13,.753) " + (big ? 32 : 40) + "%, rgba(12,10,13,0) " + (big ? 62 : 74) + "%");
+    add(n, "div", "edge"); box(add(n, "div", "c"), 0, 0, w, 4).style.backgroundColor = METAL[i];
+    if (big) {
+      text(n, 34, 8, 190, 1, "m big", METAL[0]); badge(n, r.badge, 132, 42, 136);
+      within(text(n, 34, 206, 60, r.name, "m hi sh8"), 60, 30, 560);
+      if (r.rating) { q = text(n, 36, 282, 46, num(r.rating), "m rate"); }
+      if (BADGE && r.badge) { q = text(n, q ? q.offsetLeft + q.offsetWidth + 20 : 36, 302, 22, rankName(r.badge), "", "#e6dfd4"); }
+      bar(n, 36, 350, 300, 10, r.wins, r.games); rate(n, 36, 368, 19, r, "");
+      for (j = 0; j < top.length; j++) { face(n, top[j], w - 16 - 78 * (top.length - j), h - 92, 68); }
+    } else {
+      text(n, 22, 8, 104, i + 1, "m big", METAL[i]); badge(n, r.badge, 98, 26, 80);
+      within(text(n, 22, 120, 38, r.name, "m hi sh8"), 38, 20, 330);
+      if (r.rating) { q = text(n, 23, 168, 32, num(r.rating), "m rate"); }
+      rate(n, 23, 220, 18, r, "sh4");
+      for (j = 0; j < top.length; j++) { face(n, top[j], w - 10 - 50 * (top.length - j), h - 58, 44); }
+    }
+    if (moved(r)) { t = text(n, q ? q.offsetLeft + q.offsetWidth + 14 : big ? 36 : 23, big ? 304 : 181, big ? 20 : 17, ""); arrow(t, r); }
+    pick(n, r);
+  }
+
+  // ---- the list -----------------------------------------------------------------------------------------------------
+  function fillRow(n, r, h, own) {
+    var a = artOf(r), mid = Math.floor(70 / 2) + (own ? 2 : 0), x = BADGE ? 284 : 244, top = list(r.top), j, t, c;
+    if (a) { box(load(add(n, "img", ""), "home-art/row/" + a[0] + ".jpg"), 0, 0, 232, 142); }
+    add(n, "div", "edge");
+    c = text(n, 0, mid - (moved(r) ? 30 : 24), 32, r.rank || "-", "m hi"); c.style.width = "62px"; c.style.textAlign = "center";
+    if (moved(r)) { t = text(n, 0, mid + 8, 14, ""); t.style.width = "62px"; t.style.textAlign = "center"; arrow(t, r); }
+    badge(n, r.badge, 238, mid - 21, 42);
+    within(text(n, x, mid - 14, 22, r.name, "hi"), 22, 14, 390 - x);
+    for (j = 0; j < top.length; j++) { face(n, top[j], 398 + j * 44, mid - 20, 40); }
+    if (r.games >= FEW) { text(n, 552, mid - 20, 18, percent(r.wins, r.games) + " win rate", "hi"); text(n, 552, mid + 3, 15, r.games + " matches", "dim"); }
+    else if (r.games) { text(n, 552, mid - 10, 17, record(r.wins, r.games), "dim"); }
+    if (r.rating) { right(text(n, 0, mid - 22, 30, num(r.rating), "m rate"), 18); }
+  }
+  function seen() {
+    var L = el("list"), i, n, from = Math.floor(L.scrollTop / pitch) - 4, to = Math.ceil((L.scrollTop + L.offsetHeight) / pitch) + 4;
+    for (i = Math.max(0, from); i < Math.min(shown.length, to); i++) {
+      if (!shown[i].node) {
+        shown[i].node = makeRow(el("rows"), shown[i].r, i * pitch);
+      }
+    }
+  }
+  function playerRow(p, r, y) {
+    var n = box(add(p, "div", "row" + (r.you ? " you" : "")), 0, y);
+    fillRow(n, r, 70, false); pick(n, r);
+    return n;
+  }
+  function drawRows(keep) {
+    var R = clear(el("rows")), rows = list(DATA.rows), i, q = filter.toLowerCase(), y = keep ? el("list").scrollTop : 0, n, k;
+    shown = []; pitch = ROW; makeRow = playerRow;
+    for (i = 0; i < rows.length; i++) {
+      if (q ? rows[i].name.toLowerCase().indexOf(q) >= 0 : i >= 3) { shown.push({ r: rows[i] }); }
+    }
+    k = Math.floor((el("list").offsetHeight + 6) / ROW);
+    R.style.height = Math.max(0, shown.length * ROW - 6) + "px";
+    if (!shown.length && q) { text(R, 0, 14, 20, "No player with that name on this list.", "dim"); }
+    if (!q) {
+      for (i = shown.length; i < k; i++) { // the places nobody has taken
+        n = box(add(R, "div", "open"), 0, i * ROW, 756, 66);
+        text(n, -2, 14, 32, i + 4, "m").style.cssText += ";width:62px;text-align:center"; text(n, 242, 18, 24, "Open place", "m");
+      }
+      if (shown.length < k) { R.style.height = k * ROW - 6 + "px"; }
+    }
+    el("list").scrollTop = y; seen();
+  }
+  function label() { var i; for (i = 0; i < MODES.length; i++) { if (MODES[i][0] == mode) { return MODES[i][1]; } } return ""; }
+  // in the own row's place for who hides their rank
+  function hiddenRow(p, y) {
+    var n = box(add(p, "div", "row off"), 1136, y, 760, OWN), a = artOf(DATA.me), b;
+    n.id = "own";
+    if (a) { scene(n, a, 760, OWN, 900, 330, 120); }
+    wash(n, 760, OWN, "left, #171318 45%, rgba(23,19,24,0)"); add(n, "div", "edge");
+    text(n, 24, 31, 26, "You keep your rank to yourself", "m hi");
+    text(n, 24, 72, 18, "You are not on this list, and no", "", "#d6cec2"); text(n, 24, 94, 18, "match shows a plus or minus.", "", "#d6cec2");
+    b = button(n, 440, 47, 290, 48, "Show my rank", 21, 47, "red"); b.id = "show"; b.onclick = showRank;
+    if (asking) { b.className += " wait"; }
+  }
+  // LeaderboardPage reads the order and tells the server; the list is asked for again until it has the choice
+  var asking = 0;
+  function showRank() {
+    if (asking) { return; }
+    asking = 9; WANT = "rank on"; el("show").className += " wait";
+    timer = setTimeout(function () { ask(false); }, 500);
+  }
+  function again() { // after each answer: how long until the next
+    if (!asking) { return AGAIN; }
+    if (DATA.me && DATA.me.hidden && --asking) { return 900; }
+    if (WANT == "rank on") { WANT = ""; }
+    asking = 0; if (el("show")) { el("show").className = "btn red"; }
+    return AGAIN;
+  }
+  function ownRow(p, y) {
+    var me = DATA.me, rows = list(DATA.rows), i, r = null, above, n, x = BADGE ? 238 : 244, need, diff, up, c, week = null;
+    if (me.hidden) { hiddenRow(p, y); return; }
+    for (i = 0; i < rows.length; i++) { if (rows[i].you) { r = rows[i]; above = rows[i - 1]; } }
+    n = box(add(p, "div", "row you"), 1136, y, 760, OWN); n.id = "own";
+    fillRow(n, r || { rank: 0, name: me.name, badge: me.badge, games: 0, wins: 0, top: [] }, OWN, true);
+    if (r) {
+      pick(n, r);
+      if (me.week != null) { week = text(n, x, OWN - 30, 17, me.week ? (me.week > 0 ? "+" : String.fromCharCode(8722)) + Math.abs(me.week) + " this week" : "No change this week", me.week > 0 ? "up" : me.week < 0 ? "down" : "dim"); }
+      if (BADGE && r.badge && mode != "standard") { text(n, week ? x + week.offsetWidth + 18 : x, OWN - 30, 17, "Your badge comes from Standard.", "", "#b9b0a4"); }
+      up = BADGE && mode == "standard" && r.rating ? nextRank(r.badge) : null;
+      if (up) { // how far the next badge is
+        text(n, x, OWN - 54, 17, r.rating < up.from ? up.from - r.rating + " rating to " + rankName(up.id) : rankName(up.id) + " from the next update on", "", "#e6dfd4");
+        if (week) { right(week, 92); week.style.top = OWN - 54 + "px"; }
+        c = box(add(n, "div", "c"), x, OWN - 30, 760 - 92 - x, 10); c.style.backgroundColor = "#2b2429";
+        c = box(add(c, "div", "c"), 0, 0, Math.round((760 - 92 - x) * Math.max(0, Math.min(1, (r.rating - up.was) / Math.max(1, up.from - up.was)))), 10); c.style.backgroundImage = "-webkit-linear-gradient(left, #3fae9d, #86dcf2)";
+        badge(n, up.id, 760 - 28 - 41, OWN - 59, 48);
+        return;
+      }
+      diff = above && r.rating && above.rating ? above.rating - r.rating : -1;
+      text(n, x, OWN - 54, 17, !above ? "You lead this list" : diff < 0 ? "Next: number " + above.rank : diff == 0 ? "Level with number " + above.rank : diff + " rating behind number " + above.rank, "", "#e6dfd4");
+    } else {
+      n.style.cursor = "default";
+      need = Math.max(0, DATA.minGames - me.games);
+      text(n, x, OWN - 54, 17, need ? "Play " + many(need, "more rated " + label() + " match", "more rated " + label() + " matches") + " to enter this list." : "You are not among the best " + rows.length + " yet.", "", "#e6dfd4");
+      text(n, x, OWN - 30, 17, me.games + " of " + DATA.minGames + " played", "dim");
+      if (!need) { n.removeChild(n.lastChild); }
+    }
+  }
+
+  // ---- a player's panel ---------------------------------------------------------------------------------------------
+  function closePanel() { open = ""; hideTip(); clear(el("shade")).style.display = "none"; }
+  function panelBadge(p, r) { badge(p, r.badge, 34, 30, 104); }
+  function frame(r, a) {
+    var S = clear(el("shade")), p = add(S, "div", ""), c;
+    open = r.name; S.style.height = high + "px"; S.style.display = "block"; S.onclick = closePanel;
+    p.id = "panel"; box(p, (W - 860) / 2, Math.round((high - 430) / 2)); p.onclick = function (e) { e = e || window.event; e.stopPropagation(); return false; };
+    if (a) { c = box(add(p, "div", "c"), 0, 0, 860, 250); scene(c, a, 860, 250, 1000, 660, 90); }
+    wash(p, 860, 430, "left, rgba(20,16,21,.95), rgba(20,16,21,.467) 55%, rgba(20,16,21,0)");
+    wash(p, 860, 430, "bottom, #141015 48%, rgba(20,16,21,0) 86%");
+    add(p, "div", "edge"); box(add(p, "div", "c"), 0, 0, 860, 4).style.backgroundColor = "#ee5a33";
+    panelBadge(p, r);
+    within(text(p, BADGE ? 156 : 32, 30, 46, r.name, "m hi sh8"), 46, 24, 700);
+    on(button(p, 32, 352, 210, 48, "Open Profile", 20, 45, "red"), function () { WANT = "profile " + r.name; });
+    on(cross(p, 800, 0, 60, 56), closePanel);
+    return p;
+  }
+  function panel(r) {
+    if (view == "shapers") { shaperPanel(r); return; }
+    var p = frame(r, artOf(r)), x = BADGE ? 156 : 32, top = list(r.top), last = list(r.last), i, s, c;
+    text(p, x + (BADGE ? 2 : 1), 86, 23, "Number " + r.rank + (r.rating ? ", " + num(r.rating) + " rating" : ""), "sh4", "#ffd27a");
+    rate(p, x + (BADGE ? 2 : 1), 118, 20, r, "sh4");
+    text(p, 32, 176, 19, top.length ? "Most played, with win rate" : "No rated matches stored yet", "", "#c9c0b4");
+    for (i = 0; i < top.length; i++) {
+      s = top[i]; face(p, { noun: s.noun }, 32 + i * 152, 206, 62);
+      within(text(p, 32 + i * 152, 274, 18, title(s.noun), "hi"), 18, 14, 144);
+      if (s.games >= FEW) { c = text(p, 32 + i * 152, 297, 18, percent(s.wins, s.games), "hi"); c = add(c, "span", "soft", String.fromCharCode(160, 160) + s.games + " matches"); c.style.fontSize = "15px"; }
+      else if (s.games) { text(p, 32 + i * 152, 299, 16, record(s.wins, s.games), "soft"); }
+    }
+    if (last.length) { text(p, 508, 176, 19, "Last matches", "", "#c9c0b4"); }
+    for (i = 0; i < last.length; i++) { lastRow(p, r, last[i], 204 + i * 46, true); }
+  }
+  // opened from a Shaper's list: that Shaper first, the others below
+  function shaperPanel(r) {
+    var L = DATA.shaper, s = title(shaper), p = frame(r, ART[pic(shaper)]), x = BADGE ? 158 : 33, build = list(r.build), last = list(r.last), also = list(r.also), i, n;
+    text(p, x, 86, 23, r.rank ? (L.rows.length >= L.open ? "Number " + r.rank + " on " + s : "Ready for the " + s + " list") : Math.min(r.games, L.need) + " of " + L.need + " matches on " + s, "sh4", "#ffd27a");
+    n = rate(p, x, 118, 20, r, "sh4"); n.appendChild(document.createTextNode(String.fromCharCode(160, 32, 160, 32) + kda(r) + " KDA"));
+    if (build.length) { text(p, 32, 176, 19, "Usual build", "", "#c9c0b4"); }
+    for (i = 0; i < build.length; i++) { itemPic(p, build[i].id, 32 + i * 70, 206, 62, "In " + build[i].share + "% of these matches"); }
+    if (last.length) { text(p, 508, 176, 19, "Last matches", "", "#c9c0b4"); }
+    for (i = 0; i < last.length; i++) { lastRow(p, r, last[i], 204 + i * 46, false); }
+    if (also.length) { text(p, 32, 295, 19, "Also plays", "", "#c9c0b4"); }
+    for (i = 0, x = 142; i < also.length; i++) {
+      face(p, also[i], x, 284, 42); n = text(p, x + 52, 295, 19, title(also[i].noun), "hi go"); goes(n, also[i].noun); x += 52 + n.offsetWidth + 24;
+    }
+  }
+  function goes(n, noun) { if (ART[pic(noun)]) { on(n, function () { goShaper(noun); }); } }
+  function lastRow(p, r, m, y, whose) {
+    var n = add(p, "div", "last"), color = m.won ? "#7ea3dc" : "#e2604a", c;
+    n.style.top = y + "px"; n.style.backgroundImage = "-webkit-linear-gradient(left, " + (m.won ? "#22304a" : "#45170f") + ", #1b171c 85%)";
+    add(n, "div", "edge"); c = box(add(n, "div", "c"), 0, 0, 4, 42); c.style.backgroundColor = color;
+    if (whose) { face(n, { noun: m.noun }, 11, 4, 34); }
+    c = whose ? 57 : 18; text(n, c, 9, 19, m.won ? "Victory" : "Defeat", "", color); text(n, c + 82, 9, 19, m.kills + " / " + m.deaths + " / " + m.assists, "hi");
+    if (typeof m.change == "number") { // what it did to the rating; the server leaves it out of a hidden one
+      right(text(n, 0, 9, 19, (m.change > 0 ? "+" : m.change < 0 ? String.fromCharCode(8722) : "") + Math.abs(m.change), "", m.change > 0 ? "#8fd06a" : m.change < 0 ? "#ff8a72" : "#a9a197"), 34);
+    }
+    c = box(add(n, "div", "c"), 297, 15, 12, 12); c.style.overflow = "visible";
+    c = box(add(c, "div", ""), 0, 2, 6, 6); c.style.cssText += ";position:absolute;border-top:2px solid #a9a197;border-right:2px solid #a9a197;-webkit-transform:rotate(45deg);transform:rotate(45deg)";
+    on(n, function () { WANT = "match " + m.id + " " + r.name; });
+  }
+
+  // ---- the bar ------------------------------------------------------------------------------------------------------
+  function drawBar() {
+    var B = clear(el("bar")), i, n, q, f;
+    add(B, "div", "line");
+    for (i = 0; i < 2; i++) { tab(B, i, ["players", "shapers"][i], ["Players", "Shapers"][i]); }
+    text(B, 1378, 15, 18, "Game mode", "", "#d6cec2");
+    for (i = 0; i < MODES.length; i++) { modeButton(B, i); }
+    if (view != "players") { return; }
+    text(B, 342, 15, 18, "Click a player for more", "dim");
+    n = add(B, "div", "c"); n.id = "info"; box(add(n, "i", ""), 8, 4, 2, 2); box(add(n, "i", ""), 8, 8, 2, 6);
+    f = add(B, "div", ""); f.id = "field"; add(f, "div", "glass"); add(f, "div", "stick");
+    n = add(f, "div", "t", "Find a player"); n.id = "hint";
+    q = add(f, "input", ""); q.id = "q"; q.type = "text"; q.maxLength = 64; q.setAttribute("autocomplete", "off"); q.setAttribute("spellcheck", "false");
+    n = cross(f, 188, 0, 36, 40); n.id = "wipe"; on(n, function () { q.value = ""; typed(); q.focus(); });
+    q.oninput = q.onkeyup = typed;
+    q.onkeydown = function (e) {
+      e = e || window.event;
+      if (e.keyCode == 27) { q.value = ""; typed(); q.blur(); }
+      if (e.keyCode == 13 && shown.length && filter) { panel(shown[0].r); }
+    };
+    q.onfocus = function () { f.className = "on"; typed(); }; q.onblur = function () { f.className = ""; typed(); };
+    f.onmousedown = function (e) { if ((e || window.event).target != q) { setTimeout(function () { q.focus(); }, 0); } };
+    if (filter) { q.value = filter; typed(); }
+  }
+  function tab(B, i, v, s) {
+    var n = add(B, "div", "tab m" + (v == view ? "" : " off")); n.id = "tab_" + v; n.style.left = GAP + i * 152 + "px"; add(n, "div", "ground"); add(n, "span", "", s);
+    on(n, function () { if (v != view) { if (v == "players") { show("players"); } else { goShaper(shaper || firstShaper()); } } });
+  }
+  function modeButton(B, i) {
+    var m = MODES[i][0], b = add(B, "div", "btn mode m" + (m == mode ? " red" : ""), MODES[i][1]); add(b, "div", "in");
+    b.style.left = 1484 + i * 138 + "px"; b.id = "mode_" + m;
+    on(b, function () { if (m != mode) { mode = m; WANT = "mode " + m; paintModes(); ask(true); } });
+  }
+  function paintModes() {
+    var i;
+    for (i = 0; i < MODES.length; i++) { el("mode_" + MODES[i][0]).className = "btn mode m" + (MODES[i][0] == mode ? " red" : ""); }
+    if (!el("info")) { return; }
+    tip(el("info"), RULES[mode] + "\nYou need " + (DATA ? DATA.minGames : 10) + " rated matches to be listed.");
+  }
+  function typed() {
+    var q = el("q"), v = q.value.replace(/^\s+|\s+$/g, "");
+    el("hint").style.display = q.value || el("field").className ? "none" : "block"; el("wipe").style.display = q.value ? "block" : "none";
+    if (v != filter) { filter = v; if (DATA && el("list") && view == "players") { drawRows(false); } }
+  }
+
+  // ---- the tab Shapers: the finder ----------------------------------------------------------------------------------
+  function kda(r) { return ((r.kills + r.assists) / Math.max(1, r.deaths)).toFixed(1); }
+  function art() { return ART[pic(shaper)]; }
+  function mine() { var a = [], t = list(DATA.me && DATA.me.top), i; for (i = 0; i < t.length; i++) { if (ART[pic(t[i].noun)]) { a.push(t[i].noun); } } return a; }
+  function firstShaper() { return mine()[0] || NOUNS[0]; }
+  // everyone with a picture, by name
+  function readNouns() {
+    var k;
+    NOUNS = [];
+    for (k in DATA.pics) { if (DATA.pics.hasOwnProperty(k) && ART[pic(k)]) { NOUNS.push(+k); } }
+    NOUNS.sort(function (x, y) { return title(x) < title(y) ? -1 : 1; });
+  }
+  function drawFinder() {
+    var F = clear(el("finder")), f, q, n, i, all = [["", "All", 8, 60], ["G", "", 72, 116], ["T", "", 192, 116], ["H", "", 312, 116]];
+    F.style.display = "block"; add(F, "div", "ground");
+    f = add(F, "div", ""); f.id = "field2"; add(f, "div", "glass"); add(f, "div", "stick");
+    n = add(f, "div", "t", "Find a Shaper"); n.id = "hint2";
+    q = add(f, "input", ""); q.id = "q2"; q.type = "text"; q.maxLength = 32; q.setAttribute("autocomplete", "off"); q.setAttribute("spellcheck", "false"); q.value = find;
+    n = cross(f, 376, 0, 42, 46); n.id = "wipe2"; on(n, function () { q.value = ""; sought(); q.focus(); });
+    q.oninput = q.onkeyup = sought;
+    q.onkeydown = function (e) {
+      var s;
+      e = e || window.event;
+      if (e.keyCode == 27) { q.value = ""; sought(); q.blur(); }
+      if (e.keyCode == 13 && find) { s = matching(NOUNS); if (s.length) { goShaper(s[0]); } }
+    };
+    q.onfocus = function () { f.className = "on"; sought(); }; q.onblur = function () { f.className = ""; sought(); };
+    f.onmousedown = function (e) { if ((e || window.event).target != q) { setTimeout(function () { q.focus(); }, 0); } };
+    for (i = 0; i < all.length; i++) { roleButton(F, all[i]); }
+    add(F, "div", "").id = "tiles";
+    sought(); drawTiles();
+  }
+  function roleButton(F, d) {
+    var b = box(add(F, "div", ""), d[2], 121, d[3] - 2, 42);
+    b.id = "role_" + (d[0] || "all"); b.className = "btn role" + (role == d[0] ? " picked" : "");
+    if (d[0]) { rolePic(b, d[0], 5, 6, 30); add(b, "span", "", ROLES[d[0]][0]); } else { b.appendChild(document.createTextNode(d[1])); }
+    add(b, "div", "in");
+    on(b, function () {
+      var k;
+      role = d[0];
+      for (k in { all: 1, G: 1, T: 1, H: 1 }) { el("role_" + k).className = "btn role" + ((role || "all") == k ? " picked" : ""); }
+      el("tiles").scrollTop = 0; drawTiles();
+    });
+  }
+  function sought() {
+    var q = el("q2"), v = q.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+    el("hint2").style.display = q.value || el("field2").className ? "none" : "block"; el("wipe2").style.display = q.value ? "block" : "none";
+    if (v != find) { find = v; el("tiles").scrollTop = 0; drawTiles(); }
+  }
+  function matching(a) {
+    var o = [], i;
+    for (i = 0; i < a.length; i++) { if (title(a[i]).toLowerCase().indexOf(find) >= 0 && ART[pic(a[i])][4].indexOf(role) >= 0) { o.push(a[i]); } }
+    return o;
+  }
+  function drawTiles() {
+    var T = el("tiles"), y = 0, top = T.scrollTop, a = find ? [] : matching(mine()), all = matching(NOUNS);
+    clear(T); T.style.height = high - GAP - 170 + "px"; el("finder").firstChild.style.height = high - 54 + "px";
+    function group(name, a) {
+      var i;
+      text(T, 8, y + 7, 18, name, "", "#c9c0b4");
+      for (i = 0; i < a.length; i++) { tile(T, a[i], 8 + i % 2 * 206, y + 35 + Math.floor(i / 2) * 68); }
+      y += 35 + Math.ceil(a.length / 2) * 68;
+    }
+    if (a.length) { group("Your Shapers", a); }
+    if (all.length) { group("All Shapers", all); } else { text(T, 8, 7, 18, "No Shaper with that name.", "dim"); }
+    T.scrollTop = top;
+  }
+  function tile(p, noun, x, y) {
+    var n = box(add(p, "div", "tile" + (noun == shaper ? " picked" : "")), x, y), c = pic(noun), s = title(noun);
+    n.style.backgroundImage = "-webkit-linear-gradient(left, " + rgba(ART[c][3], .6, .7) + ", #1a161b 75%)";
+    box(load(add(n, "img", ""), "profileart/shaper_PC_" + c + (zoom > 1.1 ? "_l" : "") + ".png"), 3, 3, 56, 56);
+    within(text(n, 68, 20, s.length < 11 ? 20 : 18, s, "hi"), s.length < 11 ? 20 : 18, 14, 126); add(n, "div", "edge");
+    on(n, function () { if (noun != shaper) { goShaper(noun); } });
+  }
+
+  // ---- the tab Shapers: a Shaper's list ------------------------------------------------------------------------------
+  function goShaper(noun) {
+    var was = view;
+    closePanel(); shaper = +noun;
+    if (was == "shapers") { drawTiles(); }
+    show("shapers", was == "shapers");
+  }
+  // the other tab, or another Shaper: what is known of it at once, then the server's answer
+  function show(v, same) {
+    var k;
+    view = v; k = KEPT[key()]; closePanel();
+    if (k) { DATA = k; TEXT = ""; BADGE = !!k.ranks; }
+    if (!same) { drawBar(); paintModes(); if (v == "shapers") { drawFinder(); } else { clear(el("finder")).style.display = "none"; } }
+    draw(false); ask(false);
+  }
+  function key() { return mode + (view == "shapers" ? ":" + shaper : ""); }
+  function banner(M, L) {
+    var n = box(add(M, "div", "c"), 444, TOP, 1452, 214), a = art(), s = title(shaper), i, x, t, items = list(L && L.build), me = L && L.me;
+    n.style.backgroundColor = "#171318"; scene(n, a, 1452, 214, 1452, 690, 84);
+    wash(n, 1452, 214, "left, rgba(12,10,13,.85), rgba(12,10,13,.4) 26%, rgba(12,10,13,0) 40%, rgba(12,10,13,0) 52%, rgba(12,10,13,.88) 72%"); add(n, "div", "edge");
+    text(n, 28, 18, s.length < 10 ? 66 : 52, s, "m hi").style.textShadow = "0 3px 14px #000000";
+    for (i = 0, x = 30; i < a[4].length; i++) {
+      t = ROLES[a[4].charAt(i)]; rolePic(n, a[4].charAt(i), x, 98, 36); t = text(n, x + 46, 103, 22, t[0], "sh4", "#efe8dc"); x += 46 + t.offsetWidth + 22;
+    }
+    if (!L) { return; }
+    if (DATA.me) {
+      text(n, 30, 158, 20, DATA.me.hidden ? "You keep your rank to yourself" : me && me.rank ? "You are number " + me.rank : !me ? "You haven't played " + s + " in a rated " + label() + " match lately" :
+        me.games < L.need ? "You have played " + me.games + " of " + L.need + " matches" : "You need " + many(me.left, "more rated match", "more rated matches") + " to have a rank", "sh4", me ? "#ffd27a" : "#e0d8cb");
+    }
+    if (items.length) { text(n, 980, 28, 19, "Most built by these players", "", "#efe8dc"); }
+    for (i = 0; i < items.length; i++) {
+      itemPic(n, items[i].id, 980 + i * 74, 62, 64); t = text(n, 980 + i * 74, 132, 17, items[i].share + "%", "hi"); t.style.width = "64px"; t.style.textAlign = "center";
+    }
+  }
+  function drawShaper(keep) {
+    var M = el("main"), L = DATA.shaper && DATA.shaper.noun == shaper && DATA.mode == mode ? DATA.shaper : null, y = keep && el("list") ? el("list").scrollTop : 0;
+    hideTip(); clear(M); banner(M, L); shown = [];
+    if (!L) { return; }
+    if (L.rows.length >= L.open) { board(M, L, y); } else { few(M, L); }
+    reopen(L.rows.concat(L.near, L.me ? [L.me] : []));
+  }
+  function board(M, L, y) {
+    var x = BADGE ? 146 : 84, head = [[14, "Rank"], [x, "Player"], [500, "Score"], [720, "Win rate"], [1130, "KDA"]], i, n, R, tall = high - GAP - 313, fits = Math.floor((tall + 5) / 63), own = L.me && L.me.rank > fits;
+    for (i = 0; i < head.length; i++) { if (i != 2 || L.rows[0].score) { text(M, 444 + head[i][0], 287, 16, head[i][1], "dim"); } }
+    if (L.rows[0].score) {
+      n = box(add(M, "div", "", "?"), 992, 287); n.id = "ask";
+      tip(n, "Rating, plus " + L.step + " for each win and minus " + L.step + " for each loss with " + title(shaper) + " in the last " + L.days + " days, up to " + L.most + ". You need " + L.need + " rated matches to be listed.");
+    }
+    n = add(M, "div", ""); n.id = "list"; n.style.left = "444px"; n.style.width = "1460px"; n.style.top = "313px";
+    n.style.height = (own ? (fits - 1) * 63 - 5 : tall) + "px";
+    R = add(n, "div", ""); R.id = "rows"; R.style.width = "1452px"; R.style.height = L.rows.length * 63 - 5 + "px";
+    n.onscroll = function () { hideTip(); seen(); };
+    for (i = 0; i < L.rows.length; i++) { shown.push({ r: L.rows[i] }); }
+    pitch = 63; makeRow = shaperRow; n.scrollTop = y; seen();
+    if (own) { n = shaperRow(M, L.me, 313 + (fits - 1) * 63); n.style.left = "444px"; n.id = "own"; }
+  }
+  function back(n, a, k, to, end) { n.style.backgroundImage = "-webkit-linear-gradient(left, " + rgba(art()[3], a, k) + ", " + end + " " + to + "%)"; }
+  function shaperRow(p, r, y) {
+    var n = box(add(p, "div", "srow" + (r.you ? " you" : r.rank == 1 ? " first" : "")), 0, y), c;
+    if (r.you) { n.style.backgroundImage = "-webkit-linear-gradient(left, #9a3420, rgba(90,32,22,.8))"; } else if (r.rank == 1) { back(n, .9, .9, 60, "#171318"); } else { back(n, .36, .7, 42, "#171318"); }
+    add(n, "div", "edge");
+    c = text(n, 0, 4, 34, r.rank, "m", METAL[r.rank - 1] || "#ffffff"); c.style.width = "66px"; c.style.textAlign = "center";
+    badge(n, r.badge, 78, 7, 44);
+    within(text(n, BADGE ? 146 : 84, 14, 25, r.name, "hi"), 25, 16, BADGE ? 330 : 392);
+    if (r.score) { text(n, 500, 6, 32, r.score, "m", "#ffd27a"); }
+    bar(n, 720, 24, 190, 10, r.wins, r.games); text(n, 930, 16, 22, percent(r.wins, r.games), "hi"); text(n, 990, 20, 17, r.games + " matches", "soft");
+    text(n, 1130, 17, 21, kda(r), "", "#e6dfd4"); box(add(n, "div", "more"), 1411, 24);
+    pick(n, r);
+    return n;
+  }
+  // too few players yet: who has a place, the open ones, and who is close
+  function few(M, L) {
+    var c = L.rows.length, i, j, n, r, y, s = title(shaper), N = add(M, "div", "");
+    box(N, 444, 0);  N.style.position = "absolute";
+    text(N, 0, 287, 30, COUNT[L.open - c] + " place" + (L.open - c == 1 ? "" : "s") + " left to open this list", "m hi");
+    text(N, 700, 297, 19, "Play " + L.need + " rated " + label() + " matches with " + s + " to take one.", "", "#cfc6b9");
+    for (i = 0; i < L.open; i++) {
+      r = L.rows[i]; y = 335 + i * 82;
+      if (!r) { n = box(add(N, "div", "open"), 0, y, 1448, 70); if (BADGE) { rankPic(n, "wood", 26, 9, 52).style.opacity = ".35"; } text(n, BADGE ? 108 : 26, 18, 26, "Open place", "m"); continue; }
+      n = box(add(N, "div", "srow ready" + (r.you ? " you" : "")), 0, y, 1452, 74); back(n, .75, .8, 60, "#1a161b"); add(n, "div", "edge"); j = BADGE ? 110 : 28; badge(n, r.badge, 28, 11, 52);
+      within(text(n, j, 10, 26, r.name, "m hi"), 26, 16, 380); text(n, j + 1, 43, 17, "Ready with " + r.games + " matches", "", "#ffd27a");
+      bar(n, 520, 24, 200, 10, r.wins, r.games); rate(n, 520, 42, 16, r, "");
+      if (r.score) { right(text(n, 0, 14, 32, r.score, "m rate"), 60); }
+      box(add(n, "div", "more"), 1411, 32); pick(n, r);
+    }
+    if (!L.near.length) { if (!c) { text(N, 0, 592, 19, "Nobody has played " + s + " in a rated " + label() + " match in the last " + L.days + " days.", "dim"); } return; }
+    text(N, 0, 587, 20, "Closest", "m hi");
+    for (i = 0; i < L.near.length && 619 + i * 64 + 58 <= high - GAP; i++) {
+      r = L.near[i]; n = box(add(N, "div", "srow" + (r.you ? " you" : "")), 0, 619 + i * 64); add(n, "div", "edge");
+      within(text(n, BADGE ? 110 : 28, 17, 21, r.name, "hi"), 21, 15, 400);
+      badge(n, r.badge, 32, 7, 44);
+      for (j = 0; j < L.need; j++) { box(add(n, "div", "c"), 520 + j * 60, 24, 54, 10).style.backgroundColor = j < r.games ? "#ffb45e" : "rgba(255,255,255,.12)"; }
+      text(n, 840, 18, 19, r.games < L.need ? r.games + " of " + L.need + " matches" : many(r.left, "more rated match", "more rated matches") + " to have a rank", "", "#d6cec2");
+      box(add(n, "div", "more"), 1411, 24); pick(n, r);
+    }
+  }
+
+  // ---- the page -----------------------------------------------------------------------------------------------------
+  function draw(keep) {
+    if (view == "shapers") { drawShaper(keep); return; }
+    if (DATA.shaper) { clear(el("main")); return; } // the players are still on their way
+    var M = el("main"), y = keep && el("list") ? el("list").scrollTop : 0, L, rows = list(DATA.rows), room = high - TOP - GAP, big, low, own = DATA.me ? OWN + GAP : 0;
+    hideTip(); clear(M);
+    big = Math.round(440 + (high - TALL) * .6); low = room - big - GAP;
+    hero(M, rows[0], 0, 8, TOP, 1112, big); hero(M, rows[1], 1, 8, TOP + big + GAP, 552, low); hero(M, rows[2], 2, 568, TOP + big + GAP, 552, low);
+    L = add(M, "div", ""); L.id = "list"; L.style.top = TOP + "px"; L.style.height = room - own + (own ? 2 : 0) + "px"; add(L, "div", "").id = "rows";
+    L.onscroll = function () { hideTip(); seen(); };
+    if (own) { ownRow(M, high - GAP - OWN); }
+    L.scrollTop = y; drawRows(keep); L.scrollTop = y; seen();
+    reopen(rows);
+  }
+  function reopen(rows) {
+    var i, again = null;
+    if (!open) { return; }
+    for (i = 0; i < rows.length; i++) { if (rows[i].name == open) { again = rows[i]; } }
+    if (again) { panel(again); } else { closePanel(); }
+  }
+  function message(s) { var M = clear(el("main")); text(M, 32, TOP + 24, 24, s, "", "#d6cec2"); }
+  function fit() {
+    var w = Math.max(200, window.innerWidth), h = Math.max(120, window.innerHeight);
+    zoom = Math.min(w / W, h / LEAST); high = Math.floor(h / zoom);
+    document.body.style.zoom = zoom;
+    box(el("page"), Math.max(0, Math.floor((w / zoom - W) / 2)), 0, W, high);
+  }
+  function getJSON(url, fn) {
+    var x = new XMLHttpRequest(), done = false;
+    function end(d, code, s) { if (!done) { done = true; clearTimeout(t); fn(d, code, s); } }
+    var t = setTimeout(function () { end(null, 0, ""); try { x.abort(); } catch (e) { } }, 15000);
+    x.onreadystatechange = function () {
+      var d = null;
+      if (x.readyState != 4) { return; }
+      if (x.status == 200) { try { d = JSON.parse(x.responseText); } catch (e) { d = null; } }
+      end(d, x.status, x.responseText);
+    };
+    x.open("GET", url, true); x.send(null);
+  }
+  function ask(fresh) {
+    var my = ++turn, asked = key();
+    clearTimeout(timer);
+    if (fresh) { closePanel(); if (DATA) { el("main").style.opacity = ".45"; } tries = 0; }
+    getJSON("leaderboard.json?mode=" + mode + (view == "shapers" ? "&shaper=" + shaper : "") + "&me=" + encodeURIComponent(ME) + "&t=" + new Date().getTime(), function (d, code, s) {
+      var had = DATA && DATA.mode == mode && (DATA.shaper ? DATA.shaper.noun : 0) == (view == "shapers" ? shaper : 0), same, first;
+      if (my != turn) { return; }
+      if (!d || !d.rows || d.mode != mode) {
+        if (STATE != "ok" && (code == 404 || code == 200 || ++tries > 2)) { STATE = "old"; return; } // the game's own list
+        if (STATE == "ok" && !had) { el("main").style.opacity = "1"; message("The server doesn't answer. Trying again."); }
+        timer = setTimeout(function () { ask(false); }, STATE == "ok" ? 5000 : 1500);
+        return;
+      }
+      tries = 0; d.serverTime = 0; first = !DATA; BADGE = !!d.ranks; same = had && JSON.stringify(d) == TEXT; TEXT = same ? TEXT : JSON.stringify(d); KEPT[asked] = DATA = d;
+      if (first) { readNouns(); }
+      if (first && param("view") == "shapers" && param("shaper") > 0) { // back from a match: that Shaper's list at once
+        goShaper(param("shaper")); open = param("open"); return;
+      }
+      if (!same) { draw(had); paintModes(); if (view == "shapers") { drawTiles(); } }
+      if (SPOT && el("list")) { el("list").scrollTop = SPOT; SPOT = 0; }
+      el("main").style.opacity = "1"; STATE = "ok";
+      timer = setTimeout(function () { ask(false); }, again());
+    });
+  }
+  function param(k) {
+    var a = String(location.search).replace("?", "").split("&"), i, p;
+    for (i = 0; i < a.length; i++) { p = a[i].split("="); if (p[0] == k) { try { return decodeURIComponent((p[1] || "").replace(/\+/g, " ")); } catch (e) { return ""; } } }
+    return "";
+  }
+  window.dgAsk = function () { var w = WANT; WANT = ""; return (window.dgErr ? "error: " + window.dgErr : STATE) + "|" + w; };
+  window.dgKeep = function () {
+    var a = ["mode=" + mode, "open=" + encodeURIComponent(open).replace(/'/g, "%27"), "y=" + (el("list") ? Math.round(el("list").scrollTop) : 0)];
+    if (view == "shapers") { a.push("view=shapers", "shaper=" + shaper); }
+    return a.join("&");
+  };
+  window.onresize = function () { fit(); if (DATA) { draw(true); if (view == "shapers") { drawTiles(); } } };
+  document.onkeydown = function (e) { e = e || window.event; if (e.keyCode == 27 && open) { closePanel(); } };
+  document.oncontextmenu = function () { return false; };
+  ME = param("me").substr(0, 64);
+  if (param("mode") == "draft" || param("mode") == "custom") { mode = param("mode"); }
+  WANT = "mode " + mode; open = param("open"); SPOT = Number(param("y")) || 0;
+  fit(); drawBar(); paintModes(); ask(false);
+})();
+</script>
+</body>
+</html>

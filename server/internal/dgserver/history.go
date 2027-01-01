@@ -75,6 +75,8 @@ type historyGame struct {
 	ServerTime int64              `json:"serverTime"`
 	Names      bool               `json:"names"`
 	Match      historyMatchDetail `json:"match"`
+	// Pics are the portraits of the match's Shapers by their noun, profileart/shaper_<pic>.png ({} without the art)
+	Pics map[uint32]string `json:"pics"`
 }
 
 // historyHead is what a match says in the list and in game.json.
@@ -140,6 +142,7 @@ type historySeat struct {
 	CS       int64  `json:"cs"`
 	Gold     int64  `json:"gold"`
 	Level    int64  `json:"level"`
+	Change   *int64 `json:"change,omitempty"` // what the match did to their rating (matchrating.go); only for the asked player
 }
 
 // historySeatDetail is one seat in game.json.
@@ -231,7 +234,11 @@ type history struct {
 	// profile answers the Profile page's data (profile.go; nil: 404); legendary are the finished items' names, for it
 	profile   *profile
 	legendary map[string]bool
-	tips      []byte // profiletips.json (profiletips.go), made once
+	// board answers the Leaderboard page's data (leaderboardpage.go; nil: 404, the client then keeps the game's own list)
+	board *board
+	// changes answers what a rated match did to a rating (matchrating.go; nil: no page shows it)
+	changes *matchRatings
+	tips    []byte // profiletips.json (profiletips.go), made once
 }
 
 // newHistory reads the content's names once (it doesn't change while the server runs).
@@ -319,6 +326,12 @@ func (h *history) Serve(kind string, q url.Values) (int, []byte) {
 			v, code, errCode, msg = h.profile.data(q)
 		default:
 			v, code, errCode, msg = h.profile.list(q)
+		}
+	case web.HistoryBoard:
+		if h.board == nil {
+			code, errCode, msg = http.StatusNotFound, "notFound", "no such data"
+		} else {
+			v, code, errCode, msg = h.board.data(q)
 		}
 	case web.HistoryProfileTips:
 		return code, h.tips
@@ -443,6 +456,7 @@ func (h *history) game(q url.Values) (any, int, string, string) {
 	if len(d.Match.Timeline) == 0 || !json.Valid(d.Match.Timeline) {
 		d.Match.Timeline = json.RawMessage("null")
 	}
+	change := h.changes.of([]int64{m.ID})
 	for _, s := range m.Seats {
 		sd := historySeatDetail{historySeat: h.seat(s, me), Stats: map[string]int64{}, Sources: []historySource{},
 			Items: []historyItem{}, Purchases: []historyPurchase{}}
@@ -459,6 +473,9 @@ func (h *history) game(q url.Values) (any, int, string, string) {
 					Name: h.sourceName(x, s.Role), Damage: x.Damage, Heal: x.Heal})
 			}
 		}
+		if sd.You { // only the asked player's: the pages show no one else's
+			sd.Change = change(m.ID, s.PersonaID)
+		}
 		h.seatItems(&sd, s, id)
 		for _, x := range sd.Items {
 			h.addItemInfo(d.Match.ItemInfo, x.ID)
@@ -467,6 +484,15 @@ func (h *history) game(q url.Values) (any, int, string, string) {
 			h.addItemInfo(d.Match.ItemInfo, x.ID)
 		}
 		d.Match.Seats = append(d.Match.Seats, sd)
+	}
+	d.Pics = map[uint32]string{}
+	if h.profile != nil {
+		pics, _ := h.profile.pics()
+		for _, s := range d.Match.Seats {
+			if p := pics[h.profile.noun(s.Noun)]; p != "" {
+				d.Pics[s.Noun] = p
+			}
+		}
 	}
 	return d, http.StatusOK, "", ""
 }

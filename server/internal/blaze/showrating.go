@@ -18,13 +18,23 @@ import (
 // 0x37: a key 854 never reads; it reads 0x34-0x36 only, BlazePlatform_GetUserExtendedInfo 0x00AD4F90).
 const ExtendedDataShownRating = 0x00070037
 
-// ShownRating is the rating players see for an account's history, rounded, and whether they see one: with ShowRating
-// on and once the account has as many rated games as the Leaderboard asks (LeaderboardMinGames, at least 1), so a
+// ShownRating is the rating players see for an account, rounded, and whether they see one: with ShowRating on, unless
+// the player hides their rank (RankHidden), and once the account has as many rated games as the Leaderboard asks (LeaderboardMinGames, at least 1), so a
 // number shown is one that ranks; below that (and for an account never rated) nothing. Every place that shows a
 // rating (the profile box; RATINGSHOW2's Leaderboard column and RATINGSHOW3's lobby tiles) asks this.
-func (s *Server) ShownRating(h store.History) (int64, bool) {
-	r := h.Rating.OrStart()
+func (s *Server) ShownRating(acct store.Account) (int64, bool) {
+	if s.RankHidden(acct) {
+		return 0, false
+	}
+	r := acct.History.Rating.OrStart()
 	return s.shownRating(r.Value, r.Games)
+}
+
+// ShowsRating says whether players see a rating with this many rated games (the Leaderboard page, whose rows are only
+// players who show their rank).
+func (s *Server) ShowsRating(value float64, games uint32) bool {
+	_, ok := s.shownRating(value, games)
+	return ok
 }
 
 // shownRating is ShownRating's rule for a rating and its rated games.
@@ -43,6 +53,6 @@ func (s *Server) shownRating(value float64, games uint32) (int64, bool) {
 // after a game; other users' in UserAdded, lookupUser and the presence updates), so a copy of the local user's data
 // from any of them keeps the profile box's number.
 func (s *Server) ShownValue(acct store.Account) int64 {
-	v, _ := s.ShownRating(acct.History)
+	v, _ := s.ShownRating(acct)
 	return v
 }

@@ -33,7 +33,7 @@ import (
 // isServerData says whether a request of the game's goes to the server: only the JSON the game's own pages read.
 func isServerData(path string) bool {
 	for _, s := range []string{web.HomeJSONSuffix, web.GamesJSONSuffix, web.GameJSONSuffix, web.ProfileJSONSuffix, web.ProfileGamesJSONSuffix,
-		web.ProfileTipsJSONSuffix} {
+		web.ProfileTipsJSONSuffix, web.BoardJSONSuffix} {
 		if strings.HasSuffix(path, s) {
 			return true
 		}

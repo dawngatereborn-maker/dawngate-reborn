@@ -149,6 +149,8 @@ type profilePlayer struct {
 	You    bool   `json:"you"`
 	Level  uint32 `json:"level,omitempty"`
 	Rating int64  `json:"rating,omitempty"` // the rating players see (blaze's ShownRating); left out when they see none
+	Badge  string `json:"badge,omitempty"`  // the rank badge (ranks.go)
+	Rank   string `json:"rank,omitempty"`   // the asking player's own choice, "shown" or "hidden"; left out without the choice, and for anyone else
 }
 
 // profileData is profile.json.
@@ -166,9 +168,10 @@ type profileData struct {
 	Roles      []profileRole     `json:"roles"`   // the four roles that were played, in their order
 	Recent     []profileGame     `json:"recent"`
 	Items      []profileItem     `json:"items"`
-	Mates      []profileMate     `json:"mates"` // [] with the names off
-	Pics       map[uint32]string `json:"pics"`  // a noun's portrait, profileart/shaper_<pic>.png
-	Names2     map[uint32]string `json:"nouns"` // a noun's shaper name
+	Mates      []profileMate     `json:"mates"`           // [] with the names off
+	Pics       map[uint32]string `json:"pics"`            // a noun's portrait, profileart/shaper_<pic>.png
+	Names2     map[uint32]string `json:"nouns"`           // a noun's shaper name
+	Ranks      *rankCuts         `json:"ranks,omitempty"` // left out without badges
 }
 
 // profileRow is a match in profilegames.json.
@@ -207,6 +210,8 @@ type profile struct {
 	h      *history
 	st     profileStore
 	rating func(store.Account) (int64, bool) // the rating players see (blaze.Server.ShownRating; nil: none)
+	ranks  *ranks                            // nil: no badges
+	hidden func(store.Account) bool          // whether the player hides their rank (blaze.Server.RankHidden; nil: no choice)
 
 	mu    sync.Mutex
 	cache map[int64]*profileGamesOf
@@ -325,10 +330,19 @@ func (p *profile) ask(q url.Values) (profileAsk, int, string, string) {
 // player is the answer's player.
 func (p *profile) player(a profileAsk) profilePlayer {
 	pl := profilePlayer{Name: a.name, You: a.you, Level: a.acct.Level}
-	if p.rating != nil {
-		if r, shown := p.rating(a.acct); shown {
+	hides := p.hidden != nil && p.hidden(a.acct)
+	if p.hidden != nil && a.you {
+		pl.Rank = "shown"
+		if hides {
+			pl.Rank = "hidden"
+		}
+	}
+	if p.rating != nil && !hides {
+		r, shown := p.rating(a.acct)
+		if shown {
 			pl.Rating = r
 		}
+		pl.Badge = p.ranks.current().badge(r, shown)
 	}
 	return pl
 }
@@ -470,6 +484,7 @@ func (p *profile) data(q url.Values) (any, int, string, string) {
 		Items: []profileItem{}, Mates: []profileMate{}}
 	mates, deaths := map[int64]*profileMate{}, map[int64][2]int{} // by deaths: wins, losses
 	d.Pics, d.Names2 = p.pics()
+	d.Ranks = p.ranks.current()
 	shapers, roles, items := map[uint32]*profileShaper{}, map[int]*profileRole{}, map[int64]*profileItem{}
 	for i := len(g.games) - 1; i >= 0; i-- { // newest first
 		m := g.games[i]
@@ -686,7 +701,7 @@ func (p *profile) list(q url.Values) (any, int, string, string) {
 	if err != nil {
 		return fail(err)
 	}
-	me := p.h.me(q)
+	me, change := p.h.me(q), p.h.changes.of(ids)
 	for _, m := range ms {
 		r := profileRow{historyHead: p.h.head(m), Items: []historyItem{}, Won: -1, Damage: -1,
 			Teams: [2][]profileMember{{}, {}}}
@@ -697,7 +712,7 @@ func (p *profile) list(q url.Values) (any, int, string, string) {
 			}
 			team = s.Team
 			r.Won, r.Damage, r.Me = profileWon(m, s), p.damage(s), p.h.seat(s, me)
-			r.Me.Noun = p.noun(s.Noun)
+			r.Me.Noun, r.Me.Change = p.noun(s.Noun), change(m.ID, a.id)
 			var sd historySeatDetail
 			p.h.seatItems(&sd, s, m.ID)
 			if len(sd.Items) > 0 {

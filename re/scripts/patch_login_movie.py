@@ -163,7 +163,11 @@ SPECS = {
                              # the shop rework's Collection > Guides editor
                              Part("CollectionGuides", 2054, 2054, os.path.join(MOVIEPATCH, "collguides_tags.hex")),
                              # the Profile page (client_ui/profile/ProfilePage.as)
-                             Part("ProfilePage", 2055, 2055, os.path.join(MOVIEPATCH, "profilepage_tags.hex")))),
+                             Part("ProfilePage", 2055, 2055, os.path.join(MOVIEPATCH, "profilepage_tags.hex")),
+                             # the Leaderboard page (client_ui/leaderboard/LeaderboardPage.as)
+                             Part("LeaderboardPage", 2056, 2056, os.path.join(MOVIEPATCH, "leaderboardpage_tags.hex")),
+                             # the rank badge in the top bar (client_ui/menu/RankBadge.as)
+                             Part("RankBadge", 2057, 2057, os.path.join(MOVIEPATCH, "rankbadge_tags.hex")))),
     "options": Spec("the Options menu's drag scroll check box", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                     "UI/Scaleform/Options/Options_GameSettings.gfx", os.path.join(MOVIEPATCH, "options_tags.hex"),
                     "DragGrabOption",

@@ -519,9 +519,12 @@ def main(argv):
                                                                   ("LeaderboardRating", 2002, 2002),
                                                                   ("ProfileModes", 2003, 2003),
                                                                   ("CollectionGuides", 2054, 2054),
-                                                                  ("ProfilePage", 2055, 2055)],
+                                                                  ("ProfilePage", 2055, 2055),
+                                                                  ("LeaderboardPage", 2056, 2056),
+                                                                  ("RankBadge", 2057, 2057)],
           "the collection spec's classes: CollectionItems 2000/2000, LobbyReady 2001/2001, LeaderboardRating 2002/2002, "
-          "ProfileModes 2003/2003, CollectionGuides 2054/2054, ProfilePage 2055/2055")
+          "ProfileModes 2003/2003, CollectionGuides 2054/2054, ProfilePage 2055/2055, "
+          "LeaderboardPage 2056/2056, RankBadge 2057/2057")
     ltags = plm.read_tags(parts[1].tags)
     lt = plm.tags_of(ltags, 0, len(ltags))
     check([c for c, *_ in lt] == [39, 82, 76, 70] and lt[-1][3] == len(ltags) and
@@ -573,6 +576,24 @@ def main(argv):
           all(s in wtags for s in (b"/profile.html?embed=1", b"maxis.WebView", b"playerProfile", b"dgAsk", b"Tab000",
                                    b"Battlegrounds/dgweb.json")) and b"dgchannel.json" not in wtags,
           "profilepage_tags.hex: DefineSprite, DoABC, SymbolClass 2055 -> ProfilePage, PlaceObject3 at 2055, no UI channel")
+    # the Leaderboard page: the seventh class (character and depth 2056)
+    btags = plm.read_tags(parts[6].tags)
+    bt = plm.tags_of(btags, 0, len(btags))
+    check([c for c, *_ in bt] == [39, 82, 76, 70] and bt[-1][3] == len(btags) and
+          plm._pairs(btags, bt[2][2], bt[2][3]) == [(2056, "LeaderboardPage")] and
+          btags[bt[3][2]:bt[3][3]] == bytes([0x06, 0]) + struct.pack("<HH", 2056, 2056) + b"\0" and
+          all(s in btags for s in (b"/leaderboard.html?embed=1", b"maxis.WebView", b"LeaderboardView", b"dgAsk",
+                                   b"MaxisChat.ViewProfileByName", b"Battlegrounds/dgweb.json")) and b"dgchannel.json" not in btags,
+          "leaderboardpage_tags.hex: DefineSprite, DoABC, SymbolClass 2056 -> LeaderboardPage, PlaceObject3 at 2056, no UI channel")
+    # the top bar's rank badge: the eighth class (character and depth 2057), over the UI channel
+    ktags = plm.read_tags(parts[7].tags)
+    kt = plm.tags_of(ktags, 0, len(ktags))
+    check([c for c, *_ in kt] == [39, 82, 76, 70] and kt[-1][3] == len(ktags) and
+          plm._pairs(ktags, kt[2][2], kt[2][3]) == [(2057, "RankBadge")] and
+          ktags[kt[3][2]:kt[3][3]] == bytes([0x06, 0]) + struct.pack("<HH", 2057, 2057) + b"\0" and
+          all(s in ktags for s in (b"ranks.get", b"ranks.state", b"mcProfile", b"m_glickoText", b"Channel/dgchannel.json",
+                                   b"img://UI/Scaleform/Menu/ranks/")),
+          "rankbadge_tags.hex: DefineSprite, DoABC, SymbolClass 2057 -> RankBadge, PlaceObject3 at 2057, over the UI channel")
     # no two classes of ours share an id in one movie, and none takes an id the released client uses in the same movie
     # (v1.1.8: UIRuntime 2000-2006, ItemShopUI 2000-2001; ours of the public code keep theirs)
     for spec, taken in (("collection", {2004, 2005, 2006}), ("itemshop", {2001})):

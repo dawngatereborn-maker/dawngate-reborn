@@ -117,6 +117,7 @@ func (s *Server) AttachUI(ui *uichannel.Server) {
 	ui.Greet = s.greetUI                                  // PREF1's region.state and MMR2's leaderboard.state at every connect
 	ui.Handle(CallRegionSet, s.regionSet)                 // PREF1
 	ui.Handle(CallLeaderboardSelect, s.leaderboardSelect) // MMR2 (leaderboardtabs.go)
+	ui.Handle(CallShowRank, s.showRank)                   // showrank.go
 	ui.Handle(CallProfileSelect, s.profileSelect)         // PROFILE2 (profilemodes.go)
 	ui.Handle(CallLobbyEnter, func(user int64, _ json.RawMessage) error { return s.lobbyEnter(user) })
 	ui.Handle(CallLobbySetRules, func(user int64, args json.RawMessage) error { return s.lobbySetRules(user, args) })
@@ -435,7 +436,7 @@ func (s *Server) lobbyRating(id int64, mode string) int64 {
 		return 0
 	}
 	if acct, _, ok := s.Store.PersonaByID(id); ok {
-		if v, shown := s.ShownRatingIn(acct.History, mode); shown {
+		if v, shown := s.ShownRatingIn(acct, mode); shown {
 			return v
 		}
 	}

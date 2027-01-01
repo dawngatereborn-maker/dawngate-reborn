@@ -1,0 +1,149 @@
+  /* A match, in the review after a game (history.html) and in the Profile (profile.html): the server puts this file into both. */
+  /* A match, as the Profile shows one: the player's Shaper runs out of the dark behind the result. */
+  .mh { position: relative; height: 76px; overflow: hidden; background: #0a0809; border: 1px solid #2b2725; }
+  .mh div, .mh a { position: absolute; white-space: nowrap; }
+  .mh .fig { right: 0; top: 0; width: 520px; height: 76px; overflow: hidden; }
+  .mh .fig img { position: absolute; }
+  .mh .shade { left: 0; top: 0; right: 0; bottom: 0; background: -webkit-linear-gradient(left, #2b2a2a, #0c0c12 50%, rgba(10, 8, 11, 0) 85%); }
+  .mh.win .shade { background: -webkit-linear-gradient(left, #22314a, #0c0c12 50%, rgba(10, 8, 11, 0) 85%); }
+  .mh.loss .shade { background: -webkit-linear-gradient(left, #4a1c14, #0f0b0b 50%, rgba(10, 8, 11, 0) 85%); }
+  .mh .edge { left: 0; top: 0; bottom: 0; width: 4px; background: #4a4644; }
+  .mh.win .edge { background: #7ea3dc; }
+  .mh.loss .edge { background: #e2604a; }
+  .mh .por { left: 16px; top: 9px; width: 56px; height: 56px; border: 1px solid #4a4440; }
+  .mh .ti { left: 89px; top: 10px; font-size: 28px; line-height: 35px; }
+  .mh .ti .gained { margin-left: 32px; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 19px; letter-spacing: 0; color: #a9a197; }
+  .mh .ti .up { color: #8fd06a; }
+  .mh .ti .down { color: #ff8a72; }
+  .mh .wo { left: 89px; top: 46px; font-size: 15px; line-height: 20px; color: #b9b2a8; }
+  .mh .wo span { margin-right: 11px; }
+  .mh.plain .ti, .mh.plain .wo { left: 24px; }
+  .mh .sc { left: 50%; width: 200px; margin-left: -110px; top: 20px; text-align: center; font-size: 28px; line-height: 36px; color: #8d8b89; }
+  .mh .nav { right: 15px; top: 25px; }
+  .mh .nav a { position: static; float: left; width: 92px; margin: 0 0 0 6px; text-align: center; font-size: 14px; }
+  .mh .nav a.short { width: 36px; }
+  .mh .head { letter-spacing: .5px; }
+  /* the tabs over the whole width, each as wide as its name needs */
+  .mtabs { width: 100%; margin: 8px 0; border-collapse: collapse; table-layout: fixed; }
+  .mtabs td { padding: 0; }
+  .mtabs td.gap { width: 5px; }
+  .mtabs a { display: block; height: 28px; line-height: 29px; text-align: center; overflow: hidden; white-space: nowrap; font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif;
+            font-size: 12.5px; letter-spacing: .4px; color: #a9a197; border: 1px solid #37302b; background: -webkit-linear-gradient(top, #1f1b19, #131010); }
+  .mtabs a:hover { color: #ffffff; }
+  .mtabs a.on { color: #ee5a33; background: -webkit-linear-gradient(top, #3a3532, #26211f); }
+  .rv .panel { background: rgba(8, 7, 8, .86); border: 1px solid #2b2725; }
+  .rv .t1, .mh .t1, .mh .ti.win { color: #7ea3dc; }
+  .rv .t2, .mh .t2, .mh .ti.loss { color: #e2604a; }
+  .chip, .mh .btn { display: inline-block; height: 24px; line-height: 25px; padding: 0 12px; margin: 0 4px 0 0; font-size: 13px;
+          color: #cfc8bd; border: 1px solid #37302b; cursor: pointer; white-space: nowrap;
+          background: -webkit-linear-gradient(top, #1f1b19, #131010); }
+  .chip:hover, .mh .btn:hover { color: #ffffff; border-color: #57503f; }
+  .chip.on { color: #ee5a33; background: -webkit-linear-gradient(top, #3a3532, #26211f); }
+  .chip.off { color: #66615c; cursor: default; }
+  .rv .sect { margin: 0 0 8px 0; }
+  .rv .strip { height: 33px; line-height: 34px; padding: 0 13px; font-size: 15px; color: #ffffff; background: rgba(255, 255, 255, .035); border-bottom: 1px solid #1d1b1a; position: relative; white-space: nowrap; }
+  .rv .strip .more { position: absolute; right: 13px; top: 0; font-size: 13px; color: #8d8b89; }
+  .rv .none { padding: 14px 13px; color: #8d8b89; font-size: 14px; }
+  .rv .more2 { padding: 2px 13px 4px 13px; font-size: 13px; line-height: 18px; color: #8d8b89; }
+
+  /* pictures */
+  .rv .por { border: 0; position: relative; display: inline-block; overflow: hidden; background: #141212; text-align: center; font-size: 13px; color: #8d8b89; }
+  .rv .por img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .rv .por .lv { position: absolute; right: 0; bottom: 0; min-width: 12px; height: 12px; line-height: 12px; padding: 0 1px; font-size: 10px; color: #ffffff; background: rgba(0, 0, 0, .82); }
+
+  /* a team's players: a line each */
+  .rv table.score, .rv table.grid, .rv table.src, .rv table.buys { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .rv table.score th { height: 34px; padding: 0; font-weight: normal; font-size: 13px; color: #8d8b89; text-align: center; white-space: nowrap; }
+  .rv table.score th.team { padding-left: 13px; text-align: left; font-size: 15px; }
+  .rv table.score th.t1 { color: #7ea3dc; }
+  .rv table.score th.t2 { color: #e2604a; }
+  .rv table.score .top1 { background: -webkit-linear-gradient(left, #22314a, rgba(34, 49, 74, 0) 46%); }
+  .rv table.score .top2 { background: -webkit-linear-gradient(left, #4a1c14, rgba(74, 28, 20, 0) 46%); }
+  .rv table.score .top0 { background: rgba(255, 255, 255, .035); }
+  .rv table.score td { height: 36px; padding: 0; border-top: 1px solid #1d1b1a; text-align: center; font-size: 14px; color: #cfc8bd; white-space: nowrap; overflow: hidden; }
+  .rv table.score td.name { text-align: left; }
+  .rv table.score .por { position: absolute; left: 12px; top: 3px; }
+  .rv .seat { position: relative; height: 36px; padding-left: 53px; overflow: hidden; }
+  .rv .seat .n { padding-top: 2px; font-size: 14px; line-height: 18px; color: #ffffff; overflow: hidden; text-overflow: ellipsis; }
+  .rv .seat .tag { line-height: 11px; }
+  .rv .seat .s { margin-top: -1px; font-size: 12px; line-height: 15px; color: #a9a197; overflow: hidden; text-overflow: ellipsis; }
+  .rv table.score img.role { display: block; width: 25px; height: 25px; margin: 0 auto; }
+  .rv table.score td.kda { color: #ffffff; }
+  .rv table.score td.pay, .rv table.score td.best { color: #ffcc4a; }
+  .rv table.score td.dash, .rv table.grid td.dash { color: #55504c; }
+  .rv tr.mine td { background: rgba(151, 104, 60, .3); }
+  .rv table.score tr.mine { background: -webkit-linear-gradient(left, #5b3f22, #2c2017); }
+  .rv table.score tr.mine td { background: none; }
+
+  /* a stat a line, a player a column */
+  .rv table.grid th { padding: 7px 2px 5px 2px; font-weight: normal; text-align: center; background: rgba(255, 255, 255, .035); white-space: nowrap; overflow: hidden; }
+  .rv table.grid th.lab { padding-left: 13px; text-align: left; font-size: 15px; color: #ffffff; vertical-align: middle; }
+  .rv table.grid th.lab .sub { display: block; margin-top: 2px; font-size: 12px; color: #8d8b89; }
+  .rv table.grid th .n { margin-top: 3px; font-size: 12px; line-height: 15px; overflow: hidden; text-overflow: ellipsis; }
+  .rv table.grid td { height: 25px; padding: 0 2px; font-size: 13px; text-align: center; color: #cfc8bd; border-top: 1px solid #1d1b1a; white-space: nowrap; overflow: hidden; }
+  .rv table.grid td.lab { padding-left: 13px; text-align: left; color: #ffffff; text-overflow: ellipsis; }
+  .rv table.grid td.sub { padding-left: 27px; color: #a9a197; }
+  .rv table.grid td.best { color: #ffcc4a; }
+  .rv table.grid .mine { background: rgba(151, 104, 60, .3); }
+  .rv table.grid .next { border-left: 1px solid #2b2725; }
+  .rv table.src td { height: 28px; padding: 0 13px; text-align: left; font-size: 13px; border-top: 1px solid #1d1b1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv table.src td.lab { color: #ffffff; }
+  .rv table.src td.num { text-align: right; }
+  .rv .barbox { height: 10px; background: rgba(255, 255, 255, .06); }
+  .rv .barbox div { height: 10px; background: -webkit-linear-gradient(top, #e58a4e, #b5602c); }
+  .rv .barbox div.heal { background: -webkit-linear-gradient(top, #8fd06a, #5b9440); }
+  /* whose items or sources: a player a column, as in the tables */
+  .rv #seatPick { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .rv #seatPick td { padding: 7px 2px 4px 2px; text-align: center; cursor: pointer; white-space: nowrap; overflow: hidden; border-bottom: 3px solid transparent; }
+  .rv #seatPick .n { margin-top: 3px; font-size: 12px; line-height: 15px; overflow: hidden; text-overflow: ellipsis; }
+  .rv #seatPick td:hover { background: rgba(255, 255, 255, .06); }
+  .rv #seatPick td.on { background: rgba(151, 104, 60, .3); border-bottom-color: #ee5a33; }
+  .rv .picks { padding: 8px 13px; }
+
+  /* The timeline: graphs from divs. */
+  .rv .graph { position: relative; height: 160px; margin: 8px 13px 26px 13px; }
+  .rv .graph .mid { position: absolute; left: 0; right: 0; top: 80px; height: 1px; background: #6b6664; }
+  .rv .graph .b { position: absolute; }
+  .rv .b1, .rv .s1 { background: #7ea3dc; }
+  .rv .b2, .rv .s2 { background: #c8402f; }
+  .rv .graph .ax { position: absolute; bottom: -18px; width: 40px; margin-left: -20px; text-align: center; font-size: 12px; color: #8d8b89; }
+  .rv .graph .yl { position: absolute; left: 0; font-size: 12px; }
+  .rv .sparkbox { position: relative; height: 24px; margin: 0 6px; }
+  .rv .sparkbox div { position: absolute; bottom: 0; }
+  .rv table.spark td { height: 36px; padding: 0; }
+  .rv table.spark .por { position: absolute; left: 12px; top: 3px; }
+  .rv #events { max-height: 240px; overflow-y: auto; }
+  .rv #events p { margin: 0; padding: 4px 13px; font-size: 13px; line-height: 17px; border-top: 1px solid #1d1b1a; }
+  .rv #events .when { display: inline-block; width: 52px; color: #8d8b89; }
+
+  /* Items: an item's icon from the server (itemicons/<item>.png) over its first letter, which shows without a file. */
+  .rv .ico { display: inline-block; position: relative; overflow: hidden; vertical-align: middle; margin-right: 3px;
+         text-align: center; font-size: 11px; color: #8d8b89; background: #0b0a0b;
+         border: 1px solid #3a342c; -webkit-box-sizing: border-box; box-sizing: border-box; }
+  .rv .ico .pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-repeat: no-repeat;
+              -webkit-background-size: 100% 100%; background-size: 100% 100%; }
+  .rv .slotgap { display: inline-block; width: 10px; }
+  .rv table.score td.items { text-align: left; font-size: 0; }
+  .rv .tiles { padding: 10px 0 4px 0; }
+  .rv .note { padding: 8px 13px; }
+  .rv .tiles .grp { display: inline-block; vertical-align: top; margin-right: 22px; }
+  .rv .tiles .what { padding-left: 18px; font-size: 13px; color: #8d8b89; margin-bottom: 6px; }
+  .rv .tile { display: inline-block; vertical-align: top; width: 76px; margin: 0 4px 6px 0; text-align: center; }
+  .rv .tile .ico, .rv .tile .slot { margin-right: 0; }
+  .rv .tile .nm { height: 16px; font-size: 12px; line-height: 16px; color: #cfc8bd; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv table.buys td { height: 32px; padding: 0 13px; text-align: left; font-size: 13px; color: #ffffff; border-top: 1px solid #1d1b1a;
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv table.buys td.when { color: #8d8b89; text-align: right; }
+  .rv table.buys td.ic { padding: 0 4px; text-overflow: clip; }
+  .rv table.buys tr.sell td.nm { color: #8d8b89; }
+  .rv table.buys tr.undo td.nm { color: #8d8b89; text-decoration: line-through; }
+  .rv table.buys td.sell { color: #e2604a; }
+  .rv table.buys td.undo { color: #ffcc4a; }
+  .rv table.buys tr.tipped td { background: rgba(255, 255, 255, .06); }
+
+  .rv .tag { display: inline-block; margin-left: 6px; padding: 0 4px; font-size: 10px; line-height: 14px; color: #8d8b89;
+         border: 1px solid rgba(141, 139, 137, .6); -webkit-border-radius: 2px; border-radius: 2px; vertical-align: 1px; }
+  .rv .slot { width: 24px; height: 24px; margin: 0 3px 0 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+  .rv .por.open, .rv .n.open { cursor: pointer; }
+  .rv .por.open:hover { outline: 1px solid #ffffff; }
+  .rv .n.open:hover { color: #ffb07c; }

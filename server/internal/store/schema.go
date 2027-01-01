@@ -383,6 +383,19 @@ CREATE TABLE guide_pins (
 	PRIMARY KEY (persona, shaper)
 ) WITHOUT ROWID;
 `},
+	// what each rated match did to each player's rating in its game type (matchratings.go). dgserver fills in the
+	// older matches once (the server setting rating_changes).
+	{15, "the rating change of every match", `
+CREATE TABLE match_ratings (
+	match_id      INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+	persona_id    INTEGER NOT NULL,
+	mode          TEXT    NOT NULL,
+	rating_before REAL    NOT NULL,
+	rating_after  REAL    NOT NULL,
+	PRIMARY KEY (match_id, persona_id)
+) WITHOUT ROWID;
+CREATE INDEX match_ratings_persona ON match_ratings (persona_id);
+`},
 }
 
 // SchemaVersion is the schema version this build writes (the last migration's).

@@ -55,7 +55,7 @@ const settingHunterVanquish = "DGHunterVanquish"
 // write.
 func ourSetting(key string) bool {
 	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize ||
-		key == settingHunterVanquish
+		key == settingHunterVanquish || key == SettingShowRank
 }
 
 // The region area's call and event on the UI channel.

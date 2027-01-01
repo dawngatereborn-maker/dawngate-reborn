@@ -148,8 +148,11 @@ func (s *Server) forgetLeaderboardBoard(persona int64) {
 
 // ShownRatingIn is ShownRating for the account's rating in game type mode (rating.Modes; MMR2: the custom lobby's
 // tiles show the lobby's type): the same rule, with that type's rated games.
-func (s *Server) ShownRatingIn(h store.History, mode string) (int64, bool) {
-	r := h.RatingIn(mode).OrStart()
+func (s *Server) ShownRatingIn(acct store.Account, mode string) (int64, bool) {
+	if s.RankHidden(acct) {
+		return 0, false
+	}
+	r := acct.History.RatingIn(mode).OrStart()
 	return s.shownRating(r.Value, r.Games)
 }
 

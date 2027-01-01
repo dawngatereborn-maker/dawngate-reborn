@@ -49,7 +49,17 @@ func TestRateHostedGame(t *testing.T) {
 	if len(rec.Seats) != 2 || rec.Seats[1].PersonaID != bravo.p.ID || !rec.Seats[1].Left {
 		t.Fatalf("seats %+v", rec.Seats)
 	}
+	var err error
+	if rec.ID, err = hg.s.Store.InsertMatch(rec.Match); err != nil {
+		t.Fatal(err)
+	}
 	hg.rate(rec)
+	// what the match did to both ratings is kept with it
+	kept, err := hg.s.Store.MatchRatings([]int64{rec.ID})
+	if x, y := kept[[2]int64{rec.ID, alpha.p.ID}], kept[[2]int64{rec.ID, bravo.p.ID}]; err != nil || len(kept) != 2 ||
+		x.Change() != -162 || y.Change() != 162 || x.Before != 1500 || x.Mode != rating.Standard {
+		t.Errorf("the match's changes: %+v %v", kept, err)
+	}
 	a, _ := hg.s.Store.Account(alpha.userID)
 	b, _ := hg.s.Store.Account(bravo.userID)
 	c, _ := hg.s.Store.Account(carl.userID)

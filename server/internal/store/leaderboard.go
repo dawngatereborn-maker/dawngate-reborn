@@ -56,11 +56,17 @@ func (s *Store) Leaderboard(excludeFrom string, minGames, limit int) ([]LeaderRo
 // ModeStandard ranks by History.Rating, the others by their History.ModeRatings entry (only the accounts with one);
 // LeaderRow's Rating and RatedGames are the type's too. An unknown mode is an error.
 func (s *Store) RatingLeaderboard(mode, excludeFrom string, minGames, limit int) ([]LeaderRow, error) {
+	return s.RatingLeaderboardOf("", mode, excludeFrom, minGames, limit)
+}
+
+// RatingLeaderboardOf is RatingLeaderboard with only the accounts whose setting is "on" ("" = all accounts). The others
+// take no place, so nobody's rank tells that someone is missing.
+func (s *Store) RatingLeaderboardOf(setting, mode, excludeFrom string, minGames, limit int) ([]LeaderRow, error) {
 	if err := checkMode(mode); err != nil {
 		return nil, err
 	}
 	if mode != ModeStandard {
-		return s.modeLeaderboard(mode, excludeFrom, minGames, limit)
+		return s.modeLeaderboard(setting, mode, excludeFrom, minGames, limit)
 	}
 	return s.leaderboard(`SELECT persona_id, name, games, MIN(wins, games) AS wins, shaper, rating, rating, rated FROM (
 		SELECT p.persona_id, p.name, a.rated_games AS rated,
@@ -73,27 +79,30 @@ func (s *Store) RatingLeaderboard(mode, excludeFrom string, minGames, limit int)
 		JOIN personas p ON p.user_id = a.user_id AND p.pos = 0
 		LEFT JOIN (SELECT user_id, SUM(rated_games) AS games, SUM(rated_wins) AS wins FROM history_days
 			WHERE day >= ?1 GROUP BY user_id) d ON d.user_id = a.user_id
-		WHERE a.status = ?2)
-	WHERE games >= ?3 ORDER BY rating DESC, games DESC, persona_id LIMIT ?4`, excludeFrom, minGames, limit, true)
+		WHERE a.status = ?2 AND `+settingOn+`)
+	WHERE games >= ?3 ORDER BY rating DESC, games DESC, persona_id LIMIT ?4`, excludeFrom, minGames, limit, true, setting)
 }
 
-// modeLeaderboard is RatingLeaderboard for a game type other than the standard (mode_ratings, mode_rating_days).
-func (s *Store) modeLeaderboard(mode, excludeFrom string, minGames, limit int) ([]LeaderRow, error) {
+// modeLeaderboard is RatingLeaderboardOf for a game type other than the standard (mode_ratings, mode_rating_days).
+func (s *Store) modeLeaderboard(setting, mode, excludeFrom string, minGames, limit int) ([]LeaderRow, error) {
 	return s.leaderboard(`SELECT persona_id, name, games, MIN(wins, games) AS wins, shaper, rating, rating, rated FROM (
 		SELECT p.persona_id, p.name, m.games AS rated,
 			MAX(m.games - COALESCE(d.games, 0), 0) AS games,
 			MAX(m.wins - COALESCE(d.wins, 0), 0) AS wins,
-			COALESCE((SELECT rating_before FROM mode_rating_days WHERE user_id = a.user_id AND mode = ?5 AND day >= ?1
+			COALESCE((SELECT rating_before FROM mode_rating_days WHERE user_id = a.user_id AND mode = ?6 AND day >= ?1
 				AND rated_games > 0 ORDER BY day LIMIT 1), m.rating) AS rating,
 			`+favouriteShaper+` AS shaper
 		FROM accounts a
-		JOIN mode_ratings m ON m.user_id = a.user_id AND m.mode = ?5
+		JOIN mode_ratings m ON m.user_id = a.user_id AND m.mode = ?6
 		JOIN personas p ON p.user_id = a.user_id AND p.pos = 0
 		LEFT JOIN (SELECT user_id, SUM(rated_games) AS games, SUM(rated_wins) AS wins FROM mode_rating_days
-			WHERE day >= ?1 AND mode = ?5 GROUP BY user_id) d ON d.user_id = a.user_id
-		WHERE a.status = ?2)
-	WHERE games >= ?3 ORDER BY rating DESC, games DESC, persona_id LIMIT ?4`, excludeFrom, minGames, limit, true, mode)
+			WHERE day >= ?1 AND mode = ?6 GROUP BY user_id) d ON d.user_id = a.user_id
+		WHERE a.status = ?2 AND `+settingOn+`)
+	WHERE games >= ?3 ORDER BY rating DESC, games DESC, persona_id LIMIT ?4`, excludeFrom, minGames, limit, true, setting, mode)
 }
+
+// settingOn keeps the accounts whose setting ?5 is "on" (all of them when ?5 is "").
+const settingOn = `(?5 = '' OR EXISTS (SELECT 1 FROM settings WHERE user_id = a.user_id AND key = ?5 AND value = 'on'))`
 
 // favouriteShaper is the account's shaper with the most games of any kind (a correlated subquery on a.user_id).
 const favouriteShaper = `COALESCE((SELECT catalog_id FROM history_shapers WHERE user_id = a.user_id

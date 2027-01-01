@@ -319,10 +319,10 @@ func TestHistoryPage(t *testing.T) {
 		"<!DOCTYPE html>", `"games.json?player="`, `"game.json?id="`, `"&me=" + encodeURIComponent(ME)`,
 		`clientCall("getLocalPlayerName")`, "JSON.parse(", `param("embed") == "1"`, `param("latest") == "1"`,
 		`location.hash = "match=" + id`, `/match=(\d+)/`, "nextBefore", "LOAD MORE", `location.href = "home.html"`,
-		"&larr; Recent games", "Not recorded for this match.", "body.embed",
+		`["Recent games", showList]`, "&larr; Recent games", "Not recorded for this match.", "body.embed",
 		`name: "Overview"`, `name: "Damage"`, `name: "Healing"`, `name: "Vim & XP"`, `name: "Crowd control"`,
 		`name: "Vision & objectives"`, `name: "Timeline"`, "My games", "All games", `"Wins"`, `"Losses"`,
-		"function onLivingLoreVoteUpdate()", "d.watched > id", `"WATCHED MATCH"`,
+		"function onLivingLoreVoteUpdate()", "d.watched > id", `M.id == WATCHED ? "Watched" : ""`,
 		"not run by Waystone Games or Electronic Arts",
 		// PROFILE1: the mode tabs in the user's order, All Modes the default, filtered by the server (type=); the
 		// review's latest match also an Unrated one
@@ -386,11 +386,11 @@ func TestHistoryPage(t *testing.T) {
 	}
 	// MITEMS3: the items column (slots 0-5, then the spells 6-8) and the Items tab; the icon's url() only right after
 	// its path check, once; purchasesDropped is the tab's note, never a row
-	for _, want := range []string{`{ id: "items", name: "Items", narrow: true }`, `hr.appendChild(make("th", "lab", "ITEMS"))`,
+	for _, want := range []string{`{ id: "items", name: "Items", wide: 8.7 }`, `withItems ? itemsCell(p) : make("td", "")`,
 		"var SLOTS = 11, ITEM_SLOTS = 6, SPELL_SLOTS = 3;", "for (var i = 0; i < ITEM_SLOTS + SPELL_SLOTS; i++) {",
 		`var path = it.icon ? "itemicons/" + it.icon + ".png" : "";`, `box.appendChild(document.createTextNode((name || "?").charAt(0)));`,
 		`var BUY_KINDS = { buy: "", sell: "Sold", undo: "Undone (refunded)" };`, `"Purchase order"`, `"At the end of the match"`,
-		"list(pick.purchases)", "list(s.items)", `} else if (tab.id == "items") {`, "#tabs a.narrow", "body.embed #tabs a.narrow",
+		"list(pick.purchases)", "list(s.items)", `} else if (tab.id == "items") {`,
 		"purchasesDropped: 1,"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("history.html lacks %q", want)
@@ -405,7 +405,14 @@ func TestHistoryPage(t *testing.T) {
 		"tipOn(tile, slots[k], tbox);", "tipOn(tr, x, rbox, tr);", `{ unique: "Unique Passive", stackable: "Stackable Passive" }`,
 		`act.kind == "unique" ? "UNIQUE ACTIVE" : "ACTIVE"`, `"Cooldown: " + seconds(act.cooldown)`, `make("span", "tc", "Cost: ")`,
 		`{ Basic: "#33cc00", Advanced: "#0066ff", Legendary: "#9932ff" }`, `var TIP_COLOR = /^#[0-9A-Fa-f]{6}$/;`,
-		`String(p.t == null ? "" : p.t).split("\n")`, "window.onscroll = hideTip;", "background: rgba(0, 0, 0, .86); border: 1px solid #484848;"} {
+		`String(p.t == null ? "" : p.t).split("\n")`, "window.onscroll = hideTip;", "background: rgba(4, 4, 4, .95); border: 1px solid #57503f;"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("history.html lacks %q", want)
+		}
+	}
+	// the review in the Profile's look: portraits and roles from profileart/ by checked names, the own team first
+	for _, want := range []string{`var PIC = /^[A-Za-z0-9_]+$/;`, `return p && PIC.test(p) ? p : "";`, `"profileart/shaper_" + p`, `"profileart/role_" + Math.floor(p.role) + ".png"`,
+		`function side(m, team) { return team == ownTeam(m) ? 1 : 2; }`, `side(m, team) == 1 ? ownName() : "Enemy team"`, `return "Your team"; }`, `<div id="tabs"></div>`, `<div id="matchMore" class="more2"></div>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("history.html lacks %q", want)
 		}
@@ -432,6 +439,29 @@ func TestIsHomeNews(t *testing.T) {
 		root + "img/a.jpg/b": false, "/x" + root + "patches.json": false, root + "img/%2e.jpg": false} {
 		if IsHomeNews(path) != want {
 			t.Errorf("%s: %v", path, !want)
+		}
+	}
+}
+
+// The After Action Review and the Profile show a match with the same code (match.js, match.css), each page in one file.
+func TestOneMatchView(t *testing.T) {
+	js, css := string(wwwFile("match.js")), string(wwwFile("match.css"))
+	for name, page := range map[string]string{"history.html": string(HistoryPage()), "profile.html": string(ProfilePage())} {
+		if strings.Count(page, js) != 1 || strings.Count(page, css) != 1 {
+			t.Errorf("%s: the match view isn't in it once", name)
+		}
+		if strings.Contains(page, "/*match.") {
+			t.Errorf("%s: a mark is left", name)
+		}
+		if strings.Count(page, "function seatCell(") != 1 {
+			t.Errorf("%s: a second match view", name)
+		}
+	}
+	// what only the Profile's match page had stays there
+	page := string(ProfilePage())
+	for _, want := range []string{`{ id: "compare", name: "Compare", wide: 10 }`, "'s team\" : \"Your team\"", "function noTimeline("} {
+		if !strings.Contains(page, want) {
+			t.Errorf("profile.html lacks %q", want)
 		}
 	}
 }

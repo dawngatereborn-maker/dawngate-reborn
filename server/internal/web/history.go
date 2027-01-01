@@ -25,6 +25,8 @@ const (
 	ProfileJSONSuffix      = "/common/profile.json"      // ?player=<name>&me=<name>&type=&role=&shaper=
 	ProfileGamesJSONSuffix = "/common/profilegames.json" // the same, &result=&before=<id>&n=<1..50>
 	ProfileTipsJSONSuffix  = "/common/profiletips.json"  // the items', spells' and roles' hover texts, asked for once
+	// the Leaderboard page's (common/leaderboard.html): a game type's ranking with what each player plays
+	BoardJSONSuffix = "/common/leaderboard.json" // ?mode=standard|draft|custom&me=<name>
 )
 
 // History kinds, HTTP.History's first argument.
@@ -35,6 +37,7 @@ const (
 	HistoryProfile      = "profile"
 	HistoryProfileGames = "profilegames"
 	HistoryProfileTips  = "profiletips"
+	HistoryBoard        = "leaderboard"
 )
 
 // historyKind is the history request a path asks for, "" for none.
@@ -50,6 +53,8 @@ func historyKind(path string) string {
 		return HistoryProfileGames
 	case strings.HasSuffix(path, ProfileTipsJSONSuffix):
 		return HistoryProfileTips
+	case strings.HasSuffix(path, BoardJSONSuffix):
+		return HistoryBoard
 	}
 	return ""
 }

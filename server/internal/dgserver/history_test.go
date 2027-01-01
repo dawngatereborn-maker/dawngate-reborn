@@ -415,3 +415,30 @@ func TestHistoryTypes(t *testing.T) {
 		}
 	}
 }
+
+// game.json names the portraits of the match's Shapers, by the noun the seat has, and only those with one.
+func TestHistoryPics(t *testing.T) {
+	s, _ := historyFixture(t)
+	c := historyContent(t)
+	h := newHistory(s, c, true, func() time.Time { return historyNow }, func(string, string, ...any) {})
+	if _, got := ask(h, web.HistoryGame, "id=2"); !strings.Contains(got, `"pics":{}`) {
+		t.Errorf("no portraits: %s", got)
+	}
+	for i := range c.Shapers {
+		c.Shapers[i].Portrait = "a.dds"
+	}
+	_, got := ask(h, web.HistoryGame, "id=2")
+	var d historyGame
+	if err := json.Unmarshal([]byte(got), &d); err != nil || len(d.Pics) == 0 {
+		t.Fatalf("no pics: %v %s", err, got)
+	}
+	for noun, pic := range d.Pics {
+		seated := false
+		for _, x := range d.Match.Seats {
+			seated = seated || x.Noun == noun
+		}
+		if !seated || !iconName.MatchString(pic) {
+			t.Errorf("pics %d %q", noun, pic)
+		}
+	}
+}
