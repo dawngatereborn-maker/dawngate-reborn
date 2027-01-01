@@ -405,6 +405,7 @@ class Shaders(TempCase):
         code, text, _ = run(shaders, "replace", src, out, "pixel", "tintPS", "--main", new)
         self.assertEqual(code, 0)
         self.assertIn("1 ready-made pixel programs hold tintPS", text)
+        self.assertIn("WARNING: the game did not take shaders from an added package", text)
         _, pieces, _ = shaders.load(out)
         p = pieces.find("pixel", "tintPS")
         self.assertEqual((p.main, p.declare), (b"c = float4(1, 0, 0, 1);\r\n", b"float4 tint;"))

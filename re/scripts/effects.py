@@ -46,8 +46,8 @@ the first, and a package before it has to hold all of its effects, as `copy` mak
 saturation stay, and so do white, grey and black. Colours painted into a texture stay too: --texture gives the copy
 another one (a path or 0xkey), --model another .bmdl; `copy` prints what the copy uses. A part type that isn't in
 FIELDS can only be shared, so an effect with one can be copied within its own package only. Seen in
-the game: our own small collection, and a changed particle colour in a changed Effects.package of a test copy. Not yet: a
-copied effect, or a change in an added package.
+the game: our own small collection, and a changed particle colour on a test copy, both in a changed Effects.package
+and in an added package beside it. Not yet: a copied effect.
 """
 import colorsys
 import copy

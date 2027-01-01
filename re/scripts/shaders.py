@@ -25,9 +25,10 @@ ready-made programs in the text of their pieces. `pieces` lists the pieces with 
 that hold them, `materials` the material shaders with their passes and pieces (a condition is shown as "?"). `export` writes
 each piece's text to <slot>_<name>.<vertex|pixel>.hlsl (and .declare.hlsl). `replace` puts a changed text in place of a piece's
 main or declaration text and writes a new package. It doesn't compile anything: a ready-made program keeps its old code,
-and `replace` says how many hold the piece. The new package holds the two tables only and is one to add to game/Data, under
-a name that sorts before CompiledMaterials.package: the launcher puts a changed original back before the game opens. A
-changed piece has been seen in the game in a changed CompiledMaterials.package of a test copy, not yet in an added one.
+and `replace` says how many hold the piece. The new package holds the two tables only. DON'T SHIP IT YET: tested in
+the game on a test copy, a changed piece shows when CompiledMaterials.package itself is changed, but the game did not take
+the tables, text or ready-made programs, from an added package whose name sorts first (AA_...). A name that sorts last is
+not tested. The launcher puts a changed original back before the game opens, so no way to ship a shader is proven.
 The exported text is copyrighted game data: write it outside the repository and never commit it.
 """
 import argparse
@@ -302,6 +303,8 @@ def cmd_replace(args):
     note = dbpf.write_added(pkg, replace(pkg, pieces, args.kind, args.piece, *texts), args.out)
     held = compiled.holding(args.kind, pieces.find(args.kind, args.piece).number)
     print(note)
+    print("WARNING: the game did not take shaders from an added package named AA_... when tested, and no other way to ship "
+          "them is proven (see the top of this script)")
     print(f"{held} ready-made {args.kind} programs hold {args.piece} and keep their old code" if held else
           f"no ready-made {args.kind} program holds {args.piece}")
 
