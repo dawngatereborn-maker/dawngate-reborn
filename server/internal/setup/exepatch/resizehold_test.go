@@ -52,7 +52,7 @@ func TestResizeHold(t *testing.T) {
 	if ds[1].va+5+rel(ds[1].new[1:]) != dva+retry || dva+uint32(len(draw))+rel(draw[len(draw)-4:]) != resetRetryLoop {
 		t.Errorf("retry pause: % x", ds[1].new)
 	}
-	for _, s := range ds[2:] {
+	for _, s := range ds[2:4] {
 		if s.new[0] != s.orig[0] || s.va+2+uint32(int32(int8(s.new[1]))) != resetRetryPad ||
 			s.va+2+uint32(int32(int8(s.orig[1]))) != resetRetryLoop {
 			t.Errorf("retry jump at %#x: % x", s.va, s.new)

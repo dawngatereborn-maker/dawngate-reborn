@@ -1296,10 +1296,13 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 		if _, err := dgxPlace(data, "resizedraw", rdCode); err != nil {
 			return nil, "", err
 		}
+		if _, err := dgxPlace(data, "resizeswap", resizeSwapCode().code); err != nil {
+			return nil, "", err
+		}
 		for _, s := range rhSites {
 			write(s.va, s.new)
 		}
-		summary += fmt.Sprintf("; the lobby window resizes once when its edge is let go (cave at 0x%08x)", rhVA)
+		summary += fmt.Sprintf("; the lobby window resizes once when its edge is let go, without a display reset (cave at 0x%08x)", rhVA)
 	}
 	return data, summary, nil
 }
