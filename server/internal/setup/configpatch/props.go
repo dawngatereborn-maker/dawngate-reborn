@@ -23,9 +23,10 @@ const (
 )
 
 // fixedSizes are the value sizes of the other types (props.py's FIXED, checked by parsing every 00B1B104
-// entry of Config_Ship.package and Config_Pack.package to the last byte).
+// entry of Config_Ship, Config_Pack, Other and ServerData.package to the last byte; a single key, vector2 and
+// vector3 are padded to 16 bytes).
 var fixedSizes = map[uint16]uint64{0x01: 1, 0x02: 1, 0x03: 1, 0x05: 2, 0x06: 2, 0x09: 4, 0x0A: 4, 0x0B: 8, 0x0C: 8,
-	0x0D: 4, 0x20: 12, 0x30: 8, 0x31: 16, 0x32: 16, 0x33: 16, 0x34: 16, 0x39: 24}
+	0x0D: 4, 0x20: 16, 0x30: 16, 0x31: 16, 0x32: 16, 0x33: 16, 0x34: 16, 0x39: 24}
 
 // prop is one property; raw is the value after the 8-byte head.
 type prop struct {

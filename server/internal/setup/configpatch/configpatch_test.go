@@ -155,7 +155,7 @@ func synthPackages() map[string][]byte {
 		pint(propID(afkName), typeUint32, 4),
 		pint(propID(afkDisconnectName), typeUint32, 1),
 		pint(0x22222222, typeInt32, 5),
-		pfixed(0x33333333, 0x0D, 4), pfixed(0x44444444, 0x31, 16), pfixed(0x55555555, 0x01, 1), pfixed(0x66666666, 0x20, 12),
+		pfixed(0x33333333, 0x0D, 4), pfixed(0x44444444, 0x31, 16), pfixed(0x55555555, 0x01, 1), pfixed(0x66666666, 0x20, 16),
 		pstr8(0x77777777, "hello"),
 		pstr16(0x88888888, "\u00e9\u20ac.com"),
 		pstr8(0x99999999, "http://x.org/a\n"),
@@ -206,12 +206,12 @@ var synthHashes = []struct {
 }{
 	{Defaults(), map[string]string{
 		"Config.package":      "c2715fd625ffe6781fb4b0269be8bae303c32e025431f4e990bc99deae10d671",
-		"Config_Ship.package": "8ab859fd95b03f6ebe48b55c8078addd2dd7316ad6f531db595a6f47631614d1",
+		"Config_Ship.package": "8d9f279ce1043c1efc1ef4af911ba9392e66c7e0494c4d30ac42ca27801d87ca",
 		"Config_Pack.package": "51e352cade105498259d09bf27a459333582f62017240141a536b581cbabe171",
 	}},
 	{Options{Host: "192.168.1.20", HTTPPort: 8080, TelemetryPort: 9000, AFKMinutes: 30, AFKDisconnectMinutes: 5}, map[string]string{
 		"Config.package":      "b7242a60378b6c1d010283f33ad54ffeeaacf8e0fd87b1f876659b55d3fe0816",
-		"Config_Ship.package": "d6839260240e31826f3d609ba39d24bf281b07542aa8739194be1f76f68fa266",
+		"Config_Ship.package": "a2de8bb0f82b49fa95ac9a72bad1ecd2c330b157aaca3214db8471f00b102c1d",
 		"Config_Pack.package": "3eb14b4b42e68c9208ca286e63b75e69a50b6e13c8a4ba571e8a170bd8fefb5b",
 	}},
 }

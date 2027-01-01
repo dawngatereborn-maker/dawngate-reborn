@@ -46,6 +46,13 @@ class SnapError(ValueError):
 
 def snappy_decompress(src, expected=None):
     """Decompress one raw Snappy block (no framing). Raises SnapError on malformed input."""
+    try:
+        return _snappy_decompress(src, expected)
+    except IndexError:  # a copy tag whose offset bytes are missing
+        raise SnapError("Snappy data cut short") from None
+
+
+def _snappy_decompress(src, expected):
     n = len(src)
     pos = 0
     usize = 0

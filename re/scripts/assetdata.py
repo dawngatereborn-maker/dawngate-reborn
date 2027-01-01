@@ -47,7 +47,8 @@ Usage:
     python -I re/scripts/assetdata.py dump   <bin_dir> <out_dir> [--class C ...] [--locale Locale.package]
     python -I re/scripts/assetdata.py show   <bin_dir> <Name.Class> [--locale Locale.package]
     python -I re/scripts/assetdata.py fields <bin_dir> <Class>      (per member: distinct values, examples)
-    before the command: --types <file> (default: docs/data/assetdata_types.txt of this checkout)
+    before the command: --types <file> (default: docs/data/assetdata_types.txt of this checkout, else the
+    copy in server/internal/setup/assetdata)
 <bin_dir> is the extracted AssetData/Binary folder (snap.py extract ... re/out/snap gives
 re/out/snap/AssetData/AssetData/Binary). The default class set of check/dump is every class with
 files; `--class` takes class names (case-insensitive) such as CollectionItem or Catalog.
@@ -62,6 +63,8 @@ from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TYPES = os.path.join(HERE, "..", "..", "docs", "data", "assetdata_types.txt")
+if not os.path.exists(DEFAULT_TYPES):  # the public repo has only the Go reader's copy of it
+    DEFAULT_TYPES = os.path.join(HERE, "..", "..", "server", "internal", "setup", "assetdata", "assetdata_types.txt")
 
 PRIM = {"float": ("<f", 4), "bool": ("<B", 1), "int": ("<i", 4), "int32_t": ("<i", 4),
         "uint32_t": ("<I", 4), "uint8_t": ("<B", 1), "uint16_t": ("<H", 2), "uint64_t": ("<Q", 8),
