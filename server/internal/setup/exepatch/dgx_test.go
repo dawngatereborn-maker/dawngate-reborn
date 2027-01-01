@@ -13,9 +13,9 @@ import (
 // DRAGGRAB1 with the drag grab's piece in .dgx) and the same without the section, so both patchers write the same
 // bytes; and .dgx's layout.
 const (
-	synthSHA256      = "9c9a73ef11b1cdb41faaf2b74290904a77a0ce29ee5f6f70d389a20a706d10ed"
-	synthDgxSHA256   = "825b088853fb7c1056a6f937da6fce0c89f5ff1cfa79e62309ca1d5849e7382c"
-	synthNoDgxSHA256 = "b54b46db7ad2362ce2d6c83d5e48c4c60eb43c72b946d8cd0b7fb27812f3f222"
+	synthSHA256      = "6ca1041837f53d6628805c6ba2a0616d1786fa392a9df588d0f29e19b990dd06"
+	synthDgxSHA256   = "ec110c9ab00b3a46c05d81e15e918bccf9451dba149cfa805edb0f9bc874e729"
+	synthNoDgxSHA256 = "8dce263ede72e4784e561959df2f3edc3e793872ddd67f01c8c785392dc712a9"
 	synthOpt         = 0x80 + 4 + 20
 	dgxHeaderAt      = synthOpt + 0xE0 + 5*40
 )
@@ -103,7 +103,7 @@ func TestDgxSynthetic(t *testing.T) {
 }
 
 func TestDgxLayout(t *testing.T) {
-	want := []dgxPiece{{"header", 0x000, 0x010}, {"draggrab", 0x010, 0x3F0}, {"options", 0x400, 0x100}, {"pausefx", 0x500, 0x100}, {"vanqbuff", 0x600, 0x100}, {"clockfix", 0x700, 0x100}, {"wardbush", 0x800, 0x100}, {"attackmovecursor", 0x900, 0x200}, {"fpslimit", 0xB00, 0x400}, {"chatsfx", 0xF00, 0x030}, {"spectimers", 0xF30, 0x050}, {"winrestore", 0xF80, 0x020}, {"shopkeep", 0xFA0, 0x060}, {"keycam", 0x1000, 0x040}, {"fowhide", 0x1040, 0x080}, {"surroundclamp", 0x10C0, 0x060}, {"clipboard", 0x1120, 0x0C0}, {"gameovermusic", 0x11E0, 0x0C0}, {"spectimers2", 0x12A0, 0x180}, {"fpspacer", 0x1420, 0x180}, {"surroundclamp2", 0x15A0, 0x180}, {"surroundclamp3", 0x1720, 0x200}, {"resizehold", 0x1920, 0x080}} // DGX_LAYOUT
+	want := []dgxPiece{{"header", 0x000, 0x010}, {"draggrab", 0x010, 0x3F0}, {"options", 0x400, 0x100}, {"pausefx", 0x500, 0x100}, {"vanqbuff", 0x600, 0x100}, {"clockfix", 0x700, 0x100}, {"wardbush", 0x800, 0x100}, {"attackmovecursor", 0x900, 0x200}, {"fpslimit", 0xB00, 0x400}, {"chatsfx", 0xF00, 0x030}, {"spectimers", 0xF30, 0x050}, {"winrestore", 0xF80, 0x020}, {"shopkeep", 0xFA0, 0x060}, {"keycam", 0x1000, 0x040}, {"fowhide", 0x1040, 0x080}, {"surroundclamp", 0x10C0, 0x060}, {"clipboard", 0x1120, 0x0C0}, {"gameovermusic", 0x11E0, 0x0C0}, {"spectimers2", 0x12A0, 0x180}, {"fpspacer", 0x1420, 0x180}, {"surroundclamp2", 0x15A0, 0x180}, {"surroundclamp3", 0x1720, 0x200}, {"resizehold", 0x1920, 0x080}, {"resizedraw", 0x19A0, 0x060}} // DGX_LAYOUT
 	if len(dgxLayout) != len(want) {
 		t.Fatalf("layout %v", dgxLayout)
 	}

@@ -1289,6 +1289,13 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
+		if err := expect(resizeDrawTick, make([]byte, 4), "unused .tls slack for resizedraw"); err != nil {
+			return nil, "", err
+		}
+		rdCode, _ := resizeDrawCode()
+		if _, err := dgxPlace(data, "resizedraw", rdCode); err != nil {
+			return nil, "", err
+		}
 		for _, s := range rhSites {
 			write(s.va, s.new)
 		}

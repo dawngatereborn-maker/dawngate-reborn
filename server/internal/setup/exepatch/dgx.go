@@ -56,6 +56,7 @@ var dgxLayout = []dgxPiece{
 	{"surroundclamp2", 0x15A0, 0x180},  // reserved (superseded by surroundclamp3)
 	{"surroundclamp3", 0x1720, 0x200},  // clamp super-ultrawide (>2.44:1) & oversized widescreen lobby windows to monitor work area; a borderless match gets the whole monitor
 	{"resizehold", 0x1920, 0x080},      // one renderer reset when a lobby window drag ends, not one for every frame of it
+	{"resizedraw", 0x19A0, 0x060},      // draw while the window is dragged, and a pause between tries of a display reset
 }
 
 // dgxPieceAt returns a piece's VA and room.
