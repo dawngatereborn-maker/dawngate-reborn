@@ -93,19 +93,13 @@ func Decode(raw []byte) (*Model, error) {
 		for _, p := range params {
 			name, _ := p.F["name"].(string)
 			off, size := int(U32(p.F["offset"])), int(U32(p.F["size"]))
-			// offset and size count bytes or floats; both readings are tried, the one that fits wins
-			for _, unit := range []int{4, 1} {
-				a, b := off/unit, (off+size)/unit
-				if unit == 4 && (off%4 != 0 || size%4 != 0) {
-					continue
+			// offset and size count floats (every parameter of the shipped models fits that way; read as bytes, a
+			// colour with alpha, offset 0 and size 4, came back as its red value alone)
+			if size > 0 && off+size <= len(vals) {
+				if out.Params == nil {
+					out.Params = map[string][]float32{}
 				}
-				if b <= len(vals) && a < b {
-					if out.Params == nil {
-						out.Params = map[string][]float32{}
-					}
-					out.Params[name] = vals[a:b]
-					break
-				}
+				out.Params[name] = vals[off : off+size]
 			}
 		}
 		m.Materials = append(m.Materials, out)

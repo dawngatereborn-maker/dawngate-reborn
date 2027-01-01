@@ -57,8 +57,9 @@ func madeUp() *Tree {
 	mat := func(shader string) *Node {
 		return nd("Material", "shader", shader, "shader_hash", FNV1(shader), "technique", "hlslShader1",
 			"technique_hash", FNV1("hlslShader1"), "flags", u(0), "param_count", u(0),
-			"params", []*Node{nd("Param", "name", "DiffuseTint", "name_hash", FNV1("DiffuseTint"), "offset", u(4),
-				"size", u(12))}, "value_count", u(0), "values", []float32{9, 0.5, 0.25, 1},
+			"params", []*Node{nd("Param", "name", "DiffuseTint", "name_hash", FNV1("DiffuseTint"), "offset", u(1),
+				"size", u(3)), nd("Param", "name", "GlowTint", "name_hash", FNV1("GlowTint"), "offset", u(4), "size", u(4))},
+			"value_count", u(0), "values", []float32{9, 0.5, 0.25, 1, 2, 3, 4, 5},
 			"texture_count", u(0), "textures", []*Node{tex}, "stream_count", u(0), "streams", []*Node{})
 	}
 	mesh := nd("Mesh", "bounds", bounds, "name", "quad", "name_hash", FNV1("quad"), "material", u(0), "decl_count", u(5),
@@ -92,7 +93,10 @@ func TestDecode(t *testing.T) {
 		t.Errorf("material %+v", mt)
 	}
 	if tint := mt.Params["DiffuseTint"]; len(tint) != 3 || tint[0] != 0.5 || tint[1] != 0.25 || tint[2] != 1 {
-		t.Errorf("DiffuseTint %v (byte offset 4, 12 bytes)", tint)
+		t.Errorf("DiffuseTint %v (values 1 to 3)", tint)
+	}
+	if glow := mt.Params["GlowTint"]; len(glow) != 4 || glow[0] != 2 || glow[3] != 5 {
+		t.Errorf("GlowTint %v (values 4 to 7)", glow)
 	}
 	me := m.Meshes[0]
 	if len(me.Positions) != 4 || me.Positions[3] != [3]float32{0, 3, 1} {
