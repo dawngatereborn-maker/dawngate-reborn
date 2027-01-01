@@ -3,6 +3,7 @@ package tdfcheck
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"testing"
 
@@ -65,9 +66,13 @@ func (ts *Tables) Check(class string, payload []byte) error {
 }
 
 // Require checks payload against class with the dump at DumpPath and reports every problem as a
-// test error.
+// test error. Without the dump (see Must) it checks nothing and the test goes on: the rest of it still counts.
 func Require(t testing.TB, class string, payload []byte) {
 	t.Helper()
+	if _, err := Load(); errors.Is(err, fs.ErrNotExist) {
+		t.Logf("%s not checked: no docs/data/tdf_member_tables.txt", class)
+		return
+	}
 	err := Must(t).Check(class, payload)
 	var e *Error
 	if errors.As(err, &e) {

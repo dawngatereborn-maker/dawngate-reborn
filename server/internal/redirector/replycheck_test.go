@@ -11,6 +11,7 @@ import (
 // getServerInstance's reply against Blaze::Redirector::ServerInstanceInfo's member table in the
 // client, including the ADDR union (member 0, Blaze::Redirector::IpAddress).
 func TestGetServerInstanceReplyMatchesClientMemberTable(t *testing.T) {
+	tdfcheck.Must(t) // nothing else is checked here
 	body, err := GetServerInstanceReply("127.0.0.1", 10041)
 	if err != nil {
 		t.Fatal(err)

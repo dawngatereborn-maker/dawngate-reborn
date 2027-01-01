@@ -15,8 +15,10 @@ package tdfcheck
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -149,10 +151,14 @@ func Load() (*Tables, error) {
 	return loaded, loadErr
 }
 
-// Must is Load for tests: it stops the test if the dump can't be read.
+// Must is Load for tests: it stops the test if the dump can't be read. A checkout without the dump (it isn't in
+// the public repository) skips the test, as the tests without game files do.
 func Must(t testing.TB) *Tables {
 	t.Helper()
 	ts, err := Load()
+	if errors.Is(err, fs.ErrNotExist) {
+		t.Skip("no docs/data/tdf_member_tables.txt (re/scripts/tdf_tables.py makes it from Dawngate.exe)")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
