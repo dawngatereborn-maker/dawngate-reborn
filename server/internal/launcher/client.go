@@ -881,6 +881,9 @@ func remoteCA(o IO, in *bufio.Reader, l setup.Layout, server, caFile string, tru
 // the Discord status for the game's process; the function it returns clears it when the game has ended.
 func play(o IO, l setup.Layout, park bool, args string, presence func(pid int) func(), rebornAcct string) int {
 	prev := ForegroundWindow() // the test hook gives the foreground back to it (Park)
+	if !park {                 // a player's start, not the test hook
+		preferFastGPU(o, l.ClientCopy())
+	}
 	g, err := StartGame(l.ClientCopy(), StartOptions{Args: args, NoActivate: park})
 	if err != nil {
 		return o.fail("The game didn't start: %v", err)
