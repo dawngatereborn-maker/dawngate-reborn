@@ -16,7 +16,7 @@
   behind the Overview (warm), so a tab answers at once: no request, no picture to load, nothing to draw anew.
 
   Each screen answers one question, and the next level is a click away: Overview (who is this player), Matches (what did
-  I play), Shapers (how do I do on one), Career (my records); a match opens over them (Scoreboard, Timeline, Stats).
+  I play), Shapers (how do I do on one), Career (my records); a match opens over them, in the look of the review after it (match.js).
 
   The Shapers' pictures are tall_<name>.png and wide_<name>.png in profileart/ (the deploy kit's shaper-art folder); without them
   the portraits take their place.
@@ -225,13 +225,26 @@
   .note .m { color: #ffffff; font-size: 18px; padding-bottom: 8px; }
 
   /* a match */
-  #mhead { height: 48px; margin-bottom: 6px; }
-  #mhead .back { position: absolute; left: 10px; top: 11px; }
-  #mhead .res { position: absolute; left: 104px; top: 4px; font-size: 20px; line-height: 23px; }
-  #mhead .sub { position: absolute; left: 104px; top: 27px; }
-  #mhead .score { position: absolute; left: 600px; width: 210px; top: 8px; text-align: center; font-size: 26px; line-height: 32px; }
-  #mhead .gained { position: absolute; left: 816px; top: 14px; font-size: 16px; line-height: 20px; white-space: nowrap; }
-  #mhead .mt { position: absolute; right: 8px; top: 11px; }
+/*match.css*/
+  /* lower than in the review, so that both teams show under the Profile's own tabs */
+  #match { width: 1402px; } /* room for the scroll bar */
+  #match .mh { height: 58px; }
+  #match .mh .fig { height: 58px; -webkit-mask-image: -webkit-linear-gradient(left, rgba(0, 0, 0, 0), #000000 60%); }
+  #match .mh .por { left: 13px; top: 6px; width: 44px; height: 44px; }
+  #match .mh .ti { left: 72px; top: 2px; font-size: 24px; line-height: 32px; }
+  #match .mh .gained { font-size: 17px; }
+  #match .mh .wo { left: 72px; top: 33px; font-size: 14px; line-height: 18px; }
+  #match .mh.plain .ti, #match .mh.plain .wo { left: 20px; }
+  #match .mh .sc { top: 12px; }
+  #match .mh .nav { top: 16px; }
+  #match .mtabs { margin: 6px 0; }
+  #match .sect { margin-bottom: 6px; }
+  #match table.score th { height: 28px; }
+  #match table.score td { height: 32px; }
+  #match table.score .por { top: 2px; }
+  #match .seat { height: 32px; }
+  #match .seat .n { padding-top: 1px; line-height: 17px; }
+  #match .seat .s { line-height: 14px; }
   .t1 { color: #7ea3d1; }
   .t2 { color: #e2442f; }
   tr.me td, .bars .me { background: rgba(151, 104, 60, .24); }
@@ -309,7 +322,6 @@
   var MODES = [["all", "All Modes"], ["custom", "Custom"], ["standard", "Standard"], ["draft", "Draft"], ["practice", "Practice"]];
   var TYPES = { standard: "Standard", draft: "Draft", custom: "Custom", practice: "Practice" };
   var TABS = [["overview", "Overview", 88], ["history", "Matches", 84], ["shapers", "Shapers", 77], ["career", "Career", 72]]; // with their widths
-  var MTABS = [["score", "Scoreboard"], ["over", "Timeline"], ["stats", "Stats"]];
   var PAGE_N = 20, ROWS_MAX = 100;          // a page of matches; the most the list holds at once
 
   var PLAYER = "", ME = "", EMBED = false, WANT = "", STATE = "", seq = 0, turn = 0;
@@ -1141,7 +1153,8 @@
   }
   // ---- a match ------------------------------------------------------------------------------------------------------
   function openMatch(id) {
-    M = { id: id, tab: "score", data: null, metric: 0, y: el("body").scrollTop };
+    V.m.tab = "overview"; V.m.seat = -1; V.m.metric = "gold";
+    M = { id: id, data: null, metric: 0, y: el("body").scrollTop };
     draw();
   }
   function leaveMatch() {
@@ -1161,6 +1174,7 @@
       getJSON("game.json?id=" + o.id + "&me=" + encodeURIComponent(PLAYER), function (d, e) {
         if (b.gone) { return; }
         if (e) { failed(b, e, function () { draw(); }); on(add(b.firstChild, "a", "btn i", "Back"), leaveMatch); return; }
+        for (var k in d.pics) { PICS[k] = d.pics[k]; }
         o.data = d.match; o.now = d.serverTime;
         o.data.seats.sort(function (x, y) { return x.team - y.team || x.seat - y.seat; });
         matchHead(clear(b), o.data);
@@ -1170,89 +1184,90 @@
     reveal(KEPT, "match");
   }
   function matchHead(b, m) {
-    var me = null, i, h = add(b, "div", ""), k = [0, 0, 0], x, res;
-    for (i = 0; i < m.seats.length; i++) { if (m.seats[i].you) { me = m.seats[i]; } k[m.seats[i].team] += m.seats[i].kills; }
+    var me = null, i, h, res, x;
+    for (i = 0; i < m.seats.length; i++) { if (m.seats[i].you) { me = m.seats[i]; } }
     M.me = me;
     M.mine = me ? me.team : 1; // the player's team shows first
-    h.id = "mhead"; h.className = "panel";
+    b = add(b, "div", ""); b.id = "match";
     res = !me || (m.winner != 1 && m.winner != 2) ? 0 : m.winner == me.team ? 1 : -1;
-    wash(h, res > 0 ? "6f92bc" : res < 0 ? "bd3829" : "4a4644", 0.5, 60);
-    on(add(h, "a", "btn back", "Back"), leaveMatch);
-    add(h, "div", "res mb " + tone(res), me ? result(res) : m.winner ? "Team " + m.winner + " won" : "No result");
-    add(h, "div", "sub lab", kind(m) + DOT + clock(m.durationSec) + DOT + ago(m.ended, M.now) + why(m));
-    x = add(h, "div", "score mb");
-    add(x, "span", "t1", k[M.mine]); add(x, "span", "dim", "  :  "); add(x, "span", "t2", k[3 - M.mine]);
-    x = add(h, "div", "gained"); if (me) { change(x, me.change, " rating"); }
-    x = add(h, "div", "mt"); b.tabs = {}; b.kept = {};
-    for (i = 0; i < MTABS.length; i++) {
-      b.tabs[MTABS[i][0]] = press(add(x, "a", "tab m", MTABS[i][1]), (function (id) { return function () { M.tab = id; draw(true); }; })(MTABS[i][0]));
-    }
+    h = add(b, "div", "mh"); h.face = 44;
+    V.head(h, m, me, me ? result(res) : m.winner ? "Team " + m.winner + " won" : "No result", res ? tone(res) : !me && m.winner ? "t" + m.winner : "dim",
+      [kind(m), clock(m.durationSec), ago(m.ended, M.now), V.endText(m)], [["Back", leaveMatch]]);
+    M.tabs = add(b, "div", ""); M.panes = add(b, "div", ""); M.kept = {};
+    M.last = add(b, "div", "rv"); x = add(M.last, "div", "");
+    i = new Date(m.ended * 1000);
+    V.more(x, m, MONTHS[i.getMonth()] + " " + i.getDate() + ", " + pad2(i.getHours()) + ":" + pad2(i.getMinutes()));
   }
-  // the open tab of the match: built the first time, then shown again
+  // the open tab of the match: built the first time, then shown again as long as the same player and numbers are chosen
   function matchTab(b, m) {
-    var k, n = b.kept[M.tab];
-    for (k in b.tabs) { b.tabs[k].className = "tab m" + (M.tab == k ? " on" : ""); }
-    if (n && M.tab == "stats" && n.metric != M.metric) { b.removeChild(n); n = null; }
+    var t = V.m.tab, n = M.kept[t], of = [V.m.seat, V.m.metric, M.metric].join();
+    clear(M.tabs).appendChild(V.tabs(MTABS, t, function (id) { V.m.tab = id; draw(true); el("body").scrollTop = 0; }));
+    if (n && n.of != of) { M.panes.removeChild(n); n = null; }
     if (!n) {
-      n = b.kept[M.tab] = pane(b); n.metric = M.metric;
-      if (M.tab == "score") { score(n, m); }
-      else if (M.tab == "over") { timeline(n, m); }
-      else { matchStats(n, m); }
+      n = M.kept[t] = pane(M.panes); n.of = of;
+      reveal(M.kept, t);
+      if (t == "compare") { matchStats(n, m); }
+      else {
+        if (t == "timeline") { timeline(n, m); n.lastChild.style.marginBottom = "6px"; }
+        V.tab(add(n, "div", "rv"), m);
+      }
     } else if (n.back) { n.back(); }
-    reveal(b.kept, M.tab);
+    reveal(M.kept, t);
+    M.last.style.display = t == "compare" ? "none" : "block"; // the bars fill the view
   }
-  function why(m) {
-    var r = { guardian: "Guardian destroyed", surrender: "Surrender", left: "Abandoned", kills: "Kill race", bindings: "Binding race", time: "Time limit", suddenDeath: "Sudden death" }[m.reason];
-    return r ? DOT + r : "";
-  }
+  // ---- match.js, as this page uses it: its own pictures and hover boxes, the players' names and portraits to click
+  var V = (function (face) {
+    var M = { tab: "overview", seat: -1, metric: "gold", lead: true }, SEP = DOT, FACE = 28, WIDE = 1400; // lead: the graph above is this page's
+    function clearNode(n) { return clear(n); }
+    function link(text, cls, fn) { return on(make("a", cls, text), fn); }
+    function picOf(s) { var p = PICS[s.noun] || PICS[BYNAME[s.shaper]]; return NAME.test(p || "") ? p : ""; }
+    function portrait(s, size, level, large) {
+      var b = face(s.noun, s.shaper, size, level), p = picOf(s);
+      if (large && p) { load(b.firstChild, "profileart/shaper_" + p + "_l.png"); }
+      return b;
+    }
+    function itemIcon(it, size, i, s) {
+      var b = slot(it, i > 5 ? "sp" : "");
+      b.style.width = b.style.height = size + "px";
+      if (!it && i > 5) { tip(b, "Spell slot " + (i - 5) + "\n" + (s.level && s.level < SPELL_LEVEL[i - 6] ? "Opens at level " + SPELL_LEVEL[i - 6] : "Empty")); }
+      return b;
+    }
+    function tipOn(n, it) { if (it && it.name && !n.getAttribute("data-tip")) { tipFor(n, "i:" + it.icon, it.name); } }
+    function tipText(n, text) { return tip(n, text); }
+    function tipRole(n, s) { var v = stat("goldRole")(s); return tipFor(n, "r:" + s.role + (v ? ":" + Math.round(v) : ""), ROLES[s.role]); }
+    function ownName() { return PLAYER != ME ? PLAYER + "'s team" : "Your team"; }
+    function nameLink(n, s) {
+      if (s.bot || !s.name) { return n; }
+      n.className += " open";
+      return on(n, function () { openPlayer(s.name); });
+    }
+    function faceLink(n, s) {
+      n.className += " open";
+      return tip(on(n, function () { build.who(s.seat); M.seat = s.seat; M.tab = "timeline"; draw(true); el("body").scrollTop = 0; }), (s.shaper || "Unknown Shaper") + "\nBuild order");
+    }
+    function renderMatch() { draw(true); }
+/*match.js*/
+    return { m: M, all: TABS, tabs: tabRow, head: matchHead, more: matchMore, tab: renderTab, endText: endText, gold: teamGold };
+  })(portrait);
+  build.who = function (seat) { M.who = seat; };
+  var MTABS = V.all.concat([{ id: "compare", name: "Compare", wide: 10 }]); // one number at a time, the most first
   function sideName(m, team) { return !M.me ? "Team " + team : team != M.mine ? "Enemy team" : PLAYER != ME ? PLAYER + "'s team" : "Your team"; }
   function seats(m, team) { var r = [], i; for (i = 0; i < m.seats.length; i++) { if (m.seats[i].team == team) { r.push(m.seats[i]); } } return r; }
   function stat(key) { return function (s) { var v = s.stats && s.stats[key]; return v == null ? null : v; }; }
   function seatName(s) { return s.bot ? "Bot" : s.name || "Player"; }
 
-  function score(b, m) {
-    var i, j, k, t, p, tb, s, tr, td, x, hi = {}, f = ["damageToShapers", "healingDone"], th, most = [1, 1];
-    for (i = 0; i < m.seats.length; i++) { most = [Math.max(most[0], m.seats[i].cs), Math.max(most[1], m.seats[i].gold)]; for (k = 0; k < 2; k++) { hi[f[k]] = Math.max(hi[f[k]] || 1, stat(f[k])(m.seats[i]) || 0); } }
-    for (j = 0; j < 2; j++) {
-      t = j ? 3 - M.mine : M.mine;
-      p = panel(b); if (!j) { p.style.marginBottom = "6px"; }
-      tb = table(p, [62, 0, 60, 380, 150, 90, 110, 120, 120], [["", ""], ["", ""], ["", ""], ["", ""], ["K / D / A", "c"], ["CS", "r"], ["Vim", "r"], ["Damage", "r"], ["Healing", "r q"]]);
-      th = p.getElementsByTagName("th");
-      tip(th[4], "Kills, deaths and assists"); tip(th[5], "Minions and jungle creatures killed"); tip(th[6], "Earned, to buy items with"); tip(th[7], "To enemy Shapers"); tip(th[8], "To self and others");
-      for (i = 0; i < 3; i++) { th[0].parentNode.removeChild(th[1]); }
-      wash(p.getElementsByTagName("thead")[0].parentNode, j ? "bd3829" : "6f92bc", 0.16, 40);
-      th[0].colSpan = 4; th[0].className = "p " + (j ? "t2" : "t1"); th[0].style.fontSize = "14px"; th[0].appendChild(document.createTextNode(sideName(m, t)));
-      s = seats(m, t);
-      for (k = 0; k < s.length; k++) {
-        tr = add(tb, "tr", s[k].you ? "me" : "");
-        td = add(tr, "td", "p"); x = portrait(s[k].noun, s[k].shaper, CUT ? 28 : 32, s[k].level); td.appendChild(x); x.className += " go tobuild";
-        tip(on(x, (function (n) { return function () { M.who = n; M.tab = "over"; draw(true); }; })(s[k].seat)), (s[k].shaper || "Unknown Shaper") + "\nBuild order");
-        td = add(tr, "td", "two");
-        if (!s[k].bot && s[k].name) { on(add(td, "a", "hi", s[k].name), (function (n) { return function () { openPlayer(n); }; })(s[k].name)); }
-        else { add(td, "span", "dim", seatName(s[k])); }
-        add(td, "div", "lab cut", (s[k].shaper || "Unknown Shaper") + (s[k].left ? DOT + "Left" : ""));
-        td = add(tr, "td", ""); td.appendChild(roleIcon(s[k].role, 24, stat("goldRole")(s[k])));
-        items(add(tr, "td", ""), s[k].items, s[k].level);
-        add(tr, "td", "c hi", s[k].kills + " / " + s[k].deaths + " / " + s[k].assists);
-        add(tr, "td", "r" + (s[k].cs == most[0] ? " best" : ""), num(s[k].cs));
-        add(tr, "td", "r" + (s[k].gold == most[1] ? " best" : ""), num(s[k].gold));
-        for (i = 0; i < 2; i++) { x = stat(f[i])(s[k]); add(tr, "td", "r" + (i ? " q" : "") + (x && x == hi[f[i]] ? " best" : ""), num(x)); }
-        for (i = 0; CUT && i < tr.childNodes.length; i++) { tr.childNodes[i].style.height = (CUT > 20 ? 34 : CUT > 12 ? 35 : 36) + "px"; }
-      }
-    }
-  }
-
+  var LESS = 44; // what the header and the tabs of match.js take from the graph and the bars, so that they still fit the view
   function noTimeline(b) { note(panel(b), "No timeline", "This match was played before timelines were recorded."); }
   function timeline(b, m) {
-    var tl = m.timeline, sec = tl ? list(tl.sec) : [], g = { 1: [], 2: [] }, i, j, p, v = [], w = 1314, n = sec.length;
+    var tl = m.timeline, sec = tl ? list(tl.sec) : [], g = { 1: [], 2: [] }, i, j, p, v = [], w = 1304, n = sec.length;
     if (!n) { noTimeline(b); build(b, m, m.durationSec, w); return; }
-    for (i = 0; i < list(tl.teams).length; i++) { g[tl.teams[i].team] = list(tl.teams[i].gold); }
+    i = V.gold(m, tl); g[1] = list(i[1]); g[2] = list(i[2]);
     // the scale fits what happened: as many steps up and down as the lead needed
-    var lo = 0, hi = 0, q = 500, up, dn, U, H2 = 172 - CUT, mid, k, gr, x, h, hit, c, top = 0, len = Math.max(m.durationSec, sec[n - 1]);
+    var lo = 0, hi = 0, q = 500, up, dn, U, H2 = 172 - LESS - CUT, mid, k, gr, x, h, hit, c, top = 0, len = Math.max(m.durationSec, sec[n - 1]);
     for (i = 0; i < n; i++) { v[i] = (g[M.mine][i] || 0) - (g[3 - M.mine][i] || 0); hi = Math.max(hi, v[i]); lo = Math.max(lo, -v[i]); }
     for (k = 0; Math.ceil(hi / q) + Math.ceil(lo / q) > 5; k++) { q *= k % 3 == 1 ? 2.5 : 2; }
     up = Math.max(1, Math.ceil(hi / q)); dn = Math.max(1, Math.ceil(lo / q)); U = H2 / (up + dn); mid = Math.round(up * U);
-    p = panel(b, "Vim advantage"); p.style.height = 291 - CUT + "px"; p.style.marginBottom = "6px";
+    p = panel(b, "Vim advantage"); p.style.height = 291 - LESS - CUT + "px"; p.style.marginBottom = "6px";
     k = add(p.firstChild, "div", "more");
     var key = [["Kill", 0], ["Structure", 1], ["Well", 2], ["Guardian", 3]];
     for (j = 0; j < key.length; j++) { c = add(k, "span", "in"); mark(c, key[j][1], "#b9b7b4"); add(k, "span", "in", key[j][0]).style.margin = "0 0 0 6px"; if (j < 3) { k.lastChild.style.marginRight = "20px"; } }
@@ -1332,12 +1347,12 @@
   function metric(s, key) { return key == "gold" || key == "cs" ? s[key] : stat(key)(s); }
   function matchStats(b, m) {
     var L = add(b, "div", "panel col"), Q = add(b, "div", "panel rest bars"), i, r, k = METRICS[M.metric], ord = [], top = 1, any = false, x, f = k[2] ? secs : num;
-    L.style.cssText = "width:240px;height:" + (448 - CUT) + "px;margin-right:6px"; Q.style.height = 448 - CUT + "px";
+    L.style.cssText = "width:240px;height:" + (448 - LESS - CUT) + "px;margin-right:6px"; Q.style.height = 448 - LESS - CUT + "px";
     x = add(L, "div", ""); x.style.paddingTop = "8px";
     for (i = 0; i < METRICS.length; i++) {
       if (!METRICS[i]) { add(x, "div", "").style.height = "11px"; continue; }
       r = line(x, METRICS[i][1], null, (function (n) { return function () { M.metric = n; draw(true); }; })(i));
-      r.style.height = r.style.lineHeight = 25 - CUT / 17 + "px"; if (i == M.metric) { r.className += " on"; } else { r.firstChild.className = ""; }
+      r.style.height = r.style.lineHeight = 25 - (CUT + LESS) / 17 + "px"; if (i == M.metric) { r.className += " on"; } else { r.firstChild.className = ""; }
     }
     for (i = 0; i < m.seats.length; i++) { r = metric(m.seats[i], k[0]); if (r != null) { any = true; top = Math.max(top, r); } ord.push([r, m.seats[i]]); }
     ord.sort(function (a, c) { return (c[0] == null ? -1 : c[0]) - (a[0] == null ? -1 : a[0]); });
@@ -1345,7 +1360,7 @@
     x = add(Q, "div", ""); x.style.paddingTop = "8px";
     for (i = 0; i < ord.length; i++) {
       var s = ord[i][1];
-      r = add(x, "div", "line" + (s.you ? " me" : "")); r.style.height = r.style.lineHeight = 43 - CUT / 10 + "px";
+      r = add(x, "div", "line" + (s.you ? " me" : "")); r.style.height = r.style.lineHeight = 43 - (CUT + LESS) / 10 + "px";
       r.appendChild(portrait(s.noun, s.shaper, 30)); add(r, "span", "hi", s.shaper || "Unknown Shaper"); tip(r, seatName(s) + "\n" + METRICS[M.metric][1] + ": " + f(ord[i][0]));
       k = add(r, "div", "bar " + (s.team == M.mine ? "b1" : "b2")); k.style.top = "9px"; k.style.width = Math.max(2, Math.round(850 * (ord[i][0] || 0) / top)) + "px";
       k = add(r, "span", "hi", f(ord[i][0])); k.style.cssText = "position:absolute;top:0;font-size:15px;left:" + (232 + Math.round(850 * (ord[i][0] || 0) / top)) + "px";
@@ -1377,7 +1392,7 @@
     }
     for (i = 0; i < all.length; i++) {
       (function (s, k) {
-        var f = faces[k] = at(add(h, "div", ""), 932 + k * 46 + (s.team == M.mine ? 0 : 14), 5, 40);
+        var f = faces[k] = at(add(h, "div", ""), 922 + k * 46 + (s.team == M.mine ? 0 : 14), 5, 40);
         f.appendChild(portrait(s.noun, s.shaper, 38)); tip(on(f, function () { buysOf(who = s); }), (s.shaper || "") + "\n" + seatName(s) + "\n" + s.kills + " / " + s.deaths + " / " + s.assists);
       })(all[i], i);
       if (M.who == null ? all[i].you : all[i].seat == M.who) { who = all[i]; }
@@ -1414,7 +1429,7 @@
     frame();
   }
   function frame() {
-    var long = !M && S.tab == "history", k = long ? 1 : Math.min(1, ROOM / (TALL - CUT)), b = el("body"), n = el("in");
+    var long = M || S.tab == "history", k = long ? 1 : Math.min(1, ROOM / (TALL - CUT)), b = el("body"), n = el("in");
     b.className = long ? "long" : CUT ? "low" : "";
     if (!long) { b.scrollTop = 0; }
     n.style.zoom = k;

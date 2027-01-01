@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"embed"
 	"io/fs"
 )
@@ -21,7 +22,7 @@ import (
 // The files in www/ are our own content (the originals came from EA's CDN). The builders below serve
 // them when --www has no file of the same path.
 
-//go:embed www/home.html www/history.html www/profile.html www/leaderboard.html www/dynamic_strings.xml www/dynamic_lore.xml
+//go:embed www/home.html www/history.html www/profile.html www/leaderboard.html www/match.js www/match.css www/dynamic_strings.xml www/dynamic_lore.xml
 var wwwFiles embed.FS
 
 // DynamicLoreXMLPath is the archive path of the lore XML inside dynamic_lore.snap: Config.package's
@@ -68,16 +69,30 @@ func DynamicLoreSnap() []byte {
 // adds the host since B6, to be confirmed live in B6-live).
 func HomePage() []byte { return wwwFile("home.html") }
 
+// withMatch is a page with match.js and match.css in the places marked for them: what a match looks like is written once,
+// and each page still comes as one file.
+func withMatch(name string) []byte {
+	page := wwwFile(name)
+	for _, part := range []string{"match.js", "match.css"} {
+		mark := []byte("/*" + part + "*/\n")
+		if bytes.Count(page, mark) != 1 {
+			panic(name + ": one place for " + part)
+		}
+		page = bytes.Replace(page, mark, wwwFile(part), 1)
+	}
+	return page
+}
+
 // HistoryPage is our history.html beside home.html (<com>/history.html): the recent games and a match's stats from
 // games.json and game.json (history.go). The home page links to it (history.html, history.html#match=<id>) and
 // navigates its own view there; the After Action Review's panel loads history.html?embed=1&latest=1 (a compact
 // layout of about 1074 x 597 that opens the player's newest match). The player is Client.getLocalPlayerName(), sent
 // as me= with every request.
-func HistoryPage() []byte { return wwwFile("history.html") }
+func HistoryPage() []byte { return withMatch("history.html") }
 
 // ProfilePage is our profile.html beside home.html (<com>/profile.html): the Profile screen's body (client_ui/profile,
 // ProfilePage.as shows it under the screen's own header), from profile.json, profilegames.json and game.json.
-func ProfilePage() []byte { return wwwFile("profile.html") }
+func ProfilePage() []byte { return withMatch("profile.html") }
 
 // LeaderboardPage is our leaderboard.html beside home.html (<com>/leaderboard.html): the Leaderboard screen's body
 // (client_ui/leaderboard, LeaderboardPage.as shows it over the screen's own list), from leaderboard.json.
