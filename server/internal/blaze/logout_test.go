@@ -135,6 +135,7 @@ func TestHostedPvPLogout(t *testing.T) {
 	var hosts *gmshost.Manager
 	ts := newTCPServer(t, func(s *Server) {
 		s.MM = matchmaker.New(matchmaker.Config{TeamSize: 1, MinPlayers: 2})
+		s.groups.numberFrom(1) // the golden notification below has playgroup 1
 		l := &gmshost.FakeLauncher{Run: func(env gmshost.Env, p *gmshost.FakeProcess) {
 			gmshost.PlayHost(env, p, func(h *gmshost.HostConn, cg gmshost.CreateGame) error {
 				got <- cg
