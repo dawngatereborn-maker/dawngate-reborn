@@ -21,7 +21,8 @@ sorts after every other one:
     menu      no class: the main menu's plus beside the Waypoints shows only while the server allows a top-up
               (menu_topup.py)
     loadouts  the repo's LoadoutShare (client_ui/hudping, the code bar of the lobby's Loadouts screen) in place of the one
-              UI/Scaleform/Battlegrounds/Perks.gfx has
+              UI/Scaleform/Battlegrounds/Perks.gfx has, and ShaperSelectLoadout (the loadout window of Shaper select) in
+              place of the one UI/Scaleform/Battlegrounds/ShaperSelect.gfx has
     lobby     no class: the game's and the map's name at the top of the custom lobby are no longer cut off (lobby_title.py)
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     pings     no class: voice lines for the danger and on my way pings of the Shapers without one (ping_voices.py)
@@ -76,6 +77,9 @@ PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
 PERKS_MOVIE = "UI/Scaleform/Battlegrounds/Perks.gfx"
 SHARE_TAG = b"loadoutshare"
 SHARE_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "LoadoutShare.abc")
+SELECT_MOVIE = "UI/Scaleform/Battlegrounds/ShaperSelect.gfx"
+SELECT_TAG = b"shaperselectloadout"
+SELECT_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "ShaperSelectLoadout.abc")
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -168,7 +172,7 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
             classes.setdefault(spec, []).extend(names)
     textures = {src for src, _ in HUD_TEXTURES} if "hud" in sets else set()
     movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE,
-                              lobby_title.PATH} | textures,
+                              lobby_title.PATH, SELECT_MOVIE} | textures,
                    skip, SETUP_HUD)
     if "profile" in sets and plm.WEB_ROOT_PATH not in movies:
         raise plm.MovieError(f"no archive has {plm.WEB_ROOT_PATH}: ProfilePage would not know the server")
@@ -228,12 +232,13 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         files.extend(camp_dots.build({p: raw for p, (_, raw) in found.items()}))
         notes.append("minimap: the buff camps' dots in their buff's color")
     if "loadouts" in sets:
-        if PERKS_MOVIE not in movies:
-            raise plm.MovieError(f"no archive has {PERKS_MOVIE}")
-        archive, raw = movies[PERKS_MOVIE]
-        with open(SHARE_ABC, "rb") as f:
-            files.append((PERKS_MOVIE, replace_class(raw, SHARE_TAG, f.read())))
-        notes.append(f"{PERKS_MOVIE}: from {archive}, LoadoutShare from the repo")
+        for path, tag, abc in ((PERKS_MOVIE, SHARE_TAG, SHARE_ABC), (SELECT_MOVIE, SELECT_TAG, SELECT_ABC)):
+            if path not in movies:
+                raise plm.MovieError(f"no archive has {path}")
+            archive, raw = movies[path]
+            with open(abc, "rb") as f:
+                files.append((path, replace_class(raw, tag, f.read())))
+            notes.append(f"{path}: from {archive}, {os.path.basename(abc)[:-4]} from the repo")
     if "pings" in sets:
         cuts = ping_voices.read_cuts(ping_cuts) if ping_cuts else {}
         files.append((ping_voices.PATH, ping_voices.build(cuts)))
@@ -256,7 +261,8 @@ def main(argv):
     try:
         if a.list:
             for path, (archive, raw) in sorted(shown(a.data, {plm.SPECS[k].movie_path for v in SETS.values() for k, _ in v} |
-                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE, lobby_title.PATH}, os.path.basename(out)).items()):
+                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE, lobby_title.PATH,
+                                                      SELECT_MOVIE}, os.path.basename(out)).items()):
                 line = f"{path}: {archive}"
                 if path.endswith(".gfx"):
                     ids, _, _, _ = plm.scan(zlib.decompress(raw[8:]))

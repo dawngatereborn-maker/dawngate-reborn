@@ -2612,10 +2612,14 @@ package {
         private function formatAttrValue(aid:int, op:int, milli:int):String {
             var isFracPct:Boolean = (op == 2 || aid == 11 || aid == 18 || aid == 64);
             var isDirectPct:Boolean = (aid == 70 && op == 1);
-            var v:Number = isFracPct ? (milli / 10.0) : (milli / 1000.0);
-            var r:Number = Math.round(v * 100) / 100;
-            var s:String = String(r);
-            return (r >= 0 ? "+" : "") + s + ((isFracPct || isDirectPct) ? "%" : "");
+            // Hundredths, in whole numbers only: the client turns a Number of 10.8 into "10.8000001907349".
+            var c:int = milli < 0 ? -milli : milli;
+            if (isFracPct) c *= 10;
+            else c = (c + 5 - (c + 5) % 10) / 10;
+            var f:int = c % 100;
+            var s:String = String(int((c - f) / 100));
+            if (f > 0) s += "." + (f < 10 ? "0" : "") + String(f % 10 == 0 ? int(f / 10) : f);
+            return (milli < 0 && c > 0 ? "-" : "+") + s + ((isFracPct || isDirectPct) ? "%" : "");
         }
 
         private function formatSingleAttrHtml(aid:int, op:int, milli:int):String {
