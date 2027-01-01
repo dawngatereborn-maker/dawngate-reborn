@@ -3,6 +3,7 @@ package bmdl
 import (
 	"encoding/binary"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -111,7 +112,7 @@ func TestDecode(t *testing.T) {
 	if len(me.Indices) != 6 || me.Indices[5] != 3 {
 		t.Errorf("indices %v", me.Indices)
 	}
-	if s := m.Parts[0].Submeshes; len(s) != 2 || s[1] != (Submesh{Start: 3, Count: 3, Material: 1}) {
+	if s := m.Parts[0].Submeshes; len(s) != 2 || !reflect.DeepEqual(s[1], Submesh{Start: 3, Count: 3, Material: 1}) {
 		t.Errorf("submeshes %v", s)
 	}
 	// a broken index is refused

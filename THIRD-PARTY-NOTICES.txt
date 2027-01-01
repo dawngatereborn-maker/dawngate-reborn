@@ -9,6 +9,9 @@ https://github.com/Aisoga/OpenDawngateServer
 
 Modified by Dawngate Reborn (2026): added custom launcher auto-updates, account API, balance/content updates, and multi-region server support.
 
+Taken over later from OpenDawngateServer by Aisora (commit 4b13cf3, AGPLv3), each file says so:
+server/internal/setup/glb, server/internal/setup/shapermodel
+
 host\dgsim.dll links RakNet 4.081 (https://github.com/facebookarchive/RakNet, commit 1a169895) statically.
 Its licence and its additional patent grant follow.
 

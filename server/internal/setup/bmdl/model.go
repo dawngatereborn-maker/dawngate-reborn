@@ -16,6 +16,7 @@ type Model struct {
 	Meshes    []Mesh
 	Parts     []Part
 	Bones     int
+	BoneNames []string // in index order
 }
 
 // Material is a material's shader and its textures.
@@ -37,6 +38,8 @@ type Mesh struct {
 	Normals   [][3]float32
 	UVs       [][2]float32
 	Colors    [][4]uint8
+	Joints    [][4]uint8   // the vertex's bones: skeleton indices, or places in its submesh's Palette when that has one
+	Weights   [][4]float32 // their weights, byte/255
 	Indices   []uint16
 }
 
@@ -46,8 +49,12 @@ type Part struct {
 	Submeshes []Submesh
 }
 
-// Submesh is a range of a mesh's indices drawn with one material.
-type Submesh struct{ Start, Count, Material int }
+// Submesh is a range of a mesh's indices drawn with one material. Palette: the skeleton indices its vertices' joints
+// choose from (nil: the joints are skeleton indices).
+type Submesh struct {
+	Start, Count, Material int
+	Palette                []uint8
+}
 
 // The vertex declaration's usage byte is the engine's own enum (0 position, 1 normal, 2 tangent, 4 UV,
 // 6 blend weights, 7 blend indices); 5 is the vertex colour (UBYTE4N, RGBA bytes; in 477 meshes of the 1,019 shipped models).
@@ -56,6 +63,8 @@ const (
 	usageNormal   = 1
 	usageUV       = 4
 	usageColor    = 5
+	usageWeights  = 6
+	usageJoints   = 7
 )
 
 // Decode parses a .bmdl file into its drawable content.
@@ -76,6 +85,11 @@ func Decode(raw []byte) (*Model, error) {
 	m.Bounds, _ = mn.F["bounds"].([]float32)
 	if sk, ok := t.Root.F["skeleton"].(*Node); ok {
 		m.Bones = int(U32(sk.F["bone_count"]))
+		bones, _ := sk.F["bones"].([]*Node)
+		for _, b := range bones {
+			name, _ := b.F["name"].(string)
+			m.BoneNames = append(m.BoneNames, name)
+		}
 	}
 	mats, _ := mn.F["materials"].([]*Node)
 	for _, mt := range mats {
@@ -120,8 +134,19 @@ func Decode(raw []byte) (*Model, error) {
 		}
 		subs, _ := p.F["submeshes"].([]*Node)
 		for _, s := range subs {
+			// the material's high half is the size of the submesh's bone palette
+			ref := U32(s.F["material"])
 			sm := Submesh{Start: int(U32(s.F["index_start"])), Count: int(U32(s.F["index_count"])),
-				Material: int(U32(s.F["material"]))}
+				Material: int(ref & 0xFFFF)}
+			if n := int(ref >> 16); n > 0 {
+				words, _ := s.F["palette"].([]uint32)
+				if n > 4*len(words) {
+					return nil, fmt.Errorf("bmdl: a submesh's palette of %d bones", n)
+				}
+				for k := 0; k < n; k++ {
+					sm.Palette = append(sm.Palette, uint8(words[k/4]>>(8*(k%4))))
+				}
+			}
 			if sm.Start+sm.Count > len(m.Meshes[part.Mesh].Indices) || sm.Count%3 != 0 {
 				return nil, fmt.Errorf("bmdl: a submesh's indices %d+%d exceed mesh %d's", sm.Start, sm.Count, part.Mesh)
 			}
@@ -192,6 +217,25 @@ func decodeMesh(me *Node) (Mesh, error) {
 				}
 			}
 			out.Colors = list
+		case usageWeights, usageJoints:
+			if typ != 4 && typ != 5 && typ != 8 { // four bytes each
+				continue
+			}
+			if usage == usageJoints {
+				list := make([][4]uint8, n)
+				for v := range list {
+					copy(list[v][:], vb[v*stride+off:])
+				}
+				out.Joints = list
+				continue
+			}
+			list := make([][4]float32, n)
+			for v := range list {
+				for k, b := range vb[v*stride+off : v*stride+off+4] {
+					list[v][k] = float32(b) / 255
+				}
+			}
+			out.Weights = list
 		}
 	}
 	if out.Positions == nil {
