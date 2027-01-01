@@ -177,6 +177,7 @@ type Service struct {
 	favs   map[int64]map[string]bool
 	pins   map[int64]map[string]string // user -> shaper -> guide
 	saved  map[int64]time.Time
+	trust  map[int64]bool // trusted's answers, only while List runs
 
 	// Order is the shop's item list in dgitems.json order (spells left out), for build codes; nil turns
 	// guides.import and guides.code off.
@@ -594,8 +595,16 @@ func (s *Service) Pin(user int64, shaper, id string) error {
 }
 
 // trusted says whether user's public guides are recommended: a writer or a moderator.
+// The answer costs several database reads, so List keeps it in s.trust for the rest of the call.
 func (s *Service) trusted(user int64) bool {
-	return s.Writer != nil && s.Writer(user) || s.moderator(user)
+	if t, ok := s.trust[user]; ok {
+		return t
+	}
+	t := s.Writer != nil && s.Writer(user) || s.moderator(user)
+	if s.trust != nil {
+		s.trust[user] = t
+	}
+	return t
 }
 
 func (s *Service) summary(user int64, g *Guide) Summary {
@@ -612,6 +621,8 @@ func (s *Service) summary(user int64, g *Guide) Summary {
 func (s *Service) List(user int64, shaper, role, list string) ([]Summary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.trust = map[int64]bool{} // one list asks about the same authors again and again
+	defer func() { s.trust = nil }()
 	var gs []*Guide
 	for _, g := range s.guides {
 		if g.Shaper != shaper || (role != "" && g.Role != role) || !s.visible(user, g) {
