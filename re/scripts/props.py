@@ -3,8 +3,9 @@
 Format (big-endian): u32 count, then per property: u32 id (FNV-1 hash of the lower-case name),
 u16 type, u16 flags, value. If flags & 0x30, the value is an array: u32 count, u32 item size, items.
 Strings (0x12 string8, 0x13 string16 UTF-16BE) are u32 character count + characters, also inside
-arrays. Fixed sizes below were confirmed by parsing every 00B1B104 entry of Config_Ship.package and
-Config_Pack.package to the last byte (vector3 0x31 is padded to 16 bytes; vector floats are LE).
+arrays. Fixed sizes below were confirmed by parsing every 00B1B104 entry of Config_Ship.package,
+Config_Pack.package, Other.package and ServerData.package to the last byte (a single key 0x20, vector2
+0x30 and vector3 0x31 are padded to 16 bytes, array items are not; vector floats are LE).
 
 Usage:
     python -I re/scripts/props.py dump <entry.bin>       # one line per property
@@ -19,7 +20,7 @@ TYPE_NAMES = {0x01: "bool", 0x02: "int8", 0x03: "uint8", 0x05: "int16", 0x06: "u
               0x13: "string16", 0x20: "key", 0x30: "vector2", 0x31: "vector3", 0x32: "colorRGB",
               0x33: "vector4", 0x34: "colorRGBA", 0x39: "bbox"}
 FIXED = {0x01: 1, 0x02: 1, 0x03: 1, 0x05: 2, 0x06: 2, 0x09: 4, 0x0A: 4, 0x0B: 8, 0x0C: 8, 0x0D: 4,
-         0x20: 12, 0x30: 8, 0x31: 16, 0x32: 16, 0x33: 16, 0x34: 16, 0x39: 24}
+         0x20: 16, 0x30: 16, 0x31: 16, 0x32: 16, 0x33: 16, 0x34: 16, 0x39: 24}
 
 
 def fnv(name):
