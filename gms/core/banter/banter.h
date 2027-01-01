@@ -151,11 +151,11 @@ inline const Target* FindTarget(const Table* t, std::uint32_t noun) {
   return nullptr;
 }
 
-// The PlayerClass tokens with no event in any of build 854's 141 sound banks (the unreleased shapers): they say
-// nothing.
+// The PlayerClass tokens with no event in any sound bank (the unreleased shapers): they say nothing. Rezen (PC_Weaver)
+// had none in build 854 either; Reborn's zz_Weaver.snap has his voice bank, so he speaks.
 inline bool Voiced(const std::string& token) {
   static const char* const kUnvoiced[] = {"PC_BattleSisters", "PC_Destroyer", "PC_Ooze", "PC_Paladin",
-                                          "PC_Sloth",         "PC_WeaponMaster", "PC_Weaver"};
+                                          "PC_Sloth",         "PC_WeaponMaster"};
   if (token.empty()) return false;
   for (const char* u : kUnvoiced)
     if (token == u) return false;
@@ -165,6 +165,7 @@ inline bool Voiced(const std::string& token) {
 // The pair lines CharacterBanterData allows whose event is in no voice bank (re/scripts/banter_banks.py): Dreamer's
 // friend lines about Artist (the data's friendlyCount 2; neither initiate nor Artist's responses exist), Survivor's
 // about Fenmore (friendlyCount 1; no initiate, no response) and King of Masks' answer 01 to Sculptor (it has only 03).
+// Nobody has an answer to Rezen: no other shaper's bank has a line about PC_Weaver.
 // `speaker`/`target` are the line's ~objectnounname~/~targetnounname~ tokens.
 inline bool LineMissing(Line l, const std::string& speaker, const std::string& target, unsigned variant) {
   struct Gap {
@@ -178,6 +179,9 @@ inline bool LineMissing(Line l, const std::string& speaker, const std::string& t
       {Line::kFriendlyResponse, "PC_Artist", "PC_Dreamer", 1},  {Line::kFriendlyResponse, "PC_Artist", "PC_Dreamer", 2},
       {Line::kFriendlyInitiate, "PC_Survivor", "PC_Alpha", 1},  {Line::kFriendlyResponse, "PC_Alpha", "PC_Survivor", 1},
       {Line::kFriendlyResponse, "PC_KingOfMasks", "PC_Sculptor", 1},
+      {Line::kEnemyResponse, "PC_Artist", "PC_Weaver", 1},      {Line::kEnemyResponse, "PC_Sculptor", "PC_Weaver", 1},
+      {Line::kEnemyResponse, "PC_Shepherd", "PC_Weaver", 1},    {Line::kFriendlyResponse, "PC_Sculptor", "PC_Weaver", 1},
+      {Line::kFriendlyResponse, "PC_Shepherd", "PC_Weaver", 1}, {Line::kFriendlyResponse, "PC_Shepherd", "PC_Weaver", 2},
   };
   for (const Gap& g : kGaps)
     if (g.line == l && g.variant == variant && speaker == g.speaker && target == g.target) return true;

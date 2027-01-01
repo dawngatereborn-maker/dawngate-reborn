@@ -129,7 +129,8 @@ GMS_TEST(BanterBasics) {
   bad.friendlyEnd = 10.f;  // before its start
   CHECK(!Plausible(bad));
   CHECK(Voiced("PC_Alpha") && Voiced("PC_HuTank_Catbus"));
-  CHECK(!Voiced("PC_Weaver") && !Voiced("PC_WeaponMaster") && !Voiced(""));
+  CHECK(Voiced("PC_Weaver"));  // Rezen: his bank is in zz_Weaver.snap
+  CHECK(!Voiced("PC_Ooze") && !Voiced("PC_WeaponMaster") && !Voiced(""));
   Shaper s = Make(0, 1, "alpha.noun", "PC_Alpha", 0, 0, nullptr);
   CHECK_EQ(HearingTeams(s), 0x2u);
   s.seenBy = 0x6;  // the enemy team sees it too
@@ -186,7 +187,7 @@ GMS_TEST(BanterKillRules) {
   const Table alpha = AlphaTable();
   std::vector<Shaper> v = {Make(0, 1, "alpha.noun", "PC_Alpha", 0, 0, &alpha),
                            Make(5, 2, "warden.noun", "PC_Warden", 3, 0, nullptr),
-                           Make(6, 2, "weaver.noun", "PC_Weaver", 3, 0, nullptr)};
+                           Make(6, 2, "ooze.noun", "PC_Ooze", 3, 0, nullptr)};
   Book b;
   const Tuning t;
   CHECK_EQ(b.OnPlayerKill(v, 0, 5, {}, 1, 10000, t).size(), static_cast<std::size_t>(1));
@@ -213,6 +214,31 @@ GMS_TEST(BanterKillRules) {
   sw = Switches();
   sw.kill = false;
   CHECK_EQ(b.OnPlayerKill(v, 0, 5, {}, 1, 90000, t, sw).size(), static_cast<std::size_t>(0));
+}
+
+// Rezen speaks: the generic kill line while his CharacterBanterData lists nobody, the line about Zeri once it does, an
+// assist line, and a meeting line that nobody answers (no bank has a line about him).
+GMS_TEST(BanterRezenSpeaks) {
+  Table rezen;
+  rezen.targets.push_back({{Fnv1("artist.noun")}, 0, 1, 1});
+  std::vector<Shaper> v = {Make(0, 1, "weaver.noun", "PC_Weaver", 0, 0, nullptr),
+                           Make(1, 1, "warden.noun", "PC_Warden", 1, 0, nullptr),
+                           Make(5, 2, "artist.noun", "PC_Artist", 5, 0, nullptr)};
+  v[0].seenBy = v[2].seenBy = 0x6;
+  Book b;
+  const Tuning t;
+  std::vector<Say> s = b.OnPlayerKill(v, 0, 5, {}, 1, 10000, t);
+  CHECK(s.size() == 1 && s[0].line == Line::kKillGeneric && s[0].speaker == 0);
+  s = b.OnPlayerKill(v, 1, 5, {{0, 20000}}, 1, 20000, t);
+  CHECK(s.size() == 2 && s[1].line == Line::kAssist && s[1].speaker == 0);
+  v[0].table = &rezen;
+  s = b.OnPlayerKill(v, 0, 5, {}, 1, 30000, t);
+  CHECK(s.size() == 1 && s[0].line == Line::kKillWithTarget);
+  Book m;
+  Rng rng(7);
+  s = m.MeetStep(v, 30.0, 30000, t, rng);
+  CHECK(s.size() == 1 && s[0].line == Line::kEnemyInitiate && s[0].speaker == 0 && s[0].variant == 1);
+  CHECK_EQ(m.skips.missing, 1u);
 }
 
 // Two allies within 20 units at match 25-115 s: the speaker's FriendlyBanterInitiate_NN about the other, the other's
