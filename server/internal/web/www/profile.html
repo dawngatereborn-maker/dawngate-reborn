@@ -923,10 +923,12 @@
   }
   // ---- Shapers ------------------------------------------------------------------------------------------------------
   // The Shapers played on the left, the chosen one on the right.
+  // a win rate says something from FEW matches on; under that a Shaper's row has the wins and losses, and stands last by win rate
+  var FEW = 5;
   var ORDER = { games: function (s) { return s.games; }, rate: function (s) { return s.wins + s.losses ? s.wins / (s.wins + s.losses) : -1; }, name: function (s) { return s.shaper; } };
   function sorted(rows) {
     var f = ORDER[SORT.key], r = rows.slice(0);
-    r.sort(function (a, c) { var x = f(a), y = f(c), v = x < y ? -1 : x > y ? 1 : 0; return (SORT.down ? -v : v) || c.games - a.games; });
+    r.sort(function (a, c) { var x = f(a), y = f(c), v = SORT.key == "rate" ? (a.games < FEW) - (c.games < FEW) : 0; if (v) { return v; } if (SORT.key == "rate" && a.games < FEW) { return c.games - a.games; } v = x < y ? -1 : x > y ? 1 : 0; return (SORT.down ? -v : v) || c.games - a.games; });
     return r;
   }
   function shapers(b, d) {
@@ -937,7 +939,7 @@
       var a = on(add(h, "a", SORT.key == key ? "hi" : "dim", text), function () { SORT = { key: key, down: SORT.key == key ? !SORT.down : key != "name" }; drop("shapers"); draw(true); });
       if (right) { a.style.cssText = "position:absolute;top:0;right:" + right + "px"; }
     }
-    by("name", "Shaper"); by("games", "Matches", 98); by("rate", "Win rate", 14);
+    by("name", "Shaper"); by("rate", "Win rate", 84); by("games", "Matches", 14);
     box = add(L, "div", ""); box.style.cssText = "height:" + (474 - CUT) + "px;overflow-x:hidden;overflow-y:auto"; box.onscroll = noHover;
     var top = 1;
     for (i = 0; i < rows.length; i++) { top = Math.max(top, rows[i].games); }
@@ -950,9 +952,9 @@
     }
     for (i = 0; i < rows.length; i++) {
       (function (s) {
-        var r = marks[s.noun] = line(box, s.shaper, rate(s.wins, s.losses), function () { choose(s); }), x = portrait(s.noun, s.shaper, 34);
-        r.className += " pl"; r.style.height = r.style.lineHeight = "42px"; r.childNodes[1].style.cssText = "right:14px;line-height:42px"; r.style.borderBottom = "1px solid #1d1b1a";
-        add(r, "span", "v2", s.games).style.cssText = "right:98px;line-height:42px";
+        var few = s.games < FEW, r = marks[s.noun] = line(box, s.shaper, few ? s.wins + (s.wins == 1 ? " win, " : " wins, ") + s.losses + (s.losses == 1 ? " loss" : " losses") : rate(s.wins, s.losses), function () { choose(s); }), x = portrait(s.noun, s.shaper, 34);
+        r.className += " pl"; r.style.height = r.style.lineHeight = "42px"; r.childNodes[1].style.cssText = few ? "right:14px;line-height:42px;font-size:14px;color:#b9b7b4" : "right:84px;line-height:42px;font-size:17px"; r.style.borderBottom = "1px solid #1d1b1a";
+        if (!few) { add(r, "span", "v2", s.games).style.cssText = "right:14px;line-height:42px"; }
         x.style.margin = "3px 12px 0 0"; x.style.cssFloat = "left"; lead(r, x); x = make("div", "whole"); wash(x, hueOf(s.noun), 0.95, 130); lead(r, x); x = make("div", "fill"); x.style.cssText = "width:" + Math.max(3, Math.round(378 * s.games / top)) + "px;background:-webkit-linear-gradient(left, " + rgba(hueOf(s.noun), 0.5) + ", " + rgba(hueOf(s.noun), 0.16) + ")"; lead(r, x);
       })(rows[i]);
     }
