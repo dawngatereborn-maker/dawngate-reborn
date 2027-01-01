@@ -59,7 +59,7 @@ const PlaygroupKeyAttr = "PlaygroupKey"
 // chat asks for 0. HNET (the host's NetworkAddress), XNNC and XSES (Xbox session blobs) keep their
 // defaults (the chat's request has HNET unset).
 type PlaygroupInfo struct {
-	ID          int64      // PGID, from 1
+	ID          int64      // PGID, from firstPlaygroupID
 	Name        string     // NAME
 	Key         string     // UKEY, the unique key the game joins by ("GG-<game id>")
 	Attrs       []tdf.Pair // ATTR (string -> string)
@@ -169,6 +169,13 @@ func MemberRemovedFromPlaygroupNotification(pgID, blazeID, reason int64) []byte 
 	return tdf.NewWriter().Int("MLST", blazeID).Int("PGID", pgID).Int("REAS", reason).Bytes()
 }
 
+// firstPlaygroupID is the first playgroup's id after a start. The client names the bottom bar's chat windows by a bare
+// id, a room's RMID or a user's BlazeId, and after showing a playgroup's line in its lobby it hands the line to the
+// window with the playgroup's id as well (0x004A0CBA -> 0x00495140, HandleMessage). Ids from 1 on gave the third group
+// after every start the Matchmaking room's id, and its chat showed in both. So playgroup ids start above every room id
+// (MaxChatRooms, ids below 110) and stay below the persona ids (store.FirstPersonaID).
+const firstPlaygroupID = 1001
+
 // playgroups are the server's playgroups (B11), in memory: by id and by unique key.
 type playgroups struct {
 	mu     sync.Mutex
@@ -237,6 +244,7 @@ func (p *playgroups) createOrJoin(req PlaygroupInfo, join bool, m PlaygroupMembe
 	defer p.mu.Unlock()
 	if p.byID == nil {
 		p.byID, p.byKey = map[int64]*playgroup{}, map[string]*playgroup{}
+		p.nextID = firstPlaygroupID - 1
 	}
 	var res joinResult
 	pg := p.byKey[req.Key]

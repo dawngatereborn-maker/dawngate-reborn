@@ -170,6 +170,7 @@ func TestMapCheckVersionQueue(t *testing.T) {
 	withLevels(t, ringLevel)
 	g := golden.Load(t)
 	ts := newTCPServer(t, func(s *Server) {
+		s.groups.numberFrom(1) // the golden join below names party 1
 		s.MM = matchmaker.New(matchmaker.Config{TeamSize: 5, MinPlayers: 10, FillAfter: time.Hour})
 		s.Level, s.MapTrust, s.MapVersions = "CM_Ring", MapTrust{All: true}, ringVersions()
 		s.ClientMaps = map[netip.Addr][]tunnel.InstalledMap{netip.MustParseAddr(trustedIP): {ringServer},

@@ -95,12 +95,18 @@ type pipeSession struct {
 
 func newPipeSession(t *testing.T) *pipeSession { return newPipeSessionWith(t, nil) }
 
+// numberFrom makes p, which has no playgroup yet, give out ids from first on.
+func (p *playgroups) numberFrom(first int64) {
+	p.byID, p.byKey, p.nextID = map[int64]*playgroup{}, map[string]*playgroup{}, first-1
+}
+
 // newPipeSessionWith lets setup change the server (store, content, policy) before the session starts.
 func newPipeSessionWith(t *testing.T, setup func(s *Server)) *pipeSession {
 	ps := &pipeSession{t: t, g: golden.Load(t), done: make(chan struct{})}
 	s := NewServer(logging.New(&ps.log), "127.0.0.1", 17502)
 	s.Policy.NewsSeen = false           // golden fixtures expect UATT 0; DefaultPolicy() sets NewsSeen=true
 	s.Policy.UnlockAllPerkPages = false // golden fixtures expect 1 starter page; DefaultPolicy() unlocks all
+	s.groups.numberFrom(1)              // golden fixtures have playgroup ids from 1; a server starts at firstPlaygroupID
 	s.TelemetryPort = 9988
 	s.Now = func() time.Time { return time.Unix(testTime, 0) }
 	s.NewKey = func() string { return testKey }

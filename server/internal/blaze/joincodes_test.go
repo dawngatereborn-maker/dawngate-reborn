@@ -2,6 +2,7 @@ package blaze
 
 import (
 	"encoding/hex"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -261,10 +262,10 @@ func TestJoinCodeParty(t *testing.T) {
 	}
 
 	log := ts.log.String()
-	for _, want := range []string{"issueJoinCode by 2000000001 for party 1: code true, 1 of 5, ok",
-		"the server's PvP invite 0x176a0d2b to 2000000002 in the name of 2000000001 \"alpha\" (invite 1000000000, party 1)",
+	for _, want := range []string{fmt.Sprintf("issueJoinCode by 2000000001 for party %d: code true, 1 of 5, ok", pgid),
+		fmt.Sprintf("the server's PvP invite 0x176a0d2b to 2000000002 in the name of 2000000001 \"alpha\" (invite 1000000000, party %d)", pgid),
 		"answer \"T\" to the server's invite 1000000000 in the name of 2000000001; dropped",
-		"redeemJoinCode by 2000000003: party 1: blocked"} {
+		fmt.Sprintf("redeemJoinCode by 2000000003: party %d: blocked", pgid)} {
 		if !strings.Contains(log, want) {
 			t.Errorf("log lacks %q", want)
 		}
