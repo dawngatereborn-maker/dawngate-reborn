@@ -165,12 +165,13 @@ func TestGameWebContentIsStartClients(t *testing.T) {
 		return r.StatusCode, b
 	}
 	for path, want := range map[string][]byte{root + "/common/home.html": web.HomePage(), root + "/common/history.html": web.HistoryPage(),
+		root + "/common/help.html":                     web.HelpPage(),
 		root + "/en-us/dynamic_lore/dynamic_lore.snap": web.DynamicLoreSnap(), root + "/en-us/dynamic_strings/dynamic_strings.xml": web.DynamicStrings()} {
 		if code, b := get(path); code != http.StatusOK || !bytes.Equal(b, want) {
 			t.Errorf("%s: %d, %d bytes", path, code, len(b))
 		}
 	}
-	for _, path := range []string{"/common/home-art/Kel.jpg", "/common/home-art/small/Kel.jpg", "/common/home-ui/red.png"} {
+	for _, path := range []string{"/common/home-art/Kel.jpg", "/common/home-art/small/Kel.jpg", "/common/home-ui/red.png", "/common/help-art/page.jpg"} {
 		if code, b := get(root + path); code != http.StatusOK || len(b) < 1000 {
 			t.Errorf("%s: %d, %d bytes, want the front's own picture", path, code, len(b))
 		}
@@ -233,7 +234,7 @@ func TestIsServerData(t *testing.T) {
 	for p, want := range map[string]bool{"/a/1/common/home.json": true, "/a/1/common/games.json": true,
 		"/a/1/common/game.json": true, "/a/1/common/profile.json": true, "/a/1/common/profilegames.json": true, "/a/1/common/profiletips.json": true,
 		"/a/1/common/itemicons/Basic_Life.png": true, "/a/1/common/profileart/role_1.png": true,
-		"/a/1/common/leaderboard.json": true, "/a/1/common/leaderboard.html": false, "/a/1/common/profile.html": false, "/a/1/common/history.html": false, "/a/1/common/profileart/x.html": false,
+		"/a/1/common/leaderboard.json": true, "/a/1/common/leaderboard.html": false, "/a/1/common/profile.html": false, "/a/1/common/help.html": false, "/a/1/common/bug.html": false, "/a/1/common/history.html": false, "/a/1/common/profileart/x.html": false,
 		"/a/1/common/profileart/../profile.html": false, "/a/1/common/x.js": false, "/x.png": false} {
 		if got := isServerData(p); got != want {
 			t.Errorf("%s: %v, want %v", p, got, want)

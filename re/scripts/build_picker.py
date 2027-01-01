@@ -34,6 +34,10 @@ as it is; re/scripts/patch_login_movie.py and its Go port, server/internal/setup
                   the Leaderboard screen, in the same movie, after profilepage's tags (character and depth 2056)
     rankbadge     client_ui/menu/RankBadge.as, the own rank badge in the main menu's top bar, in the same movie, after
                   leaderboardpage's tags (character and depth 2057)
+    helppage      client_ui/help/HelpPage.as, the server's Help page (common/help.html) in the Help screen, in the same
+                  movie as collection, after the Profile page's tags (character and depth 2058)
+    bugreport     client_ui/bugreport/BugReport.as, the Bug Report window (common/bug.html) behind the top bar's bug
+                  button, in the same movie as collection, after the Help page's tags (character and depth 2059)
     options       client_ui/options/DragGrabOption.as, the Options menu's "Grab-style drag scroll (middle mouse)" check
                   box (one of the gameplay tab's own, OptionDragGrab), in UI/Scaleform/Options/Options_GameSettings.gfx
     keybinding    client_ui/options/KeyBindPage.as, the Options menu's Key Bindings tab, in
@@ -69,10 +73,10 @@ of a folder above it), else the environment variables FLEX_SDK, PLAYERGLOBAL and
 the same source, so `check` can compare byte for byte.
 
 Usage:
-    python -I re/scripts/build_picker.py build [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|shopguides|shopbrowse|collection|lobby|leaderboard|profile|collguides|profilepage|leaderboardpage|rankbadge|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile and write both files (default: all)
-    python -I re/scripts/build_picker.py check [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile into a temporary folder; exit 1 if a
+    python -I re/scripts/build_picker.py build [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|shopguides|shopbrowse|collection|lobby|leaderboard|profile|collguides|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile and write both files (default: all)
+    python -I re/scripts/build_picker.py check [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile into a temporary folder; exit 1 if a
                                                                          file differs
-    python -I re/scripts/build_picker.py tags <file.abc> <out.hex> [--spec picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # only the tags
+    python -I re/scripts/build_picker.py tags <file.abc> <out.hex> [--spec picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|leaderboardpage|rankbadge|helppage|bugreport|options|vanquishoption|hudbar|hudshaper|hudscore|hudteam|hudmap]   # only the tags
     python -I re/scripts/build_picker.py compile <Source.as> <out_tags.hex>   # a throwaway class (a spike): its tags,
                                                      character 2000 at depth 2000, class = the file's name
 """
@@ -126,6 +130,8 @@ SPECS = {
     "loadoutguides": Spec("loadouts", "LoadoutGuides", "loadoutguides_tags.hex", char_id=2003, depth=2003),
     "leaderboardpage": Spec("leaderboard", "LeaderboardPage", "leaderboardpage_tags.hex", char_id=2056, depth=2056),
     "rankbadge": Spec("menu", "RankBadge", "rankbadge_tags.hex", char_id=2057, depth=2057),
+    "helppage": Spec("help", "HelpPage", "helppage_tags.hex", char_id=2058, depth=2058),
+    "bugreport": Spec("bugreport", "BugReport", "bugreport_tags.hex", char_id=2059, depth=2059),
     "options": Spec("options", "DragGrabOption", "options_tags.hex"),
     "keybinding": Spec("options", "KeyBindPage", "optionskeybinding_tags.hex"),
     "vanquishoption": Spec("options", "VanquishOption", "vanquishoption_tags.hex", char_id=2001, depth=2001),

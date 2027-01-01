@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Dawngate - Help</title>
+<!--
+  The Help page: how to play, the keys, videos and quick answers, in the main menu's Help screen (client_ui/help/HelpPage.as
+  lays it over the 2014 web page and its two Flash videos). It opens in a browser as well.
+
+  To the class: window.dgAsk() answers "<state>|<order>". The state is "ok" once the page stands, "error: <text>" when its
+  script failed. The orders are "play", "options", "guides" and "bug": the menu screen or the window a button leads to.
+  Addresses outside the game open in the player's own browser through the client's Client object, and only those of OUTSIDE.
+
+  Same rules as profile.html: self-contained, ES5, no flexbox, no inline SVG, no WebP (the web view is a 2011 WebKit).
+  The layout is 1920 x 837 units (the screen's area in a 1920 x 1080 window) and zooms to fit the view.
+  Text is placed by the middle of its capitals: the fonts' own line boxes differ between systems, so base() measures them.
+  Names, numbers and times are the game's own: items from its item list, camps and buffs from the match rules.
+-->
+<style type="text/css">
+  html, body { margin: 0; padding: 0; background: #0b0809; }
+  body { overflow: hidden; cursor: default; color: #e6dccd; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 20px;
+         -webkit-user-select: none; user-select: none; }
+  img { border: 0; display: block; position: absolute; }
+  #page { position: absolute; overflow: hidden; background: #15121a; }
+  .a { position: absolute; }
+  .t { position: absolute; white-space: nowrap; }
+  .w { position: absolute; }
+  .N, .M { font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif; }
+  /* never a bold font-weight here: the client installs the regular cuts only and takes another font for a bold one */
+  .N, .M, .H, .B { font-weight: normal; }
+  .M { -webkit-text-stroke: .6px; }
+  .B { -webkit-text-stroke: .5px; }
+  .go { cursor: pointer; }
+  .off { opacity: .28; }
+
+  .rail { background: rgba(14, 12, 13, .72); border-right: 1px solid rgba(224, 204, 177, .16); }
+  .topic:hover, .row:hover { background: rgba(224, 204, 177, .07); }
+  .topic.on { background: #7a2318; background: -webkit-linear-gradient(left, rgba(175, 50, 33, .72), rgba(128, 7, 5, .18) 75%, rgba(128, 7, 5, 0)); }
+  .pic { border: 1px solid rgba(224, 204, 177, .34); background: #000; }
+  .topic.on .pic { border-color: #e0ccb1; }
+  .row { border-bottom: 1px solid rgba(224, 204, 177, .12); }
+  .row.on { background: #282020; }
+  .card { background: rgba(12, 5, 5, .77); border: 1px solid rgba(224, 204, 177, .18); }
+  .card.go:hover, .card.on { background: #282020; border-color: rgba(224, 204, 177, .6); }
+  .rule { background: rgba(224, 204, 177, .18); }
+  .bar { background: #282020; }
+  .line { background: #4a4340; }
+  .red { background: url(home-ui/red.png) no-repeat 0 0; background-size: 100% 100%; }
+  .red:hover { background-image: url(home-ui/red-on.png); }
+  .dark { background: url(home-ui/dark.png) no-repeat 0 0; background-size: 100% 100%; }
+  .dark:hover { background-image: url(home-ui/dark-on.png); }
+
+  .map { overflow: hidden; border: 1px solid rgba(224, 204, 177, .3); background: #0a0707; }
+  .ci { -webkit-border-radius: 3px; border-radius: 3px; background: #0b0707; border: 1px solid #0b0707; }
+  .ci.rd { -webkit-border-radius: 50px; border-radius: 50px; }
+  .ci.on { border: 3px solid #ff6a26; }
+  .tag { background: rgba(12, 5, 5, .9); border: 1px solid rgba(224, 204, 177, .3); }
+  .tag.go:hover { background: #282020; }
+  .shot { border: 1px solid rgba(224, 204, 177, .6); background: #0c0505; overflow: hidden; }
+  .shot:hover { border-color: #ffffff; }
+  .corner { background: rgba(12, 5, 5, .9); }
+  .playb { background: rgba(12, 5, 5, .85); border: 1px solid rgba(224, 204, 177, .6); }
+  .vid:hover .playb { background: #af3221; }
+  .key { background: url(help-art/stone.jpg) no-repeat 0 0; background-size: 100% 100%; }
+  .pop { background: #060606; border: 1px solid #4a4a46; z-index: 30; }
+  .shade { background: rgba(0, 0, 0, .78); z-index: 40; }
+  .win { background: #1b1313; z-index: 41; }
+  .x:hover { background: rgba(255, 255, 255, .12); }
+</style>
+</head>
+<body>
+<div id="page"></div>
+<script type="text/javascript">
+  // First and on its own: a script error below reaches the game's log through HelpPage.as ("error: <text> (<line>)|").
+  window.dgErr = "";
+  window.onerror = function (text, file, line) { if (!window.dgErr) { window.dgErr = String(text).replace(/[|]/g, " ").substr(0, 160) + " (" + line + ")"; } return false; };
+  window.dgAsk = function () { return (window.dgErr ? "error: " + window.dgErr : "") + "|"; };
+</script>
+<script type="text/javascript">
+(function () {
+  var W = 1920, H = 837, LEFT = 418, WIDE = 1457, END = 796;  // the page; its content's left edge and width; the lower edge of it
+  var CREAM = "#e6dccd", MUT = "#aba196", WHITE = "#ffffff", OR = "#ff6a26", GOLD = "#f5c542";
+  var CAP = { N: .622, M: .622, H: .7, B: .7 };   // a capital's height, in the letter size
+  var ART = "help-art/";
+  var DISCORD = "https://discord.gg/uwxGg4FZDA", TUBE = "https://www.youtube.com/@DawngateReborn";
+  // the only addresses the page may open
+  var OUTSIDE = [DISCORD, TUBE, "https://www.youtube.com/watch?v=GhzLYc0q3wE", "https://www.youtube.com/watch?v=g3jKUBa-KB4"];
+  var WANT = "", STATE = "", BASE = {}, root = document.getElementById("page");
+  var S = { page: "", first: 0, jungle: 0, fix: 0, zoom: false }, KEPT = {}, rail = {}, win = null, pop = null;
+
+  // ---- What the pages say ----
+  var TOPICS = [["first", "Your first match", "Six steps to a win", "t1.jpg"], ["jungle", "The jungle", "Monsters that make you strong", "t2.jpg"],
+    ["buffs", "Jungle buffs", "What each monster gives", "c_power.png"], ["roles", "Roles", "Four ways to earn vim", "t3.jpg"],
+    ["items", "Vim and items", "What to buy first", "t4.jpg"], ["keys", "Controls", "Every key you need", "Q"],
+    ["videos", "Videos", "Watch and learn", "t6.jpg"], ["fix", "Fix a problem", "Quick answers", "gear.png"]];
+
+  // the map's places, in percent of its width and height
+  var BINDINGS = [[27.88, 44.88], [26.62, 58.5], [20.5, 71.12], [55.38, 71.5], [41.75, 73.12], [29.38, 79.75], [43.75, 28.25], [57.5, 26.5],
+    [70, 19.75], [71.38, 54.87], [72.62, 41.12], [78.88, 28.5]];
+  var WELLS = [[15.62, 45.38], [56, 83.5], [43.88, 15.88], [83.75, 54.37]];
+  var CORES = [["Front Core", 22.15, 78.2], ["Top Core", 12.77, 76.3], ["Bottom Core", 24.28, 87.45], ["Rear Top", 7.25, 83.7], ["Rear Bottom", 17.1, 93.3]];
+  var GUARDIAN = [16.1, 84.5], PARASITE = [49.62, 49.88], SHOP = [7.49, 93.42];
+  // the enemy's base is the same base turned around, so top and bottom change places
+  var TURN = { "Front Core": "Front Core", "Top Core": "Bottom Core", "Bottom Core": "Top Core", "Rear Top": "Rear Bottom", "Rear Bottom": "Rear Top" };
+
+  // title, text, the view when moved in [times, x, y], the picture
+  var STEPS = [
+    ["Buy your first item", "Vim is your money. Press P in your base and spend it.", [2.4, 7.5, 93], "s_shop"],
+    ["Take a lane", "Last hits on enemy minions earn you vim.", null, "s_lane"],
+    ["Raid the Spirit Wells", "Kill enemy workers for vim. Capture wells from 15:00.", null, "s_well"],
+    ["Break the Bindings", "These towers guard both lanes. Let your minions go in first.", null, "s_binding"],
+    ["Kill the Parasite", "Spawns at 5:00. Stronger versions come at 15:00 and 25:00.", [2.2, 49.62, 49.88], "s_parasite"],
+    ["Bring down the Guardian", "Destroy the cores around it, then kill it. That wins the match.", [2.4, 83, 15], "s_guardian"]];
+  // name, text, first spawn, places, icon, picture, which place the map moves in on
+  var CAMPS = [
+    ["Scarscale the Great", "More Power and attack damage.", "1:30", [[37.14, 18.42], [62.95, 81.53]], "c_power", "s_power", 1],
+    ["The Shroomling Queen", "More Haste and shorter cooldowns.", "1:30", [[39.7, 59.9], [60.2, 39.8]], "c_haste", "s_haste", 0],
+    ["The Ugger Chieftain", "More Armor, and you take less damage.", "1:30", [[17.82, 38.28], [81.87, 61.94]], "c_armor", "s_armor", 0],
+    ["The Money Pigs", "A big pile of vim and experience.", "3:30", [[16.54, 21.85], [82.8, 76.6]], "c_pigs", "s_pigs", 0],
+    ["The Parasite", "Vim at 5:00, a buff from 15:00, Striders from 25:00.", "5:00", [PARASITE], "c_para", "s_parasite", 0],
+    ["Small camps", "Steady vim. They come back every 3 minutes.", "1:30", [[8.16, 35.37], [17.48, 51.79], [82.41, 48.31], [92.07, 64.56], [37.17, 49.37],
+      [33.35, 60.02], [60.3, 33.24], [62.87, 50.62], [39.65, 66.88], [66.45, 40.01], [37.63, 25.12], [50.83, 18.65], [49.08, 81.16], [62.5, 75.16]],
+      "c_small", "s_small", -1]];
+  var BUFFS = [
+    ["Power Buff", "Scarscale the Great", "#6fd27a", "+15", "Power", "+10%", "total Power", "Your attacks and abilities hit harder."],
+    ["Haste Buff", "The Shroomling Queen", "#7cc4ff", "+20", "Haste", "+20", "more for 3 seconds after you use an ability", "You move and attack faster. Your cooldowns are shorter."],
+    ["Armor Buff", "The Ugger Chieftain", "#ff9a4a", "+20", "Armor", "1%", "less damage taken per hit you land, up to 10%", "You take less physical damage."]];
+  var STAGES = [["5:00", "First time", "150 vim for everyone on your team."],
+    ["15:00", "Parasite Essence", "250 vim each. More Power and Health Regen for 2 minutes."],
+    ["25:00", "Greater Parasite Essence", "350 vim each. A stronger buff for 3 minutes. Striders join your minions for 4 minutes."]];
+  var ROLES = [["Gladiator", "Own the lane", "Kill minions yourself. Every last hit counts double.", "200%", "vim for last hits on lane minions"],
+    ["Tactician", "Make them suffer", "Hit the enemies in your lane. Every wound pays you.", "+20", "vim for each ranged hit, 34 for melee"],
+    ["Hunter", "Rule the jungle", "Fight monsters between the lanes and strike from the dark.", "+10%", "damage to monsters, and kills heal you"],
+    ["Predator", "Hunt the hunters", "Go after enemy Shapers. Kills and assists pay you extra.", "150%", "vim for killing an enemy Shaper"]];
+  // id, name, card text, price, tier
+  var ITEMS = [["life", "Life", "+100 Health", "380", "Basic"], ["resilience", "Resilience", "+18 Armor", "380", "Basic"],
+    ["will", "Will", "+20 Magic Resistance", "340", "Basic"], ["power", "Power", "+10 Power", "380", "Basic"],
+    ["time", "Time", "+15 Haste", "420", "Basic"], ["hunger", "Hunger", "+5 Power, heals you as you hit", "460", "Basic"]];
+  var GROW = [["power", "Power", "Basic", "380", "Basic"], ["might", "Might", "Advanced", "900", "Advanced"], ["strife", "Strife", "Legendary", "2400", "Legendary"]];
+  var TIER = { Basic: "#2fc845", Advanced: "#4d8dff", Legendary: "#b45cff" };
+  var STATS = [["Health", "#ff4a4a", "Health is the damage you can take before you die."],
+    ["Armor", "#ff8800", "Armor reduces the damage you take from physical sources."],
+    ["Magic Resistance", "#b469e6", "Magic Resistance reduces the damage you take from magical sources."],
+    ["Power", "#55ff55", "Power makes your abilities stronger and your basic attacks hit harder."],
+    ["Haste", "#8080ff", "Haste makes you attack and move faster, and shortens your cooldowns."]];
+  // the numbers as [amount, stat's name], the line's words when they aren't the name, then the effect
+  var INFO = {
+    life: [[["+100", "Health"], ["+5", "Health", "Health Regen per 5 Seconds"]], "Consume I", "When a nearby enemy dies there is a 33% chance that you will be healed for 3 Health. The amount healed is doubled for melee shapers."],
+    resilience: [[["+18", "Armor"]], "Toughness I", "Reduces the damage taken from basic attacks by 3. The reduction is doubled against shapers."],
+    will: [[["+20", "Magic Resistance"]], "Void", "Attempts to reduce any magical damage taken by 10%. The amount of damage reduced cannot exceed 10 damage."],
+    power: [[["+10", "Power"]]],
+    time: [[["+15", "Haste"]]],
+    hunger: [[["+5", "Power"]], "Life Leech", "Dealing damage causes you to restore 5 Health. The amount healed is doubled against shapers. This effect has a 0.5 second cooldown."],
+    might: [[["+150", "Health"], ["+15", "Power"]], "Soul Collector", "Killing a minion, creature, or worker permanently grants 4 bonus Health and 0.5 bonus Power. The bonuses stack up to 30 times."],
+    strife: [[["+250", "Health"], ["+30", "Power"]], "Soul Master", "Whenever you kill a minion, creature, or worker, you gain permanent bonus Health and Power. Bonuses from Might are carried over."]
+  };
+  // rows of [group, left edge, keys as [key, what it does]]
+  var KEYS = [
+    [["Abilities", 0, [["Q"], ["W"], ["E"], ["R"]]], ["Spells", 559, [["1"], ["2"], ["3"]]], ["Consumables", 1014, [["4"], ["5"]]], ["Ward", 1365, [["F"]]]],
+    [["Move and attack", 0, [["RIGHT|MOUSE", "Move"], ["A", "Attack move"], ["S", "Stop"], ["B", "Return to base"]]],
+      ["Camera", 559, [["F1", "Center"], ["Y", "Lock"], ["MIDDLE|MOUSE", "Scroll"]]], ["Pings", 1014, [["G", "Attention"], ["V", "Retreat"]]], ["Shop", 1365, [["P", "Open"]]]],
+    [["Level up an ability", 0, [["CTRL|Q"], ["CTRL|W"], ["CTRL|E"], ["CTRL|R"]]], ["Team", 559, [["TAB", "Scoreboard"], ["ENTER", "Chat"], ["Z", "Show chat"]]]]];
+  var VIDEOS = [["Discover Dawngate", "The game in one short trailer.", "v1.jpg", OUTSIDE[2]], ["Chronicles: Origins", "How the war began, as a comic.", "v2.jpg", OUTSIDE[3]]];
+  var FIXES = [
+    ["Nobody is in the queue", ["Most matches happen on game days, and those are planned on Discord.", "At any other hour, start a custom game and fill the seats with bots."], "Join our Discord", "discord"],
+    ["My game runs slowly", ["Open Options, then Graphics, and lower the settings one at a time. Start with the shadows.", "Close other games and videos before you play."], "Open Options", "options"],
+    ["The game doesn\u2019t fill my screen", ["Open Options, then Graphics, and set Full Screen Mode to Fullscreen or Borderless Window."], "Open Options", "options"],
+    ["A key does nothing", ["Open Options, then Key Bindings. Another command may be using that key.", "Reset to Defaults brings every key back."], "Open Options", "options"],
+    ["My game crashed", ["Start the game again from the launcher.", "Then report the bug and tell us the last thing you did. That helps us most."], "Report a bug", "bug"],
+    ["Someone is being rude", ["Click their name in chat and block them.", "Then open a report in our Discord. Only Game Masters can read it."], "Join our Discord", "discord"]];
+
+  // ---- Small tools ----
+  function add(p, tag, cls) { var n = document.createElement(tag); if (cls) { n.className = cls; } p.appendChild(n); return n; }
+  function clear(n) { while (n.firstChild) { n.removeChild(n.firstChild); } return n; }
+  function box(n, x, y, w, h) { var s = n.style; s.left = x + "px"; s.top = y + "px"; if (w != null) { s.width = w + "px"; } if (h != null) { s.height = h + "px"; } return n; }
+  function div(p, cls, x, y, w, h) { return box(add(p, "div", "a " + cls), x, y, w, h); }
+  function img(p, src, x, y, w, h, cls) { var n = add(p, "img", cls || ""); n.src = ART + src; n.alt = ""; return box(n, x, y, w, h); }
+  function press(n, f) { n.className += " go"; n.onclick = function () { f(); return false; }; return n; }
+  function mark(n, cls, on) { var c = (" " + n.className + " ").replace(" " + cls + " ", " "); n.className = (c + (on ? cls : "")).replace(/^ +| +$/g, ""); }
+
+  // How far below the middle of its line box a font's baseline lies, in the letter size: measured once for each
+  function base(f) {
+    if (BASE[f] == null) {
+      var d = add(document.body, "div", "a " + f), b;
+      d.style.fontSize = "100px"; d.style.lineHeight = "200px"; d.style.whiteSpace = "nowrap"; d.style.visibility = "hidden";
+      d.appendChild(document.createTextNode("H"));
+      b = add(d, "span", ""); b.style.display = "inline-block"; b.style.width = "1px"; b.style.height = "0"; b.style.verticalAlign = "baseline";
+      BASE[f] = (b.offsetTop + b.offsetHeight - 100) / 100;
+      document.body.removeChild(d);
+    }
+    return BASE[f];
+  }
+  function style(n, s, f, px, col, lh, track) {
+    var t = n.style; t.fontSize = px + "px"; t.lineHeight = lh + "px"; t.color = col;
+    if (track) { t.letterSpacing = (track * px).toFixed(2) + "px"; }
+    n.appendChild(document.createTextNode(s));
+  }
+  // One line: its capitals start at y. Returns where they end.
+  function line(p, s, f, px, col, x, y, track) {
+    var n = add(p, "div", "t " + f), lh = Math.ceil(px * 1.4);
+    style(n, s, f, px, col, lh, track);
+    box(n, x, Math.round(y + CAP[f] * px - lh / 2 - base(f) * px));
+    p.last = n;
+    return y + CAP[f] * px;
+  }
+  // the same with the capitals' middle at cy; mid: centred in the room from x, that wide
+  function lineAt(p, s, f, px, col, x, cy, track, mid) {
+    line(p, s, f, px, col, x, cy - CAP[f] * px / 2, track);
+    if (mid) { p.last.style.width = mid + "px"; p.last.style.textAlign = "center"; if (track) { p.last.style.textIndent = (track * px).toFixed(2) + "px"; } }
+    return p.last;
+  }
+  // Text in a width, lines lh apart. Returns where the last line's capitals end.
+  function para(p, s, f, px, col, x, y, w, lh, center) {
+    var n = add(p, "div", "w " + f);
+    style(n, s, f, px, col, lh);
+    box(n, x, 0, w);
+    if (center) { n.style.textAlign = "center"; }
+    p.last = n;
+    n.rows = Math.max(1, Math.round(n.offsetHeight / lh));
+    n.style.top = Math.round(y + CAP[f] * px - lh / 2 - base(f) * px) + "px";
+    return y + (n.rows - 1) * lh + CAP[f] * px;
+  }
+  function paraAt(p, s, f, px, col, x, cy, w, lh) {
+    var end = para(p, s, f, px, col, x, 0, w, lh), n = p.last;
+    n.style.top = (parseInt(n.style.top, 10) + Math.round(cy - end / 2)) + "px";
+  }
+  // A title with its text under it, the pair's middle at cy
+  function pair(p, x, cy, a, pxa, cola, track, gap, b, pxb, colb, w, lh) {
+    var n, end;
+    end = w ? para(p, b, "H", pxb, colb, x, 0, w, lh) : line(p, b, "H", pxb, colb, x, 0);
+    n = p.last;
+    var high = CAP.N * pxa + gap + end, top = cy - high / 2;
+    n.style.top = (parseInt(n.style.top, 10) + Math.round(top + CAP.N * pxa + gap)) + "px";
+    line(p, a, "N", pxa, cola, x, top, track);
+    p.last.sub = n; // the text under it
+    return p.last;
+  }
+  function button(p, kind, s, x, y, w, f, icon) {
+    var h = kind == "red" ? 60 : 46, px = kind == "red" ? 23 : 19, n = press(div(p, kind, x, y, w, h), f);
+    lineAt(n, s, "N", px, WHITE, 0, h / 2, .04, w);
+    if (icon) { // the icon and the words as one group in the middle
+      var t = n.last, tw;
+      t.style.width = "auto"; t.style.textIndent = "0"; tw = t.offsetWidth;
+      t.style.left = Math.round((w - tw - 32) / 2 + 32) + "px";
+      img(n, icon, Math.round((w - tw - 32) / 2), 12, 20, 22);
+    }
+    return n;
+  }
+
+  // ---- What a click leads to ----
+  function outside(url) {
+    for (var i = 0; i < OUTSIDE.length; i++) {
+      if (OUTSIDE[i] == url) {
+        try {
+          if (typeof Client != "undefined" && Client && typeof Client.openExternalBrowser == "function") { Client.openExternalBrowser(url); return; }
+        } catch (e) {}
+        say("Open " + url.replace(/^https:\/\/(www\.)?/, "") + " in your web browser.");
+      }
+    }
+  }
+  function lead(to) { if (to == "discord") { outside(DISCORD); } else { WANT = to; } }
+  // one line at the bottom for a few seconds, when a link can't open by itself
+  function say(s) {
+    var n = div(root, "tag", 0, 0);
+    n.style.zIndex = 60;
+    lineAt(n, s, "H", 19, WHITE, 24, 24);
+    var w = n.last.offsetWidth + 48;
+    box(n, Math.round((W - w) / 2), 770, w, 48);
+    setTimeout(function () { root.removeChild(n); }, 6000);
+  }
+
+  // ---- The map ----
+  function icon(p, map, src, x, y, size, cls, view) {
+    if (view[0] > 1 && cls.indexOf("off") >= 0) { return null; } // moved in, only what it is about shows
+    var cx = Math.round((x - view[1]) * 7.55 * view[0]), cy = Math.round((y - view[2]) * 7.55 * view[0]);
+    var rim = cls.indexOf("on") == 0 ? 3 : 1, n = img(map, src + ".png", cx - size / 2 - rim, cy - size / 2 - rim, size, size, "ci " + cls);
+    if (cls.indexOf("off") < 0) { n.style.zIndex = 2; }
+    return [cx, cy];
+  }
+  function label(map, s, cx, top, high, pad) {
+    var n = div(map, "tag", 0, top, null, high);
+    n.style.zIndex = 3;
+    lineAt(n, s, "H", 17, WHITE, pad, high / 2);
+    var w = n.last.offsetWidth + 2 * pad;
+    box(n, Math.round(cx - w / 2) - 1, top - 1, w, high);
+  }
+  function own(x, y) { return x + (100 - y) < 100; } // the lower left half is the player's
+  function spot(map, view, kind, x, y, size, name, on) {
+    var at = icon(null, map, "c_" + kind + (own(x, y) ? "_b" : "_r"), x, y, size, "rd" + (on ? "" : " off"), view);
+    if (at && name) { label(map, name, at[0], at[1] + size / 2 + 5, 28, 10); }
+  }
+  // o: over (the darkened map with its lit places), view, pins(view), pic, word (the title of its picture), text
+  function drawMap(map, o) {
+    clear(map);
+    var near = S.zoom && o.zoom, z = near ? o.zoom : [1, 50, 50], w = 100 / z[0];
+    var view = [z[0], Math.max(0, Math.min(100 - w, z[1] - w / 2)), Math.max(0, Math.min(100 - w, z[2] - w / 2))];
+    var x = Math.round(-view[1] * 7.55 * z[0]), y = Math.round(-view[2] * 7.55 * z[0]), size = Math.round(755 * z[0]);
+    img(map, near ? "map_l.jpg" : "map_s.jpg", x, y, size, size);
+    img(map, (near ? "n_" : "o_") + o.over + ".png", x, y, size, size);
+    o.pins(view);
+    if (!near) {
+      label(map, "Your base", 755 * .32, 703, 32, 12);
+      label(map, "Enemy base", 755 * .68, 20, 32, 12);
+    }
+    if (o.zoom) {
+      var b = press(div(map, "tag", 15, 15, null, 38), function () { S.zoom = !S.zoom; o.again(); });
+      b.style.zIndex = 4;
+      img(b, near ? "zoom_out.png" : "zoom_in.png", 14, 10, 18, 18);
+      lineAt(b, near ? "Whole map" : "Zoom in", "H", 18, CREAM, 42, 19);
+      b.style.width = (b.last.offsetWidth + 56) + "px";
+    }
+    var s = press(div(map, "shot", 523, 616, 212, 119), function () { openPicture(o); });
+    s.style.zIndex = 4;
+    img(s, o.pic + "_s.jpg", 0, 0, 212, 119);
+    img(div(s, "corner", 182, 0, 30, 30), "grow.png", 7, 7, 16, 16);
+  }
+  function firstMap(map) {
+    var s = S.first, t = STEPS[s];
+    drawMap(map, { over: "s" + s, zoom: t[2], pic: t[3], word: t[0], text: t[1], again: function () { firstMap(map); }, pins: function (v) {
+      var near = v[0] > 1, core = near ? 64 : 40, big = near ? 90 : 54, i, c, all = s == 5;
+      for (i = 0; i < CORES.length; i++) {
+        c = CORES[i];
+        spot(map, v, "core", c[1], c[2], core, "", false);
+        spot(map, v, "core", 99.1 - c[1], 99.6 - c[2], core, all && near ? TURN[c[0]] : "", all);
+      }
+      spot(map, v, "guard", GUARDIAN[0], GUARDIAN[1], big, "", false);
+      spot(map, v, "guard", 99.1 - GUARDIAN[0], 99.6 - GUARDIAN[1], big, all && near ? "Guardian" : "", all);
+      for (i = 0; i < BINDINGS.length; i++) { spot(map, v, "bind", BINDINGS[i][0], BINDINGS[i][1], core, "", s == 3); }
+      for (i = 0; i < WELLS.length; i++) { spot(map, v, "well", WELLS[i][0], WELLS[i][1], core, "", s == 2); }
+      icon(null, map, "c_para", PARASITE[0], PARASITE[1], near ? 76 : 52, "rd" + (s == 4 ? "" : " off"), v);
+      if (s === 0 && near) { label(map, "Your shop", (SHOP[0] - v[1]) * 7.55 * v[0], Math.round((SHOP[1] - v[2]) * 7.55 * v[0]) - 16, 32, 12); }
+    } });
+  }
+  function campMap(map) {
+    var j = S.jungle, c = CAMPS[j];
+    drawMap(map, { over: "j" + j, zoom: c[6] < 0 ? null : [2.2, c[3][c[6]][0], c[3][c[6]][1]], pic: c[5], word: c[0], text: c[1], again: function () { campMap(map); },
+      pins: function (v) {
+        var near = v[0] > 1, i, k, on, small, size;
+        for (i = 0; i < CAMPS.length; i++) {
+          on = i == j; small = i == 5;
+          size = on ? (near ? 100 : small ? 40 : 58) : small ? 30 : 52;
+          for (k = 0; k < CAMPS[i][3].length; k++) {
+            icon(null, map, CAMPS[i][4], CAMPS[i][3][k][0], CAMPS[i][3][k][1], size, (on ? "on" : "off") + (i == 4 ? " rd" : ""), v);
+          }
+        }
+      } });
+  }
+
+  // ---- The picture of a place, large ----
+  function closeWin() { if (win) { root.removeChild(win[0]); root.removeChild(win[1]); win = null; } }
+  function openPicture(o) {
+    closeWin();
+    var shade = div(root, "shade", 0, 0, W, H), n = div(root, "win", 369, 14, 1182, 808), i, c, y;
+    shade.onclick = closeWin;
+    win = [shade, n];
+    img(n, "head.png", 0, 0, 1182, 87);
+    lineAt(n, o.word.toUpperCase(), "M", 30, CREAM, 0, 44, .04, 1182);
+    img(press(div(n, "x", 1117, 21, 44, 44), closeWin), "x.png", 12, 12, 20, 20);
+    if (o.pic == "s_parasite") {
+      for (i = 0; i < 3; i++) {
+        c = div(n, "card", 30 + i * 380, 104, 360, 630);
+        img(c, "para" + (i + 1) + ".jpg", 0, 0, 360, 420);
+        lineAt(c, STAGES[i][0], "N", 34, WHITE, 0, 458, 0, 360);
+        lineAt(c, STAGES[i][1], "H", 22, CREAM, 0, 497, 0, 360);
+        para(c, STAGES[i][2], "H", 19, MUT, 15, 525, 330, 26, true);
+      }
+    } else {
+      img(div(n, "card", 30, 104, 1120, 630), o.pic + ".jpg", 0, 0, 1120, 630);
+    }
+    lineAt(n, o.pic == "s_parasite" ? "It comes back 5 minutes after it dies, and it grows with the match." : o.text, "H", 23, CREAM, 0, 771, 0, 1182);
+  }
+
+  // ---- The pages ----
+  function head(p, t, s) { line(p, s, "H", 21, MUT, 0, line(p, t, "N", 46, WHITE, 0, 41, .04) + 18); }
+  // the list beside a map: rows that choose what it shows
+  function chooser(p, key, rows, draw) {
+    var map = div(p, "map", 701, 40, 755, 755), lines = [], i;
+    function pick(i, far) {
+      S[key] = i; S.zoom = !far;
+      for (var k = 0; k < lines.length; k++) { mark(lines[k].box, "on", k == i); lines[k].num.style.color = k == i ? OR : MUT; lines[k].word.style.color = k == i ? WHITE : CREAM; lines[k].word.sub.style.color = k == i ? CREAM : MUT; }
+      draw(map);
+    }
+    function one(i) {
+      var n = press(div(p, "row", -16, 132 + i * 96, 678, 95), function () { pick(i); });
+      lines.push(rows(n, i)); lines[i].box = n;
+    }
+    for (i = 0; i < 6; i++) { one(i); }
+    return pick;
+  }
+  var PAGES = {
+    first: function (p) {
+      head(p, "Your first match", "Two teams of five. Kill the enemy Guardian to win.");
+      p.pick = chooser(p, "first", function (n, i) {
+        var num = lineAt(n, String(i + 1), "N", 34, MUT, 0, 46, 0, 76);
+        return { num: num, word: pair(n, 76, 47.5, STEPS[i][0], 23, CREAM, .03, 14, STEPS[i][1], 19, MUT, 590, 26) };
+      }, firstMap);
+      p.pick(0, true);
+      button(p, "red", "Play against bots", 0, END - 60, 290, function () { lead("play"); });
+    },
+    jungle: function (p) {
+      head(p, "The jungle", "Monsters live between the lanes. Kill them for vim and power.");
+      p.pick = chooser(p, "jungle", function (n, i) {
+        var num = lineAt(n, CAMPS[i][2], "N", 25, MUT, 0, 46, 0, 100);
+        img(n, CAMPS[i][4] + ".png", 100, 13, 68, 68);
+        return { num: num, word: pair(n, 188, 47.5, CAMPS[i][0], 23, CREAM, .03, 14, CAMPS[i][1], 19, MUT, 480, 26) };
+      }, campMap);
+      p.pick(0, true);
+      line(p, "Times show the first spawn. The big ones return every 5 minutes.", "H", 19, MUT, 0, END - 13);
+    },
+    buffs: function (p) {
+      head(p, "Jungle buffs", "Conquer a camp and its buff is yours for 2:30. The killing blow decides who gets it. You lose it when you die.");
+      var i, b, n, r;
+      function open(i) { return function () { show("jungle"); KEPT.jungle.pick(i); if (i == 4) { openPicture({ pic: "s_parasite", word: CAMPS[4][0] }); } }; }
+      for (i = 0; i < 3; i++) {
+        b = BUFFS[i];
+        n = press(div(p, "card", i * 492, 132, 470, 394), open(i));
+        img(n, CAMPS[i][4] + ".png", 24, 24, 104, 104);
+        pair(n, 150, 76, b[0], 30, b[2], .03, 14, b[1], 19, MUT);
+        div(n, "rule", 0, 151, 470, 1);
+        for (r = 0; r < 2; r++) {
+          lineAt(n, b[3 + r * 2], "N", 34, WHITE, 24, 188 + r * 76);
+          paraAt(n, b[4 + r * 2], "H", 20, CREAM, 150, 190 + r * 76, 300, 26);
+        }
+        div(n, "rule", 0, 303, 470, 1);
+        paraAt(n, b[7], "H", 19, MUT, 24, 350, 425, 26);
+      }
+      n = div(p, "card", 0, 548, 1454, 246);
+      b = press(div(n, "row", 0, 0, 471, 246), open(4));
+      b.style.border = "0";
+      img(b, "c_para.png", 24, 71, 104, 104);
+      pair(b, 150, 123, "The Parasite", 30, "#4fd6cf", .03, 14, "Your whole team gets it", 19, MUT);
+      for (i = 0; i < 3; i++) {
+        r = div(n, "", 471 + i * 328, 0, 327, 246);
+        div(r, "rule", 0, 0, 1, 246);
+        img(r, "para" + (i + 1) + "s.png", 24, 14, 88, 88);
+        lineAt(r, STAGES[i][0], "N", 34, WHITE, 132, 58);
+        para(r, STAGES[i][2], "H", 19, MUT, 24, line(r, STAGES[i][1], "H", 20, CREAM, 24, 118) + 16, 290, 26);
+      }
+    },
+    roles: function (p) {
+      head(p, "Roles", "Your role decides how you earn vim. Any Shaper can take any role.");
+      for (var i = 0, r, n, y; i < 4; i++) {
+        r = ROLES[i];
+        n = div(p, "card", i * 369, 132, 347, 662);
+        img(n, "r_" + r[0].toLowerCase() + ".jpg", 0, 0, 347, 347);
+        y = line(n, r[0], "N", 31, WHITE, 24, 373, .04);
+        y = line(n, r[1], "H", 20, OR, 24, y + 18);
+        para(n, r[2], "H", 20, CREAM, 24, y + 18, 305, 28);
+        div(n, "rule", 24, 558, 299, 1);
+        lineAt(n, r[3], "N", 34, WHITE, 24, 610);
+        paraAt(n, r[4], "H", 18, MUT, 132, 610, 200, 26);
+      }
+    },
+    items: function (p) {
+      head(p, "Vim and items", "Vim is the money of a match. You earn it, then spend it in your base.");
+      function title(s, y) { line(p, s, "H", 23, CREAM, 0, y); var x = p.last.offsetWidth + 18; div(p, "line", x, y + 8, WIDE - x, 1); }
+      function card(b, x, y, w) {
+        var n = div(p, "card go", x, y, w, 114), t;
+        img(n, "i_" + b[0] + ".jpg", 14, 13, 88, 88);
+        t = line(n, b[1], "N", 24, WHITE, 124, 23, .03);
+        t = line(n, b[2], "H", 19, CREAM, 124, t + 13);
+        img(n, "vim.png", 124, Math.round(t + 11), 10, 18);
+        line(n, b[3], "H", 19, GOLD, 142, t + 13);
+        n.onmouseover = function () { openTip(p, n, b, x, y, w + 2); };
+        n.onmouseout = closeTip;
+      }
+      var i;
+      title("Six items to start with", 136);
+      for (i = 0; i < 6; i++) { card(ITEMS[i], i % 3 * 492, 178 + (i > 2 ? 136 : 0), 470); }
+      title("How an item grows", 462);
+      for (i = 0; i < 3; i++) {
+        card(GROW[i], [0, 524, 1049][i], 504, 406);
+        if (i) { img(p, "arrow.png", [0, 444, 969][i], 550, 44, 24); }
+      }
+      var b = div(p, "bar", 0, END - 132, WIDE, 132);
+      lineAt(b, "Not sure what to buy? Pick a guide in the shop. It lists what to buy, in order.", "H", 21, CREAM, 36, 66);
+      button(b, "red", "See the guides", WIDE - 296, 36, 260, function () { lead("guides"); });
+    },
+    keys: function (p) {
+      head(p, "Controls", "These are the keys you start with.");
+      var r, g, k, n, y, x, w, c, s, q, px, hs;
+      for (r = 0; r < 3; r++) {
+        for (g = 0; g < KEYS[r].length; g++) {
+          n = KEYS[r][g]; y = 136 + r * 216; x = n[1];
+          w = n[2].length * 104 - 12;
+          line(p, n[0], "H", 21, CREAM, x, y);
+          q = p.last.offsetWidth + 16;
+          if (q < w - 8) { div(p, "line", x + q, y + 7, w - q, 1); }
+          for (k = 0; k < n[2].length; k++) {
+            c = div(p, "key", x + k * 104, y + 35, 92, 92);
+            img(c, "torn.png", 0, 0, 92, 92).style.opacity = .3;
+            s = n[2][k][0].split("|");
+            px = [];
+            for (q = 0, hs = (s.length - 1) * 10; q < s.length; q++) {
+              px[q] = s[q].length < 3 && s.length == 1 ? 36 : s[q].length == 1 ? 28 : 17;
+              hs += CAP.M * px[q];
+            }
+            for (q = 0, hs = 46 - hs / 2; q < s.length; q++) {
+              lineAt(c, s[q], /\d/.test(s[q]) ? "B" : "M", px[q], CREAM, 0, hs + CAP.M * px[q] / 2, px[q] == 17 ? .03 : 0, 92);
+              hs += CAP.M * px[q] + 10;
+            }
+            if (n[2][k][1]) { lineAt(p, n[2][k][1], "H", 17, CREAM, x + k * 104 - 14, y + 147, 0, 120); }
+          }
+        }
+      }
+      button(p, "red", "Change your keys", WIDE - 280, 619, 280, function () { lead("options"); });
+    },
+    videos: function (p) {
+      head(p, "Videos", "Each video opens in your web browser.");
+      function one(i) {
+        var v = VIDEOS[i], n = press(div(p, "vid", i * 739, 132, 718, 480), function () { outside(v[3]); }), b;
+        img(div(n, "card", 0, 0, 716, 402), v[2], 0, 0, 716, 402);
+        b = div(n, "playb", 317, 160, 82, 82);
+        img(b, "play.png", 32, 26, 26, 30);
+        line(n, v[1], "H", 20, MUT, 0, line(n, v[0], "N", 28, WHITE, 0, 428, .03) + 16);
+      }
+      one(0); one(1);
+      var s = div(p, "bar", 0, END - 110, WIDE, 110);
+      lineAt(s, "Lore, Shapers and clips", "H", 21, CREAM, 36, 55);
+      button(s, "dark", "Our YouTube", WIDE - 266, 32, 230, function () { outside(TUBE); });
+    },
+    fix: function (p) {
+      head(p, "Fix a problem", "Pick what went wrong.");
+      var rows = [], an = div(p, "card", 540, 132, 915, 526), i, s;
+      function pick(i) {
+        S.fix = i;
+        for (var k = 0; k < rows.length; k++) { mark(rows[k], "on", k == i); rows[k].last.style.color = k == i ? OR : CREAM; }
+        clear(an);
+        var f = FIXES[i], y = line(an, f[0], "N", 32, WHITE, 44, 44, .03) + 30;
+        for (k = 0; k < f[1].length; k++) { y = para(an, f[1][k], "H", 21, CREAM, 44, y, 790, 32) + 30; }
+        button(an, "red", f[2], 44, Math.round(y + 6), 280, function () { lead(f[3]); });
+      }
+      function one(i) {
+        rows[i] = press(div(p, "row", 0, 132 + i * 88, 500, 87), function () { pick(i); });
+        lineAt(rows[i], FIXES[i][0], "H", 21, CREAM, 24, 43.5);
+      }
+      for (i = 0; i < FIXES.length; i++) { one(i); }
+      pick(0);
+      s = div(p, "bar", 0, END - 110, WIDE, 110);
+      lineAt(s, "Still stuck?", "H", 21, CREAM, 36, 55);
+      button(s, "dark", "Report a bug", WIDE - 512, 32, 230, function () { lead("bug"); }, "bug.png");
+      button(s, "dark", "Ask on Discord", WIDE - 266, 32, 230, function () { outside(DISCORD); });
+    }
+  };
+
+  // ---- An item's text, as in a match ----
+  function closeTip() { if (pop) { pop.parentNode.removeChild(pop); pop = null; } }
+  function statOf(name) { for (var i = 0; i < STATS.length; i++) { if (STATS[i][0] == name) { return STATS[i]; } } return STATS[0]; }
+  function openTip(p, card, b, x, y, w) {
+    if (pop && pop.card == card) { return; }
+    closeTip();
+    var n = pop = div(p, "pop", 0, 0, 438), f = INFO[b[0]], i, t, k, seen = {};
+    n.card = card;
+    n.style.pointerEvents = "none";
+    line(n, b[4], "H", 17, MUT, 0, 24);
+    n.last.style.left = (415 - n.last.offsetWidth) + "px";
+    t = line(n, b[1], "B", 22, TIER[b[4]], 23, 22) + 17;
+    k = line(n, "Costs", "H", 18, CREAM, 23, t);
+    i = n.last.offsetWidth;
+    img(n, "vim.png", 30 + i, Math.round(t - 2), 9, 16);
+    line(n, b[3], "H", 18, GOLD, 46 + i, t);
+    t = k + 18;
+    for (i = 0; i < f[0].length; i++) {
+      line(n, f[0][i][0], "B", 19, statOf(f[0][i][1])[1], 23, t);
+      k = n.last.offsetWidth;
+      t = line(n, f[0][i][2] || f[0][i][1], "H", 19, CREAM, 30 + k, t) + 16;
+    }
+    for (i = 0; i < f[0].length; i++) {
+      if (!seen[f[0][i][1]]) { seen[f[0][i][1]] = 1; t = para(n, statOf(f[0][i][1])[2], "H", 17, MUT, 23, t, 395, 24) + 12; }
+    }
+    if (f[1]) {
+      t += 6;
+      div(n, "a", 23, Math.round(t), 392, 1).style.background = "#33322f";
+      t = line(n, f[1], "B", 18, "#ffd27a", 23, t + 19) + 14;
+      t = para(n, f[2], "H", 18, CREAM, 23, t, 395, 25) + 12;
+    }
+    t = Math.round(t + 10);
+    x = x + w + 12 + 440 > WIDE ? x - 452 : x + w + 12;
+    box(n, x, Math.round(Math.max(20, Math.min(H - 20 - t, y))), 438, t);
+  }
+
+  // ---- The frame: the topics, and the page of the one in front ----
+  function show(id) {
+    closeTip(); closeWin();
+    if (S.page == id) { return; }
+    if (S.page) { KEPT[S.page].style.display = "none"; }
+    S.page = id;
+    if (!KEPT[id]) { KEPT[id] = div(root, "", LEFT, 0, WIDE, H); PAGES[id](KEPT[id]); } // built at its first opening, then kept
+    KEPT[id].style.display = "block";
+    for (var k in rail) { mark(rail[k].box, "on", k == id); rail[k].word.style.color = k == id ? WHITE : "#cbbda9"; }
+  }
+  function start() {
+    img(root, "page.jpg", 0, 0, W, H + 2);
+    var r = div(root, "rail", 0, 0, 372, H), i;
+    function topic(i) {
+      var t = TOPICS[i], n = press(div(r, "topic", 0, 14 + i * 90, 372, 90), function () { show(t[0]); }), b = div(n, "pic", 21, 12, 64, 64);
+      if (t[3] == "Q" || t[3] == "gear.png") {
+        b.className += " key";
+        if (t[3] == "Q") { lineAt(b, "Q", "M", 30, CREAM, 0, 32, 0, 64); } else { img(b, t[3], 16, 16, 32, 32); }
+      } else {
+        img(b, t[3], 0, 0, 64, 64);
+      }
+      rail[t[0]] = { box: n, word: pair(n, 107, 45, t[1], 21, CREAM, .04, 13, t[2], 17, "#9d968d") };
+    }
+    for (i = 0; i < TOPICS.length; i++) { topic(i); }
+    div(r, "rule", 0, 746, 372, 1);
+    var bug = press(div(r, "topic", 0, 747, 372, 90), function () { lead("bug"); });
+    img(bug, "bug.png", 38, 27, 32, 36);
+    pair(bug, 107, 45, "Report a bug", 21, CREAM, .04, 13, "Goes straight to the team", 17, "#9d968d");
+    show("first");
+  }
+
+  // ---- The view ----
+  function fit() {
+    var w = window.innerWidth || W, h = window.innerHeight || H, z = Math.min(w / W, h / H);
+    document.body.style.zoom = z;
+    box(root, Math.floor((w / z - W) / 2), Math.floor((h / z - H) / 2), W, H);
+  }
+  window.onresize = fit;
+  document.onkeydown = function (e) { if (e.keyCode == 27) { closeWin(); } };
+  document.ondragstart = function () { return false; };
+  fit();
+  start();
+  STATE = "ok";
+  window.dgAsk = function () { var w = WANT; WANT = ""; return (window.dgErr ? "error: " + window.dgErr : STATE) + "|" + w; };
+  window.dgShow = function (id) { if (PAGES[id]) { show(id); } };
+}());
+</script>
+</body>
+</html>

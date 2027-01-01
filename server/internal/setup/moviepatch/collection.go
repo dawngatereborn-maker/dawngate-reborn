@@ -44,7 +44,9 @@ var Collection = Spec{What: "the Collection's items", Source: "game/Data/code.sn
 		{Class: "CollectionGuides", CharID: 2054, Depth: 2054, Tags: CollGuidesTags},
 		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags},
 		{Class: "LeaderboardPage", CharID: 2056, Depth: 2056, Tags: LeaderboardPageTags},
-		{Class: "RankBadge", CharID: 2057, Depth: 2057, Tags: RankBadgeTags}},
+		{Class: "RankBadge", CharID: 2057, Depth: 2057, Tags: RankBadgeTags},
+		{Class: "HelpPage", CharID: 2058, Depth: 2058, Tags: HelpPageTags},
+		{Class: "BugReport", CharID: 2059, Depth: 2059, Tags: BugReportTags}},
 	Extra: []snap.File{{Name: RoleVimSettingsPath, Data: RoleVimSettings(false)}}}
 
 // ProfilePageTags are the Profile page's four tags (client_ui/profile/ProfilePage.as: the server's common/profile.html in
@@ -71,6 +73,22 @@ var RankBadgeTags = mustHex(rankBadgeTagsHex)
 
 //go:embed rankbadge_tags.hex
 var rankBadgeTagsHex string
+
+// HelpPageTags are the Help page's four tags (client_ui/help/HelpPage.as: the server's common/help.html in the Help
+// screen, in the place of the 2014 page and its two Flash videos): DefineSprite 2058, DoABC (the class), SymbolClass
+// 2058 -> HelpPage, PlaceObject3 of 2058 at depth 2058 without an instance name.
+var HelpPageTags = mustHex(helpPageTagsHex)
+
+//go:embed helppage_tags.hex
+var helpPageTagsHex string
+
+// BugReportTags are the Bug Report window's four tags (client_ui/bugreport/BugReport.as: the server's common/bug.html
+// behind the top bar's bug button; its report goes up the UI channel, package bugreport): DefineSprite 2059, DoABC (the
+// class), SymbolClass 2059 -> BugReport, PlaceObject3 of 2059 at depth 2059 without an instance name.
+var BugReportTags = mustHex(bugReportTagsHex)
+
+//go:embed bugreport_tags.hex
+var bugReportTagsHex string
 
 // CollGuidesTags are the Collection > Guides editor's four tags (client_ui/collection, CollectionGuides: the shop
 // rework's pre-match guide builder over the UI channel's guides.*, server/internal/guides): DefineSprite 2054, DoABC

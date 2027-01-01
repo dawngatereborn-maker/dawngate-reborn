@@ -521,10 +521,12 @@ def main(argv):
                                                                   ("CollectionGuides", 2054, 2054),
                                                                   ("ProfilePage", 2055, 2055),
                                                                   ("LeaderboardPage", 2056, 2056),
-                                                                  ("RankBadge", 2057, 2057)],
+                                                                  ("RankBadge", 2057, 2057),
+                                                                  ("HelpPage", 2058, 2058),
+                                                                  ("BugReport", 2059, 2059)],
           "the collection spec's classes: CollectionItems 2000/2000, LobbyReady 2001/2001, LeaderboardRating 2002/2002, "
           "ProfileModes 2003/2003, CollectionGuides 2054/2054, ProfilePage 2055/2055, "
-          "LeaderboardPage 2056/2056, RankBadge 2057/2057")
+          "LeaderboardPage 2056/2056, RankBadge 2057/2057, HelpPage 2058/2058, BugReport 2059/2059")
     ltags = plm.read_tags(parts[1].tags)
     lt = plm.tags_of(ltags, 0, len(ltags))
     check([c for c, *_ in lt] == [39, 82, 76, 70] and lt[-1][3] == len(ltags) and
@@ -594,14 +596,32 @@ def main(argv):
           all(s in ktags for s in (b"ranks.get", b"ranks.state", b"mcProfile", b"m_glickoText", b"Channel/dgchannel.json",
                                    b"img://UI/Scaleform/Menu/ranks/")),
           "rankbadge_tags.hex: DefineSprite, DoABC, SymbolClass 2057 -> RankBadge, PlaceObject3 at 2057, over the UI channel")
+    # the Help page: the next class (character and depth 2058)
+    etags = plm.read_tags(next(p.tags for p in parts if p.class_name == "HelpPage"))
+    et = plm.tags_of(etags, 0, len(etags))
+    check([c for c, *_ in et] == [39, 82, 76, 70] and et[-1][3] == len(etags) and
+          plm._pairs(etags, et[2][2], et[2][3]) == [(2058, "HelpPage")] and
+          etags[et[3][2]:et[3][3]] == bytes([0x06, 0]) + struct.pack("<HH", 2058, 2058) + b"\0" and
+          all(s in etags for s in (b"/help.html?embed=1", b"maxis.WebView", b"HelpView", b"dgAsk",
+                                   b"Battlegrounds/dgweb.json")) and b"dgchannel.json" not in etags,
+          "helppage_tags.hex: DefineSprite, DoABC, SymbolClass 2058 -> HelpPage, PlaceObject3 at 2058, no UI channel")
+    # the Bug Report window: the next class (character and depth 2059)
+    xtags = plm.read_tags(next(p.tags for p in parts if p.class_name == "BugReport"))
+    xt = plm.tags_of(xtags, 0, len(xtags))
+    check([c for c, *_ in xt] == [39, 82, 76, 70] and xt[-1][3] == len(xtags) and
+          plm._pairs(xtags, xt[2][2], xt[2][3]) == [(2059, "BugReport")] and
+          xtags[xt[3][2]:xt[3][3]] == bytes([0x06, 0]) + struct.pack("<HH", 2059, 2059) + b"\0" and
+          all(s in xtags for s in (b"/bug.html?embed=1", b"maxis.WebView", b"mcButtonBug", b"dgAsk", b"bug.report",
+                                   b"Battlegrounds/dgweb.json", b"Channel/dgchannel.json")),
+          "bugreport_tags.hex: DefineSprite, DoABC, SymbolClass 2059 -> BugReport, PlaceObject3 at 2059")
     # no two classes of ours share an id in one movie, and none takes an id the released client uses in the same movie
     # (v1.1.8: UIRuntime 2000-2006, ItemShopUI 2000-2001; ours of the public code keep theirs)
     for spec, taken in (("collection", {2004, 2005, 2006}), ("itemshop", {2001})):
         used = [p.char_id for p in plm.SPECS[spec].parts()]
         check(len(set(used)) == len(used) and not taken & set(used), f"{spec}: class ids {used} are free of clashes")
-    check(plm.spec_tags(cs) == ctags + ltags + rtags + ptags + gtags + wtags,
+    check(plm.spec_tags(cs) == ctags + ltags + rtags + ptags + gtags + wtags + btags + ktags + etags + xtags,
           "the collection spec's tags: the Collection's, the lobby's, the Leaderboard's, the Profile's, the guide editor's, "
-          "then the Profile page's")
+          "the Profile page's, the Leaderboard page's, the rank badge's, the Help page's, then the Bug Report window's")
     # the shop rework in the shop's movie: ShopGuides (2051) and ShopBrowse (2052) after ShopRefund
     sparts = plm.SPECS["itemshop"].parts()
     check([(p.class_name, p.char_id, p.depth) for p in sparts][-2:] == [("ShopGuides", 2051, 2051), ("ShopBrowse", 2052, 2052)],
@@ -658,8 +678,8 @@ def main(argv):
             ok = [alc.main([tmp, "profile"]), alc.main([tmp, "profile"])]
             s = snap.Snap(os.path.join(tmp, alc.NAME))
             ids, names, _, _ = plm.scan(zlib.decompress(s.read(s.entries[0])[8:]))
-            check(ok == [0, 0] and {2000, 2001, 2055} <= ids and {"CollectionItems", "LobbyReady", "ProfilePage"} <= names,
-                  "add_live_classes: ProfilePage added to the last archive's movie, its own classes kept, run twice")
+            check(ok == [0, 0] and {2000, 2001, 2055, 2058, 2059} <= ids and {"CollectionItems", "LobbyReady", "ProfilePage", "HelpPage", "BugReport"} <= names,
+                  "add_live_classes: ProfilePage, HelpPage and BugReport added to the last archive's movie, its own classes kept, run twice")
             with open(os.path.join(tmp, "zz_zzLive.snap"), "wb") as f:
                 f.write(plm.pack_bytes([(ui, plm.patch_movie(new, wtags, alc.Only("taken", parts[5:6])))]))
             before = open(os.path.join(tmp, alc.NAME), "rb").read()

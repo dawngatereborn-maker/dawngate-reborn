@@ -246,6 +246,8 @@ default_rules =
 ;                           https://example.org/reborn-api (the button opens <address>/join/<code>). Empty: no button
 ;   discord_webhook_crash   a line per crash report a player sent: only this one, never discord_webhook. Use a
 ;                           private channel: it holds what the player typed
+;   discord_webhook_bug     a forum that gets a thread per bug report a player sent: only this one, never
+;                           discord_webhook. Use a private forum: it holds what the player typed
 discord_webhook =
 discord_webhook_queue =
 discord_webhook_result =
@@ -254,6 +256,7 @@ discord_webhook_lobby =
 discord_lobby_style = card
 discord_lobby_join =
 discord_webhook_crash =
+discord_webhook_bug =
 
 ; The queue message: the id of a role it pings (empty: none), at most every discord_ping_cooldown and not when the
 ; match starts within discord_ping_min_wait anyway; discord_queue_edit on: one message edited live, off: a new post
@@ -317,7 +320,7 @@ var manifest *archive.Manifest
 
 var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "gateway_port", "shaper_select", "dedicated", "signup",
 	"signups_per_address", "log_days", "web_port", "web_domain", "web_email", "web_proxy", "folder", "zip", "server_flags",
-	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_webhook_lobby", "discord_webhook_crash", "discord_lobby_style", "discord_lobby_join", "discord_queue_ping",
+	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_webhook_lobby", "discord_webhook_crash", "discord_lobby_style", "discord_lobby_join", "discord_webhook_bug", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
 	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "rematch", "map", "custom_maps",
 	"match_record", "rating_leaderboard", "show_rating", "rank_badges", "issues", "rule_presets", "default_rules",

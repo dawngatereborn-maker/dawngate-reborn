@@ -18,6 +18,7 @@ type discordFlags struct {
 	webhook, queue, result, srv, png *string
 	lobby, lobbyStyle, lobbyJoin     *string
 	crash                            *string
+	bug                              *string
 }
 
 // addDiscordFlags declares the flags on fs.
@@ -31,6 +32,7 @@ func addDiscordFlags(fs *flag.FlagSet) *discordFlags {
 	d.lobbyStyle = fs.String("discord-lobby-style", "card", "how a public custom game is posted: card (a picture of both teams, the time it is open or running, the Join button) or text (one line)")
 	d.lobbyJoin = fs.String("discord-lobby-join", "", "the card's Join button: this server's public https address up to its account API (--reborn-api-port), e.g. https://example.org/reborn-api; the button opens <address>/join/<code>; empty = no button")
 	d.crash = fs.String("discord-webhook-crash", "", "the Discord webhook for a line per crash report a player sent (use a private channel: it holds what the player typed); only this one, never --discord-webhook; empty = none")
+	d.bug = fs.String("discord-webhook-bug", "", "the webhook of a Discord forum that gets a thread per bug report a player sent (use a private forum: it holds what the player typed); only this one, never --discord-webhook; empty = none")
 	d.png = fs.String("discord-queue-ping", "", "a Discord role id the queue message pings (empty = no ping)")
 	fs.DurationVar(&d.s.PingCooldown, "discord-ping-cooldown", d.s.PingCooldown, "the queue message pings the role at most this often")
 	fs.DurationVar(&d.s.PingMinWait, "discord-ping-min-wait", d.s.PingMinWait, "no ping when the match starts sooner than this anyway")
@@ -45,7 +47,7 @@ func addDiscordFlags(fs *flag.FlagSet) *discordFlags {
 // settings checks the flags (the error names the flag, never a URL).
 func (d *discordFlags) settings() (discordhook.Settings, error) {
 	s := d.s
-	s.URLs = discordhook.URLs{Default: *d.webhook, Queue: *d.queue, Result: *d.result, Server: *d.srv, Lobby: *d.lobby, Crash: *d.crash}
+	s.URLs = discordhook.URLs{Default: *d.webhook, Queue: *d.queue, Result: *d.result, Server: *d.srv, Lobby: *d.lobby, Crash: *d.crash, Bug: *d.bug}
 	s.PingRole = *d.png
 	var err error
 	if s.Names, err = discordhook.ParseOnOff(*d.names); err != nil {

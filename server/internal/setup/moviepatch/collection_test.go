@@ -470,7 +470,7 @@ func TestRoleVimArchive(t *testing.T) {
 
 func TestProfilePageTags(t *testing.T) {
 	// DefineSprite 2055, DoABC "profilepage", SymbolClass 2055 -> ProfilePage, PlaceObject3 at depth 2055
-	p := Collection.More[len(Collection.More)-3]
+	p := partNamed(t, "ProfilePage")
 	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
 	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
 		t.Fatalf("profilepage_tags.hex: %d tags, %v", len(tags), err)
@@ -502,7 +502,7 @@ func TestProfilePageTags(t *testing.T) {
 
 func TestLeaderboardPageTags(t *testing.T) {
 	// DefineSprite 2056, DoABC "leaderboardpage", SymbolClass 2056 -> LeaderboardPage, PlaceObject3 at depth 2056
-	p := Collection.More[len(Collection.More)-2]
+	p := partNamed(t, "LeaderboardPage")
 	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
 	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
 		t.Fatalf("leaderboardpage_tags.hex: %d tags, %v", len(tags), err)
@@ -534,7 +534,7 @@ func TestLeaderboardPageTags(t *testing.T) {
 
 func TestRankBadgeTags(t *testing.T) {
 	// DefineSprite 2057, DoABC "rankbadge", SymbolClass 2057 -> RankBadge, PlaceObject3 at depth 2057
-	p := Collection.More[len(Collection.More)-1]
+	p := partNamed(t, "RankBadge")
 	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
 	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
 		t.Fatalf("rankbadge_tags.hex: %d tags, %v", len(tags), err)
@@ -629,5 +629,78 @@ func TestBuildCollection854(t *testing.T) {
 		if err := os.WriteFile(p+".content.json", js, 0o644); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// the front end movie's class of that name
+func partNamed(t *testing.T, class string) Part {
+	t.Helper()
+	for _, p := range Collection.More {
+		if p.Class == class {
+			return p
+		}
+	}
+	t.Fatalf("Collection has no %s", class)
+	return Part{}
+}
+
+func TestHelpPageTags(t *testing.T) {
+	// DefineSprite 2058, DoABC "helppage", SymbolClass 2058 -> HelpPage, PlaceObject3 at depth 2058
+	p := partNamed(t, "HelpPage")
+	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
+	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
+		t.Fatalf("helppage_tags.hex: %d tags, %v", len(tags), err)
+	}
+	for i, code := range []int{39, 82, 76, 70} {
+		if tags[i].code != code {
+			t.Errorf("tag %d: code %d, want %d", i, tags[i].code, code)
+		}
+	}
+	// the page and its question, the screen, the game's web view, the web root's file, the top bar's buttons
+	for _, s := range []string{"/help.html?embed=1", "dgAsk", "HelpView", "bodyView", "maxis.WebView",
+		WebRootPath[len("UI/Scaleform/"):], "OnMainOptionClicked", "OnSettingsClicked"} {
+		if !bytes.Contains(p.Tags, []byte(s)) {
+			t.Errorf("the class lacks %q", s)
+		}
+	}
+	if bytes.Contains(p.Tags, []byte("dgchannel.json")) {
+		t.Error("the class opens a UI channel connection of its own")
+	}
+	ps, err := pairs(p.Tags, tags[2].start, tags[2].end)
+	if err != nil || len(ps) != 1 || ps[0] != (pair{2058, "HelpPage"}) || p.CharID != 2058 {
+		t.Errorf("SymbolClass %+v, %v: want 2058 -> HelpPage", ps, err)
+	}
+	d := p.Tags[tags[3].start:tags[3].end]
+	if !bytes.Equal(d, cat([]byte{0x06, 0}, u16s(2058, 2058), []byte{0})) || p.Depth != 2058 {
+		t.Errorf("PlaceObject3 %x: not character 2058 at depth 2058 without a name", d)
+	}
+}
+
+func TestBugReportTags(t *testing.T) {
+	// DefineSprite 2059, DoABC "bugreport", SymbolClass 2059 -> BugReport, PlaceObject3 at depth 2059
+	p := partNamed(t, "BugReport")
+	tags, err := tagsOf(p.Tags, 0, len(p.Tags))
+	if err != nil || len(tags) != 4 || tags[3].end != len(p.Tags) {
+		t.Fatalf("bugreport_tags.hex: %d tags, %v", len(tags), err)
+	}
+	for i, code := range []int{39, 82, 76, 70} {
+		if tags[i].code != code {
+			t.Errorf("tag %d: code %d, want %d", i, tags[i].code, code)
+		}
+	}
+	// the page, the top bar's button, the player's name, the game's web view, the web root's file, the UI channel's calls
+	for _, s := range []string{"/bug.html?embed=1", "dgAsk", "mcButtonBug", "MaxisChat.GetLocalUser", "maxis.WebView",
+		WebRootPath[len("UI/Scaleform/"):], "bug.report", "bug.sent", "bug.failed", "dgchannel.json"} {
+		if !bytes.Contains(p.Tags, []byte(s)) {
+			t.Errorf("the class lacks %q", s)
+		}
+	}
+	ps, err := pairs(p.Tags, tags[2].start, tags[2].end)
+	if err != nil || len(ps) != 1 || ps[0] != (pair{2059, "BugReport"}) || p.CharID != 2059 {
+		t.Errorf("SymbolClass %+v, %v: want 2059 -> BugReport", ps, err)
+	}
+	d := p.Tags[tags[3].start:tags[3].end]
+	if !bytes.Equal(d, cat([]byte{0x06, 0}, u16s(2059, 2059), []byte{0})) || p.Depth != 2059 {
+		t.Errorf("PlaceObject3 %x: not character 2059 at depth 2059 without a name", d)
 	}
 }

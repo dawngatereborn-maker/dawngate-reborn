@@ -1163,6 +1163,7 @@ func start(cfg config) (*instance, error) {
 	if cfg.dataDir != "" { // the crash reports players choose to send (crash.go)
 		httpSrv.SetCrash(crashReports(cfg.dataDir, in.discord.Hook(discordhook.Crash), log, time.Now))
 	}
+	wireBugReports(cfg.dataDir, ui, in.discord.Hook(discordhook.Bug), bz.PersonaName, log, time.Now)
 	bz.SetResultPosts(blaze.ResultPosts{Hook: in.discord.Hook(discordhook.Result), Settings: cfg.discord, Image: draw})
 	bz.SetDiscordQueue(blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord)) // DISCORD2b
 	in.stopLobbies = bz.StopDiscordLobbies                                                     // LOBBYPOST

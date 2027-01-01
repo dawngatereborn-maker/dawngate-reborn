@@ -22,7 +22,7 @@ import (
 // The files in www/ are our own content (the originals came from EA's CDN). The builders below serve
 // them when --www has no file of the same path.
 
-//go:embed www/home.html www/history.html www/profile.html www/leaderboard.html www/match.js www/match.css www/dynamic_strings.xml www/dynamic_lore.xml
+//go:embed www/home.html www/history.html www/profile.html www/leaderboard.html www/match.js www/match.css www/help.html www/bug.html www/dynamic_strings.xml www/dynamic_lore.xml
 var wwwFiles embed.FS
 
 // DynamicLoreXMLPath is the archive path of the lore XML inside dynamic_lore.snap: Config.package's
@@ -97,3 +97,11 @@ func ProfilePage() []byte { return withMatch("profile.html") }
 // LeaderboardPage is our leaderboard.html beside home.html (<com>/leaderboard.html): the Leaderboard screen's body
 // (client_ui/leaderboard, LeaderboardPage.as shows it over the screen's own list), from leaderboard.json.
 func LeaderboardPage() []byte { return wwwFile("leaderboard.html") }
+
+// HelpPage is our help.html beside home.html (<com>/help.html): the Help screen (client_ui/help, HelpPage.as shows it). It
+// asks the server for nothing but its own pictures (help-art).
+func HelpPage() []byte { return wwwFile("help.html") }
+
+// BugPage is our bug.html beside home.html (<com>/bug.html): the Bug Report window (client_ui/bugreport). It reads the
+// player's last match from games.json; the report itself goes through the class, not from here.
+func BugPage() []byte { return wwwFile("bug.html") }

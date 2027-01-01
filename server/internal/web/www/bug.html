@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Dawngate - Bug Report</title>
+<!--
+  The Bug Report window: the player says what went wrong, and the report goes to the server's team
+  (client_ui/bugreport/BugReport.as shows it over the menus, and sends what it holds over the UI channel).
+
+  To the class: window.dgAsk() answers "<state>|<order>". The state is "ok" once the window stands, "error: <text>" when its
+  script failed. The orders are "send" and "close".
+    dgBug(name, draft)   once, when it opens: the player's name, and what dgReport gave when it was last closed (or null)
+    dgReport()           what the player wrote, as JSON: {what, before, where, match, key}
+    dgSent(number)       the server has it
+    dgFailed(why)        it hasn't: "busy" when the player sent too many, else the connection
+  The player's last match comes from the server's games.json. Nothing else is read or sent.
+
+  Same rules as help.html: self-contained, ES5, no flexbox, no inline SVG, no WebP (the web view is a 2011 WebKit).
+  The layout is 1307 x 760 units and zooms to fit the view.
+-->
+<style type="text/css">
+  html, body { margin: 0; padding: 0; background: #1b1313; }
+  body { overflow: hidden; cursor: default; color: #e6dccd; font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 20px;
+         -webkit-user-select: none; user-select: none; }
+  img { border: 0; display: block; position: absolute; }
+  #page { position: absolute; overflow: hidden; background: #1b1313; }
+  .a { position: absolute; }
+  .t { position: absolute; white-space: nowrap; }
+  .w { position: absolute; }
+  .N, .M { font-family: MasonSansAlternate, "DG Mason", Cinzel, Georgia, serif; }
+  /* never a bold font-weight here: the client installs the regular cuts only and takes another font for a bold one */
+  .N, .M, .H { font-weight: normal; }
+  .M { -webkit-text-stroke: .6px; }
+  .go { cursor: pointer; }
+  .panel { background: #0c0505; }
+  .x:hover { background: rgba(255, 255, 255, .12); }
+  .bar:hover { background: rgba(255, 255, 255, .14); }
+  .stone { background: url(help-art/stone.jpg) no-repeat 0 0; background-size: 100% 100%; }
+  .stone:hover { -webkit-box-shadow: inset 0 0 0 1px rgba(224, 204, 177, .5); box-shadow: inset 0 0 0 1px rgba(224, 204, 177, .5); }
+  .link:hover { text-decoration: underline; }
+  .fault { background: #8f2417; }
+  .rule { background: #2c2626; }
+  textarea { position: absolute; display: block; margin: 0; padding: 14px 18px; border: 1px solid #45413e; background: #000000; color: #e6dccd; resize: none;
+             font-family: "Hybrid Medium", "DG Hybrid", "PT Sans", Arial, sans-serif; font-size: 22px; line-height: 30px; outline: 0;
+             -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-border-radius: 0; border-radius: 0; -webkit-user-select: text; user-select: text; }
+  textarea:focus { border-color: #9d958c; }
+</style>
+</head>
+<body>
+<div id="page"></div>
+<script type="text/javascript">
+  window.onerror = function (text, file, line) { if (!window.dgErr) { window.dgErr = String(text).replace(/[|]/g, " ").substr(0, 160) + " (" + line + ")"; } return false; };
+  window.dgAsk = function () { return (window.dgErr ? "error: " + window.dgErr : "") + "|"; };
+</script>
+<script type="text/javascript">
+(function () {
+  var W = 1307, H = 760, LEFT = 63, RIGHT = 844;  // the window; the left edges of its two columns
+  var LEAST = 10, WHAT = 1000, BEFORE = 500;      // letters: the server's own limits (package bugreport)
+  var CREAM = "#e6dccd", MUT = "#aba196", DIM = "#9d968d", WHITE = "#ffffff", OR = "#ff6a26";
+  var CAP = { N: .622, M: .622, H: .7 };          // a capital's height, in the letter size
+  var ART = "help-art/", DISCORD = "https://discord.gg/uwxGg4FZDA";
+  var PLACES = [["match", "In a match"], ["menus", "In the menus"], ["launcher", "In the launcher"], ["else", "Somewhere else"]];
+  var OFFLINE = "Not sent. Your text is safe. Check your connection, then press Send again.";
+  var BUSY = "Not sent. You sent a few reports already. Your text is safe, so try again in an hour.";
+  var SHORT = "Write a few words first, so the team knows what to look for.";
+  var NODISCORD = "Open discord.gg/uwxGg4FZDA in your web browser.";
+  var WANT = "", STATE = "", BASE = {}, root = document.getElementById("page");
+  // the report: its text, the place, the last match (null: none known), whether it goes along, and a key of its own, by
+  // which the server knows a report that is sent twice
+  var R = { what: "", before: "", where: "menus", match: null, along: true, key: "" }, sending = false;
+  var what = null, before = null, ui = {};
+
+  // ---- Small tools ----
+  function add(p, tag, cls) { var n = document.createElement(tag); if (cls) { n.className = cls; } p.appendChild(n); return n; }
+  function clear(n) { while (n.firstChild) { n.removeChild(n.firstChild); } return n; }
+  function box(n, x, y, w, h) { var s = n.style; s.left = x + "px"; s.top = y + "px"; if (w != null) { s.width = w + "px"; } if (h != null) { s.height = h + "px"; } return n; }
+  function div(p, cls, x, y, w, h) { return box(add(p, "div", "a " + cls), x, y, w, h); }
+  function img(p, src, x, y, w, h, cls) { var n = add(p, "img", cls || ""); n.src = ART + src; n.alt = ""; return box(n, x, y, w, h); }
+  function press(n, f) { n.className += " go"; n.onclick = function () { f(); return false; }; return n; }
+  function mark(n, cls, on) { var c = (" " + n.className + " ").replace(" " + cls + " ", " "); n.className = (c + (on ? cls : "")).replace(/^ +| +$/g, ""); }
+
+  // How far below the middle of its line box a font's baseline lies, in the letter size: measured once for each
+  function base(f) {
+    if (BASE[f] == null) {
+      var d = add(document.body, "div", "a " + f), b;
+      d.style.fontSize = "100px"; d.style.lineHeight = "200px"; d.style.whiteSpace = "nowrap"; d.style.visibility = "hidden";
+      d.appendChild(document.createTextNode("H"));
+      b = add(d, "span", ""); b.style.display = "inline-block"; b.style.width = "1px"; b.style.height = "0"; b.style.verticalAlign = "baseline";
+      BASE[f] = (b.offsetTop + b.offsetHeight - 100) / 100;
+      document.body.removeChild(d);
+    }
+    return BASE[f];
+  }
+  function style(n, s, f, px, col, lh, track) {
+    var t = n.style; t.fontSize = px + "px"; t.lineHeight = lh + "px"; t.color = col;
+    if (track) { t.letterSpacing = (track * px).toFixed(2) + "px"; }
+    n.appendChild(document.createTextNode(s));
+  }
+  // One line: its capitals start at y. Returns where they end.
+  function line(p, s, f, px, col, x, y, track) {
+    var n = add(p, "div", "t " + f), lh = Math.ceil(px * 1.4);
+    style(n, s, f, px, col, lh, track);
+    box(n, x, Math.round(y + CAP[f] * px - lh / 2 - base(f) * px));
+    p.last = n;
+    return y + CAP[f] * px;
+  }
+  // The same with the capitals' middle at cy; mid: centred in the room from x, that wide
+  function lineAt(p, s, f, px, col, x, cy, track, mid) {
+    line(p, s, f, px, col, x, cy - CAP[f] * px / 2, track);
+    if (mid) { p.last.style.width = mid + "px"; p.last.style.textAlign = "center"; if (track) { p.last.style.textIndent = (track * px).toFixed(2) + "px"; } }
+    return p.last;
+  }
+  // Text in a width, lines lh apart. Returns where the last line's capitals end.
+  function para(p, s, f, px, col, x, y, w, lh, center) {
+    var n = add(p, "div", "w " + f);
+    style(n, s, f, px, col, lh);
+    box(n, x, 0, w);
+    if (center) { n.style.textAlign = "center"; }
+    p.last = n;
+    n.rows = Math.max(1, Math.round(n.offsetHeight / lh));
+    n.style.top = Math.round(y + CAP[f] * px - lh / 2 - base(f) * px) + "px";
+    return y + (n.rows - 1) * lh + CAP[f] * px;
+  }
+  function paraAt(p, s, f, px, col, x, cy, w, lh) {
+    var end = para(p, s, f, px, col, x, 0, w, lh), n = p.last;
+    n.style.top = (parseInt(n.style.top, 10) + Math.round(cy - end / 2)) + "px";
+  }
+
+  function discord(fault) {
+    try {
+      if (typeof Client != "undefined" && Client && typeof Client.openExternalBrowser == "function") { Client.openExternalBrowser(DISCORD); return; }
+    } catch (e) {}
+    fault(NODISCORD);
+  }
+  function trim(s) { return s.replace(/^\s+|\s+$/g, ""); }
+  function ready() { return trim(R.what).length >= LEAST; }
+  function ago(sec) {
+    var n = Math.floor(sec / 60), word = "minute";
+    if (n < 1) { return "just now"; }
+    if (n >= 60) { n = Math.floor(n / 60); word = "hour"; if (n >= 24) { n = Math.floor(n / 24); word = "day"; } }
+    return n + " " + word + (n == 1 ? "" : "s") + " ago";
+  }
+  function word(n, s) { n.firstChild.nodeValue = s; }
+
+  // ---- The window's frame ----
+  function frame(a, af, b, bf) {
+    clear(root);
+    img(root, "head.png", 0, 0, W, 87);
+    lineAt(root, "BUG REPORT", "M", 30, CREAM, 0, 45, .04, W);
+    img(press(div(root, "x", 1242, 21, 44, 44), close), "x.png", 12, 12, 20, 20);
+    var p = div(root, "panel", 31, 105, 1245, 550);
+    img(root, "bug_strip.jpg", 0, 669, W, 91);
+    ui.a = lineAt(press(div(root, "bar", 309, 697, 169, 41), af), a, "M", 23, WHITE, 0, 20.5, .04, 169);
+    lineAt(press(div(root, "bar", 829, 697, 169, 41), bf), b, "M", 23, WHITE, 0, 20.5, .04, 169);
+    return p;
+  }
+  function close() { WANT = "close"; }
+
+  // ---- The form ----
+  function field(key, most, h) {
+    var n = add(root, "textarea", "");
+    n.maxLength = most;
+    n.setAttribute("spellcheck", "false");
+    n.value = R[key];
+    box(n, LEFT, 0, 741, h);
+    n.oninput = function () {
+      if (n.value.length > most) { n.value = n.value.substr(0, most); } // a browser without maxlength for it
+      R[key] = n.value;
+      if (ui.fault && ready()) { fault(""); }
+      state();
+    };
+    return n;
+  }
+  // the count, and SEND as dim as it is useless
+  function state() {
+    word(ui.count, R.what.length + " / " + WHAT);
+    ui.count.style.left = (LEFT + 741 - ui.count.offsetWidth) + "px";
+    word(ui.a, sending ? "SENDING" : "SEND");
+    ui.a.style.opacity = ready() && !sending ? 1 : .42;
+  }
+  // a line of red at the panel's foot; the boxes make room for it
+  function fault(s) {
+    var up = s ? 46 : 0;
+    if (ui.fault) { root.removeChild(ui.fault); ui.fault = null; }
+    if (s) { ui.fault = div(root, "fault", 31, 609, 1245, 46); lineAt(ui.fault, s, "H", 19, WHITE, 0, 23, 0, 1245); }
+    box(what, LEFT, 174, 741, 240 - up);
+    box(before, LEFT, 474 - up, 741, 145);
+    ui.ask.style.top = (ui.ask.at - up) + "px";
+    ui.may.style.top = (ui.may.at - up) + "px";
+    ui.player.style.top = (ui.player.at - up) + "px";
+  }
+  function at(n) { n.at = parseInt(n.style.top, 10); return n; }
+  function form() {
+    frame("SEND", send, "CANCEL", close);
+    lineAt(root, "What went wrong?", "H", 23, CREAM, LEFT, 149);
+    ui.count = lineAt(root, "0", "H", 17, DIM, LEFT, 152);
+    what = field("what", WHAT, 240);
+    ui.ask = at(lineAt(root, "What did you do just before?", "H", 23, CREAM, LEFT, 450));
+    ui.may = at(lineAt(root, "You can leave this empty", "H", 17, DIM, LEFT, 452));
+    ui.may.style.left = (LEFT + 741 - ui.may.offsetWidth) + "px";
+    before = field("before", BEFORE, 145);
+    lineAt(root, "Where did it happen?", "H", 23, CREAM, RIGHT, 149);
+    ui.places = [];
+    for (var i = 0; i < PLACES.length; i++) { place(i); }
+    pick(R.where);
+    lineAt(root, "Sent with your report", "H", 23, CREAM, RIGHT, 318);
+    ui.along = div(root, "", RIGHT, 340, 402, 240);
+    along();
+    ui.player = at(press(lineAt(root, "Report a player instead", "H", 19, OR, RIGHT, 598), function () { discord(fault); }));
+    ui.player.className += " link";
+    ui.fault = null;
+    fault("");
+    state();
+  }
+  function place(i) {
+    var n = press(div(root, "stone", RIGHT + (i % 2) * 205, 174 + (i > 1 ? 56 : 0), 195, 46), function () { pick(PLACES[i][0]); });
+    ui.places[i] = lineAt(n, PLACES[i][1].toUpperCase(), "M", 17, CREAM, 0, 23, .04, 195);
+  }
+  function pick(id) {
+    R.where = id;
+    for (var i = 0; i < PLACES.length; i++) { ui.places[i].style.color = PLACES[i][0] == id ? OR : CREAM; }
+  }
+  // what goes along: the last match, when there is one, and what the server adds
+  function along() {
+    var p = clear(ui.along), y = 0, m = R.match;
+    if (m) {
+      var n = press(div(p, "", 0, 0, 401, 65), function () { R.along = !R.along; tick.src = ART + (R.along ? "bug_on.png" : "bug_off.png"); });
+      var tick = img(n, R.along ? "bug_on.png" : "bug_off.png", 0, 16, 35, 35);
+      lineAt(n, "My last match", "H", 20, CREAM, 51, 22);
+      lineAt(n, m.kind + ", " + ago(m.age), "H", 17, MUT, 51, 46);
+      div(p, "rule", 0, 65, 401, 1);
+      y = 69;
+    }
+    para(p, "Your name, the game version and the time go along. Nothing else from your PC.", "H", 18, MUT, 0, y + 14, 400, 27);
+  }
+
+  // ---- Sent ----
+  function sent(number) {
+    R = { what: "", before: "", where: R.where, match: R.match, along: R.along, key: newKey() };
+    what = before = null;
+    var p = frame("DONE", close, "DISCORD", function () {
+      discord(function (s) { if (!ui.told) { ui.told = div(p, "fault", 0, 504, 1245, 46); lineAt(ui.told, s, "H", 19, WHITE, 0, 23, 0, 1245); } });
+    });
+    ui.told = null;
+    img(p, "bug_or.png", 590, 133, 64, 70);
+    lineAt(p, "Your report is in", "N", 44, WHITE, 0, 246, .04, 1245);
+    lineAt(p, "Report " + number, "H", 22, OR, 0, 297, 0, 1245);
+    para(p, "Only Game Masters can read it. If you want to hear back, say hello on our Discord and give this number.", "H", 21, CREAM, 302, 334, 640, 32, true);
+  }
+  function newKey() { var s = ""; while (s.length < 16) { s += "abcdefghijklmnopqrstuvwxyz0123456789".charAt(Math.floor(Math.random() * 36)); } return s; }
+
+  function send() {
+    if (sending) { return; }
+    if (!ready()) { fault(SHORT); what.focus(); return; }
+    sending = true;
+    what.disabled = before.disabled = true;
+    fault("");
+    state();
+    WANT = "send";
+  }
+
+  // the player's last match, from the same list as the match history
+  function lastMatch(name) {
+    var q = new XMLHttpRequest();
+    q.onreadystatechange = function () {
+      if (q.readyState != 4 || q.status != 200) { return; }
+      var d = null, m;
+      try { d = JSON.parse(q.responseText); } catch (e) { return; }
+      m = d && d.matches && d.matches[0];
+      if (m && m.id > 0 && m.kindName) {
+        R.match = { id: m.id, kind: String(m.kindName).substr(0, 24), age: Math.max(0, d.serverTime - m.ended) };
+        if (what) { along(); }
+      }
+    };
+    q.open("GET", "games.json?player=" + encodeURIComponent(name) + "&me=" + encodeURIComponent(name) + "&n=1&unrated=1", true);
+    q.send(null);
+  }
+
+  // ---- To the class ----
+  window.dgAsk = function () { var w = WANT; WANT = ""; return (window.dgErr ? "error: " + window.dgErr : STATE) + "|" + w; };
+  window.dgBug = function (name, draft) {
+    if (draft && what) {
+      R.what = String(draft.what || ""); R.before = String(draft.before || ""); R.key = String(draft.key || R.key);
+      what.value = R.what; before.value = R.before;
+      for (var i = 0; i < PLACES.length; i++) { if (PLACES[i][0] == draft.where) { pick(draft.where); } }
+      state();
+    }
+    if (name) { lastMatch(name); }
+  };
+  window.dgReport = function () {
+    return JSON.stringify({ what: R.what, before: R.before, where: R.where, match: R.match && R.along ? R.match.id : 0, key: R.key })
+      .replace(/\u2028|\u2029/g, " ");
+  };
+  window.dgSent = function (number) { if (sending) { sending = false; sent(number); } };
+  window.dgFailed = function (why) {
+    if (!sending) { return; }
+    sending = false;
+    what.disabled = before.disabled = false;
+    fault(why == "busy" ? BUSY : OFFLINE);
+    state();
+  };
+
+  // ---- The view ----
+  function fit() {
+    var w = window.innerWidth || W, h = window.innerHeight || H, z = Math.min(w / W, h / H);
+    document.body.style.zoom = z;
+    box(root, Math.floor((w / z - W) / 2), Math.floor((h / z - H) / 2), W, H);
+  }
+  window.onresize = fit;
+  document.onkeydown = function (e) { if (e.keyCode == 27) { close(); } };
+  document.ondragstart = function () { return false; };
+  R.key = newKey();
+  fit();
+  form();
+  STATE = "ok";
+}());
+</script>
+</body>
+</html>
