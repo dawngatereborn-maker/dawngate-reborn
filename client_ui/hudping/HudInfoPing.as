@@ -382,7 +382,7 @@ package {
             wasInMatchHud = true;
 
             // Center-screen pause / resume countdown banner (only while match HUD is actively visible)
-            var hudVisible:Boolean = isOnScreen(abilityPanel) || isOnScreen(minimapPanel) || isOnScreen(scorePanel);
+            var hudVisible:Boolean = hasPlayerHud || hasSpecHud; // asked once per frame, above
             if (!hudVisible) {
                 clearPauseBanner();
                 if (bus != null && (bus["pauseText"] != "" || int(bus["pauseExpireAt"]) != 0)) {
@@ -395,7 +395,7 @@ package {
 
             // Apply & maintain anchored HUD scaling (OptionHudScale) for both players and spectators.
             // Automatically unwraps chat & HUD panels when match HUD hides at Victory/Defeat so chat never drifts.
-            updateHudScale(now);
+            updateHudScale(now, hudVisible);
 
             var activePlayerHud:Boolean = hasPlayerHud && !isSpectating;
 
@@ -4435,7 +4435,7 @@ package {
             }
         }
 
-        private function updateHudScale(now:int):void {
+        private function updateHudScale(now:int, hudVisible:Boolean):void {
             if (stageRef == null) {
                 return;
             }
@@ -4486,8 +4486,7 @@ package {
             // When the match ends (Victory/Defeat overlay), Dawngate hides ALL in-game HUD panels while keeping
             // GameChatWindow on stage. Only unwrap when ALL HUD panels are hidden (in Spectator mode abilityPanel
             // is hidden while minimapPanel and scorePanel remain visible, so scaling stays active for spectators!).
-            var allHudHidden:Boolean = !isOnScreen(abilityPanel) && !isOnScreen(minimapPanel) && !isOnScreen(scorePanel);
-            if (allHudHidden) {
+            if (!hudVisible) {
                 resetHudScale();
                 keepChatOnScreen(sw, sh);
                 return;
@@ -4869,9 +4868,7 @@ package {
         }
 
         private function updatePauseBanner(now:int, bus:Object):void {
-            var inMatch:Boolean = (hudRoot != null && hudRoot.stage != null &&
-                (isOnScreen(abilityPanel) || isOnScreen(minimapPanel) || isOnScreen(scorePanel)));
-            if (!inMatch || stageRef == null || bus == null) {
+            if (bus == null) { // tick() asks only in a match with its HUD on screen
                 clearPauseBanner();
                 return;
             }
