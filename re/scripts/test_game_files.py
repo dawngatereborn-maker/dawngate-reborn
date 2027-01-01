@@ -1,5 +1,5 @@
 """Tests of the readers and writers of the client's data files: dbpf.py, props.py, snap.py, effects.py, shaders.py and catalog.py,
-and of what the client build (add_live_classes.py) starts the HUD from.
+of rezen_title.py, and of what the client build (add_live_classes.py) starts the HUD from.
 
 Everything is made up here, nothing comes from the game. With the game files (client/ia_Dawngate/Dawngate, or the
 folder $DAWNGATE_GAME names, the one that holds game/Data) the last class reads the real packages too, else it is skipped.
@@ -22,6 +22,7 @@ import dbpf  # noqa: E402
 import effects  # noqa: E402
 import patch_login_movie as plm  # noqa: E402
 import props  # noqa: E402
+import rezen_title  # noqa: E402
 import shaders  # noqa: E402
 import snap  # noqa: E402
 
@@ -488,6 +489,29 @@ class AddLiveClasses(TempCase):
             self.file(os.path.basename(sp.rel), plm.pack_bytes(
                 [(sp.movie_path, plm.patch_movie(movies[sp], plm.spec_tags(sp), sp))]))
         self.assertEqual(add_live_classes.build(self.dir, ["hud"])[0], clean)
+
+
+class RezenTitle(unittest.TestCase):
+    def package(self, folder, text):
+        path = os.path.join(folder, "AA_Weaver.package")
+        with open(path, "wb") as f:
+            f.write(dbpf.write_package([(0x02FAC0B6, 0x02FABF01, 1, text), (0x02FAC0B6, 0x02FABF01, 2, b"other")]))
+        return path
+
+    def test_only_the_title_changes(self):
+        text = b"1 Rezen, %s<br>Age\r\n2 %s\r\n3 %s\r\n4 Shadoweave"
+        with tempfile.TemporaryDirectory() as folder:
+            new = rezen_title.retitle(self.package(folder, text % ((b"The Weaver of Vengeance",) * 3)))
+            path = os.path.join(folder, "new.package")
+            with open(path, "wb") as f:
+                f.write(new)
+            pkg = dbpf.Package(path)
+            self.assertEqual([pkg.read(e) for e in pkg.entries], [text % ((b"The Southern Shadow",) * 3), b"other"])
+
+    def test_other_text_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                rezen_title.retitle(self.package(folder, b"1 The Weaver of Vengeance"))
 
 
 @unittest.skipUnless(os.path.isfile(os.path.join(DATA, "Effects.package")), "no game files")
