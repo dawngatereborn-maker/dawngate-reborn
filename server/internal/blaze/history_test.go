@@ -152,7 +152,7 @@ func TestHostedGamesShaperAndRoleHistory(t *testing.T) {
 			t.Errorf("got %#x/%#x, want NotifyGameSetup", f.Component, f.Command)
 		}
 		hs.expectNote(NotifyGameStateChangeID, GameStateChangeNotification(gid, GameStateInGame))
-		hs.expect(0x7802, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "b7c_extendeddataupdate_notification")
+		hs.expect(0x7802, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "practice_extendeddataupdate_notification")
 		hs.expectNote(NotifyGameStateChangeID, GameStateChangeNotification(gid, GameStatePostGame))
 		hs.expectNote(NotifyPlayerRemovedID, PlayerRemovedNotification(gid, store.FirstPersonaID, RemovedGameEnded))
 		hs.waitIdle()
@@ -176,7 +176,7 @@ func TestHostedGamesShaperAndRoleHistory(t *testing.T) {
 	if want := b7dHistory(t); !reflect.DeepEqual(acct.History, want) {
 		t.Errorf("history\n got %+v\nwant %+v", acct.History, want)
 	}
-	if ps := acct.Stats[progress.PlayerStats]; ps["PLAYED"] != "2" || ps["WINS"] != "1" || ps["KILLS"] != "4" {
+	if ps := acct.Stats[progress.PlayerStats]; ps["PLAYED"] != "2" || ps["WINS"] != "0" || ps["KILLS"] != "4" {
 		t.Errorf("PlayerStats %v", ps)
 	}
 	hs.close()

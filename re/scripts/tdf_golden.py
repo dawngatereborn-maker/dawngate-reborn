@@ -531,11 +531,11 @@ def b7c_commerce_profile(asec, aspc, ctec, ctpc):  # GetCommerceProfileResponse 
     return bytes(w)
 
 
-def b7c_stats_async():  # KeyScopedStatValues after the won game, in the group's stat order
+def b7c_stats_async(**changed):  # KeyScopedStatValues after the won game, in the group's stat order
     w = tdf.Writer().string("GRNM", "PlayerStats").string("KEY", "No_Scope_Defined").int("LAST", 1)
     with w.struct("STS"):
         w.list("STAT", STRUCT, [tdf.Writer().int("EID", B5_PID).list(
-            "STAT", STRING, [B7C_STATS.get(s, "0") for s in B7A_PLAYER_STATS])])
+            "STAT", STRING, [{**B7C_STATS, **changed}.get(s, "0") for s in B7A_PLAYER_STATS])])
     return bytes(w.int("VID", 1))
 
 
@@ -556,6 +556,9 @@ B7C_CASES = {
     # GetCommerceProfileResponse: ASEC 500 + 150, ASPC 300, CTEC 2, CTPC 1 (BLCC, BLEC unread: 0)
     "b7c_getcommerceprofile_reply": lambda: b7c_commerce_profile(650, 300, 2, 1),
     "b7c_extendeddataupdate_notification": lambda: b7c_extended_data_wins(1),
+    # the same after a won practice game: it counts no win
+    "practice_extendeddataupdate_notification": lambda: b7c_extended_data_wins(0),
+    "practice_getstatsasync_notification": lambda: b7c_stats_async(WINS="0"),
     "b7c_getbasicdata_reply": b7c_basic_data_after_game,
     "b7c_getstatsasync_notification": b7c_stats_async,
 }
@@ -1013,10 +1016,14 @@ def b13b_membership(pid, name, time, lupt):
 B13B_CASES = {
     "getlists_members_reply": b13b_get_lists_reply,
     "useradded_notification": lambda: b13b_user_added(B11_SECOND_UID, B11_SECOND_PID, B11_SECOND_NAME, 0),
+    # the same for a player who is online: Available (1)
+    "useradded_online_notification": lambda: b13b_user_added(B11_SECOND_UID, B11_SECOND_PID, B11_SECOND_NAME, 1),
     # Blaze::UserStatus 0x012F1CD8: FLGS 3 known and online / 1 known and offline (0x00C8A130), ID
     "userupdated_online_notification": lambda: bytes(tdf.Writer().int("FLGS", 3).int("ID", B11_SECOND_PID)),
     "userupdated_offline_notification": lambda: bytes(tdf.Writer().int("FLGS", 1).int("ID", B11_SECOND_PID)),
     "presence_notification": lambda: b13b_presence(B11_SECOND_PID, B13B_PRESENCE),
+    # the same as the server passes it on: a player in a lobby stays Available, so friends can invite it
+    "presence_available_notification": lambda: b13b_presence(B11_SECOND_PID, 1),
     "adduserstolist_friend_reply": lambda: b13b_update_reply(added=[(B11_SECOND_PID, B11_SECOND_NAME, B5_TIME)]),
     "removeusersfromlist_friend_reply": lambda: b13b_update_reply(removed=[(B11_SECOND_PID, B11_SECOND_NAME)]),
     "notifyupdatelistmembership_add_notification": lambda: b13b_membership(B5_PID, B5_NAME, B5_TIME, 1),
@@ -1074,7 +1081,9 @@ B14_CASES = {
     "notifymessage_hidebroadcasts_notification": lambda: b14_system_message(2, 1, []),
     "notifymessage_broadcast_notification": lambda: b14_system_message(3, 2, B14_BROADCAST_ATTRS),
     "useradded_wins_notification": lambda: b14_user_added(B5_UID, B5_PID, B5_NAME, 0, 3),
+    "useradded_wins_online_notification": lambda: b14_user_added(B5_UID, B5_PID, B5_NAME, 1, 3),
     "memberdata_notification": lambda: b14_member_data(B5_PID, 0, 3),
+    "memberdata_online_notification": lambda: b14_member_data(B5_PID, 1, 3),
     # ONLINECOUNT: the players-online count, a broadcast of our own (id 100, the marquee only, after a login's list)
     "notifymessage_onlinecount_notification": lambda: b14_system_message(4, 2, [
         (0xB0000, "100"), (0xB0001, "4"), (0xB0002, "604800"), (0xB0003, "2 players online, 1 in a match")]),

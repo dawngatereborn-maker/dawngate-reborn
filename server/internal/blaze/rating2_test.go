@@ -135,7 +135,7 @@ func TestRatingInExtendedData(t *testing.T) {
 		}
 		done := make(chan struct{})
 		go func() { ps.srv.refreshKnownUser(store.FirstPersonaID); close(done) }()
-		f = two.next("the admin's new rating")
+		f = two.nextPast(ComponentUserSessions, NotifyUserSessionExtendedDataUpdate, "the admin's new rating")
 		if r := ratingOf(t, payloadOf(t, "Blaze::UserSessionExtendedDataUpdate", f)); r != 1988 {
 			t.Errorf("show_rating %v: the refreshed rating %d, want 1988", show, r)
 		}

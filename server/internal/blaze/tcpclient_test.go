@@ -3,6 +3,7 @@ package blaze
 import (
 	"fmt"
 	"net"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -179,6 +180,24 @@ func (tc *tcpClient) note(comp, id uint16) fire.Frame {
 	return tc.wait(fmt.Sprintf("notification %#x/%#x", comp, id), func(f fire.Frame) bool {
 		return f.Component == comp && f.Command == id && f.Type == fire.Notification
 	})
+}
+
+// lastNote is the last of the queued notifications comp/id once none has come for a moment; the earlier ones go.
+func (tc *tcpClient) lastNote(comp, id uint16) fire.Frame {
+	tc.t.Helper()
+	last := tc.note(comp, id)
+	for quiet := time.Now().Add(300 * time.Millisecond); time.Now().Before(quiet); time.Sleep(10 * time.Millisecond) {
+		tc.mu.Lock()
+		more := slices.ContainsFunc(tc.frames, func(f fire.Frame) bool {
+			return f.Component == comp && f.Command == id && f.Type == fire.Notification
+		})
+		tc.mu.Unlock()
+		if more {
+			last = tc.note(comp, id)
+			quiet = time.Now().Add(300 * time.Millisecond)
+		}
+	}
+	return last
 }
 
 // none checks that no notification comp/id is queued after a short wait.

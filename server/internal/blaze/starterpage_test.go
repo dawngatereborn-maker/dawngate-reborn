@@ -249,6 +249,7 @@ func TestEnsurePagesStarter(t *testing.T) {
 	starter, _ := StarterPage(c)
 	var log strings.Builder
 	s := &Server{Content: c, Store: store.New(), Log: logging.New(&log), Policy: DefaultPolicy()}
+	s.Policy.UnlockAllPerkPages = false // the default gives every account all pages (TestUnlockAllPerkPages)
 	newAccount := func(mail, policy string) store.Account {
 		t.Helper()
 		a, _, err := s.Store.Login(mail, time.Unix(1_800_000_000, 0))

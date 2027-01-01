@@ -333,7 +333,7 @@ func TestHostedGameProgression(t *testing.T) {
 	hs.hostGot()
 	hs.expect(4, 0x14, fire.Notification, 0, "notifygamesetup_hosted_notification")
 	hs.expectNote(NotifyGameStateChangeID, GameStateChangeNotification(1, GameStateInGame))
-	hs.expect(0x7802, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "b7c_extendeddataupdate_notification")
+	hs.expect(0x7802, NotifyUserSessionExtendedDataUpdate, fire.Notification, 0, "practice_extendeddataupdate_notification")
 	hs.expect(4, NotifyGameStateChangeID, fire.Notification, 0, "notifygamestatechange_notification")
 	hs.expect(4, NotifyPlayerRemovedID, fire.Notification, 0, "notifyplayerremoved_notification")
 	hs.waitIdle()
@@ -353,7 +353,7 @@ func TestHostedGameProgression(t *testing.T) {
 	hs.expect(0x81F, 0x73, fire.Reply, 3, "b7c_getbasicdata_reply")
 	hs.send(7, 0x10, 4, tdf.NewWriter().String("NAME", "PlayerStats").Int("VID", 1).Bytes())
 	hs.expect(7, 0x10, fire.Reply, 4, "")
-	hs.expect(7, 0x32, fire.Notification, 0, "b7c_getstatsasync_notification")
+	hs.expect(7, 0x32, fire.Notification, 0, "practice_getstatsasync_notification")
 	hs.send(0x820, CmdBGEGetBalance, 5, nil)
 	if f := hs.next("getBalance"); hex.EncodeToString(f.Payload) != hex.EncodeToString(GetBalanceReply(65, DefaultStartEC+12, DefaultStartPC)) {
 		t.Errorf("getBalance: % x", f.Payload)
@@ -369,7 +369,7 @@ func TestHostedGameProgression(t *testing.T) {
 	log := hs.log.String()
 	for _, want := range []string{
 		"[blaze]    game 1: player 2000000001 result map[assists:2 bestStreak:3 deaths:1 doubleKills:1 kills:3] (stored at finishGame)\n",
-		"[blaze]    account 1000000001: game 1 won, +124 XP (level 2), 1 wins; bag \"Silverish\", 12 Destiny, items [0x10000006(duplicate, 50 CC) 0x10000007(duplicate, 15 CC)], 65 CC, FTUE true\n",
+		"[blaze]    account 1000000001: game 1 won, +124 XP (level 2), 0 wins; bag \"Silverish\", 12 Destiny, items [0x10000006(duplicate, 50 CC) 0x10000007(duplicate, 15 CC)], 65 CC, FTUE true\n",
 		"[blaze]    account 1000000001: FTUE done (practice game 1 finished)\n",
 		"[blaze]    account 1000000001: game 1 leaderboard: not counted (a practice game); 0 games, 0 wins\n",
 		"[host] match 1 -> {\"t\":\"playerRewards\",\"user\":2000000001,",

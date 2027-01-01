@@ -125,15 +125,15 @@ func TestStartServerAndClient(t *testing.T) {
 	if code != 0 || strings.Contains(out, "[done]") {
 		t.Errorf("second start: exit %d\n%s", code, out)
 	}
-	// Start-Client in the same folder: nothing added to the list, This PC is the folder's server (Start-Client's own
-	// while the Start-Server doesn't run); the player copy patched for the tunnel address, its links through the front
+	// Start-Client in the same folder: nothing added to the list, and no This PC in it (only the map editor has that
+	// entry); the player copy patched for the tunnel address, its links through the front
 	ownPin, err := tunnel.PinFromCertFile(filepath.Join(l.Certs(testAddress), tunnel.CertFile))
 	if err != nil {
 		t.Fatal(err)
 	}
 	code, out = run(t, RunClient, dir, "--non-interactive", "--setup-only", "--tunnel-address", "127.0.9.2")
 	if code != 0 || strings.Contains(out, "added to the server list") ||
-		!strings.Contains(out, "#pc     This PC: the server on this PC, run by Start-Client on 127.0.9.11 (it starts when you log in to it; without passwords (local_trust): any login name logs in)") ||
+		!strings.Contains(out, "servers  none in the list yet") || strings.Contains(out, "#pc") ||
 		!strings.Contains(out, "links at http://127.0.9.2:18080/dawngate/") {
 		t.Errorf("Start-Client --setup-only: exit %d\n%s", code, out)
 	}
@@ -141,17 +141,12 @@ func TestStartServerAndClient(t *testing.T) {
 	if d, _ := exepatch.Describe(exe); d["redirector"] != "127.0.9.2" {
 		t.Errorf("client exe %v", d)
 	}
-	// while the folder's Start-Server runs (its run lock, here held for another live process), This PC is that server,
-	// its key trusted from the lock (no question)
+	// the same while the folder's Start-Server runs (its run lock, here held for another live process)
 	holdRunLock(t, l, setup.RunLock{Program: "Start-Server", Address: testAddress, GatewayPort: 42128, State: setup.RunRunning,
 		Pin: ownPin.String()})
 	code, out = run(t, RunClient, dir, "--non-interactive", "--setup-only", "--tunnel-address", "127.0.9.2")
-	if code != 0 || !strings.Contains(out, "#pc     This PC: this folder's Start-Server ("+testAddress+":42128, running)") ||
-		!strings.Contains(out, "its key "+ownPin.Fingerprint()+" trusted (the server of this folder)") {
+	if code != 0 || !strings.Contains(out, "servers  none in the list yet") {
 		t.Errorf("Start-Client beside the folder's running Start-Server: exit %d\n%s", code, out)
-	}
-	if raw, _ := os.ReadFile(TrustedGateway(l, testAddress)); strings.TrimSpace(string(raw)) != ownPin.String() {
-		t.Errorf("the own key: %q", raw)
 	}
 	// a second Start-Server on the folder refuses while that one runs
 	if code, out = run(t, RunServer, dir, "--non-interactive", "--setup-only"); code != 1 ||

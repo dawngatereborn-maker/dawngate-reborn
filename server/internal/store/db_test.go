@@ -162,7 +162,7 @@ func TestImportedAccountsLive(t *testing.T) {
 		t.Errorf("after an update: %+v", b)
 	}
 	c, _ := login(t, s, "second_name-16ch@elsewhere", t1)
-	if c.Personas[0].Name != "second_name-16c2" {
+	if c.Personas[0].Name != "second_name-16ch2" {
 		t.Errorf("persona name %q (an imported second persona's name is taken)", c.Personas[0].Name)
 	}
 	if acct, p, ok := s.PersonaByName("SECOND_NAME-16CH"); !ok || acct.UserID != 1000000004 || p.ID != 2000000005 {

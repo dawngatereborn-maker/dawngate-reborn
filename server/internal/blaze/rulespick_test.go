@@ -18,8 +18,8 @@ func pickContent() *content.Content {
 		c.Items = append(c.Items, content.Item{CatalogID: uint32(0x1000 + i), Name: f.Class, ItemType: content.ItemShaper,
 			Asset: strings.TrimPrefix(f.Class, "PC_") + ".Noun", Shaper: f.Class, Title: f.Class})
 	}
-	c.Items = append(c.Items, content.Item{CatalogID: 0x2000, Name: "weaver", ItemType: content.ItemShaper,
-		Asset: "Weaver.Noun", Shaper: "PC_Weaver"})
+	c.Items = append(c.Items, content.Item{CatalogID: 0x2000, Name: "unoffered", ItemType: content.ItemShaper,
+		Asset: "Unoffered.Noun", Shaper: "PC_Unoffered"})
 	return c
 }
 
@@ -59,7 +59,7 @@ func TestApplyPickRules(t *testing.T) {
 	sg := gmshost.StartGame{Roster: pickRoster(c, humans), Rules: &gmshost.Rules{Pick: "blind", ShaperPool: "all",
 		Shop: "onDeath", ItemPool: "all"}}
 	s.applyPickRules(1, &sg, nil)
-	if len(sg.Roster[0].Shapers) != 35 || sg.PoolClasses != nil || sg.Roster[0].Shapers[1].Flags != 0 {
+	if len(sg.Roster[0].Shapers) != 36 || sg.PoolClasses != nil || sg.Roster[0].Shapers[1].Flags != 0 {
 		t.Fatalf("Shop on Death alone changed the lists: %d shapers, pool %v", len(sg.Roster[0].Shapers), sg.PoolClasses)
 	}
 
@@ -82,13 +82,13 @@ func TestApplyPickRules(t *testing.T) {
 				t.Fatalf("round %d: user %d's list %+v", round, e.User, e.Shapers)
 			}
 			n := e.Shapers[0].Noun
-			if n == "Weaver.Noun" || seen[e.Team][n] {
+			if n == "Unoffered.Noun" || seen[e.Team][n] {
 				t.Fatalf("round %d: %s (team %d) rolled twice or unoffered", round, n, e.Team)
 			}
 			seen[e.Team][n] = true
 		}
 	}
-	if !strings.Contains(log.String(), "game 1: All Random (seed 42, 35 shapers to roll from): user 2000000001 (index 0, team 1) -> ") {
+	if !strings.Contains(log.String(), "game 1: All Random (seed 42, 36 shapers to roll from): user 2000000001 (index 0, team 1) -> ") {
 		t.Errorf("the roll's log line:\n%s", log.String())
 	}
 
@@ -96,11 +96,11 @@ func TestApplyPickRules(t *testing.T) {
 	sg = gmshost.StartGame{Roster: pickRoster(c, humans), Rules: &gmshost.Rules{Pick: "blind", ShaperPool: "melee",
 		Shop: "normal", ItemPool: "all"}}
 	s.applyPickRules(2, &sg, nil)
-	if len(sg.PoolClasses) != 17 || sg.PoolClasses[0] != "PC_Artificer" {
+	if len(sg.PoolClasses) != 18 || sg.PoolClasses[0] != "PC_Artificer" {
 		t.Errorf("poolClasses %v", sg.PoolClasses)
 	}
 	for _, e := range sg.Roster[:len(humans)] {
-		if len(e.Shapers) != 17 {
+		if len(e.Shapers) != 18 {
 			t.Fatalf("user %d: %d shapers in the melee pool", e.User, len(e.Shapers))
 		}
 		for _, o := range e.Shapers {
@@ -133,7 +133,7 @@ func TestApplyPickRules(t *testing.T) {
 	// no rules (an old host, the standard game): nothing
 	sg = gmshost.StartGame{Roster: pickRoster(c, humans)}
 	s.applyPickRules(4, &sg, nil)
-	if len(sg.Roster[0].Shapers) != 35 {
+	if len(sg.Roster[0].Shapers) != 36 {
 		t.Errorf("no rules changed the list")
 	}
 }
@@ -142,7 +142,7 @@ func TestApplyPickRules(t *testing.T) {
 // a server whose content offers few shapers can't play a pool.
 func TestRulesContextPools(t *testing.T) {
 	s := &Server{Content: pickContent()}
-	if n, b, _ := s.rulesPools().PoolSize("all"); n != 35 || b != 13 {
+	if n, b, _ := s.rulesPools().PoolSize("all"); n != 36 || b != 13 {
 		t.Errorf("the content's pool all: %d, %d", n, b)
 	}
 	if s.shaperSelectRuns() {
@@ -169,14 +169,14 @@ func TestApplyPickRulesDraft(t *testing.T) {
 	sg := gmshost.StartGame{Roster: pickRoster(c, [][2]int{{0, 1}, {5, 2}, {6, 2}}), Rules: &gmshost.Rules{Pick: "draft",
 		ShaperPool: "melee", Shop: "normal", ItemPool: "all"}}
 	s.applyPickRules(1, &sg, map[int64]draftedSeat{2000000001: {Shaper: "PC_Warden"}, 2000000002: {Shaper: "PC_Artificer", Role: "hunter"}})
-	if len(sg.PoolClasses) != 17 {
+	if len(sg.PoolClasses) != 18 {
 		t.Errorf("poolClasses %v", sg.PoolClasses)
 	}
 	for _, want := range []struct {
 		i    int
 		noun string
 		n    int
-	}{{0, "Warden.Noun", 1}, {1, "Artificer.Noun", 1}, {2, "", 17}} {
+	}{{0, "Warden.Noun", 1}, {1, "Artificer.Noun", 1}, {2, "", 18}} {
 		e := sg.Roster[want.i]
 		if len(e.Shapers) != want.n || want.noun != "" && (e.Shapers[0].Noun != want.noun || e.Shapers[0].Flags&gmshost.ShaperAvailable == 0) {
 			t.Errorf("user %d's list %+v", e.User, e.Shapers)
