@@ -11,8 +11,9 @@
 //   - Cutout: a leaf is cut out of its card by its alpha, and the client's leaf shaders draw every dot that isn't fully
 //     transparent (CompiledMaterials.package: clip( diffuseColors.a - ( 0.5 / 255.0 ) )). Plain averaging spreads a
 //     little alpha around each leaf, so leaves would grow fatter with every level (EA's own leaf textures with levels
-//     do). Here each level shows only its fullest dots, as many as make the drawn leaf cover the same share of the card
-//     as the full picture does. The colour is averaged weighted by alpha, so the unseen background stays out of it.
+//     do). Here each level shows its fullest dots only, and as large a share of them as the full picture shows: leaves,
+//     twigs and trunks never get thinner, and grow far less than with plain averaging. The colour is averaged weighted
+//     by alpha, so the unseen background stays out of it.
 //   - Plain: the ground texture and the one normal map are averaged as they are.
 //
 // The levels stop at 8 x 8: below that a few leaves can't be told from a full card.
@@ -47,8 +48,8 @@ const (
 // The files' SHA-256 when made from build 854's archives: the setup takes a file with this digest as current without
 // building it.
 const (
-	Game854PlantsSHA256 = "eefc7a522ab6a1f17f3e4d13e7375c323c7af282a0ec316cf78928e4d70eeb20"
-	Game854TreesSHA256  = "b53a688527ec9904313d27152588aab3b48a417b320ca3129fda988f15e4e9fb"
+	Game854PlantsSHA256 = "a4380983f1127e7cb01c790d0580fe82ded5fe290792642877f282f1ab2ac267"
+	Game854TreesSHA256  = "1e89c59c71fd088aa1e6732b97abf5eb7c97efb2d617fedf807e41347666930e"
 )
 
 // Kind is how a texture's smaller levels are made.
@@ -141,7 +142,7 @@ func AddLevels(raw []byte, kind Kind) ([]byte, error) {
 	}
 	out := append([]byte(nil), raw...)
 	l := newLevel(w, h, px)
-	target := drawn(w, h, func(i int) bool { return px[i*4+3] > 0 })
+	target := visible(px)
 	n := uint32(1)
 	for min(l.w, l.h) > smallest {
 		l = l.half()
@@ -185,22 +186,18 @@ func (l level) half() level {
 	return o
 }
 
-// drawn is the share of a card that a leaf covers on screen: the card blends each place from the four dots around it, so
-// a place is drawn when any of the four is visible.
-func drawn(w, h int, visible func(i int) bool) float64 {
+// visible is the share of a picture's dots that the client draws.
+func visible(px []byte) float64 {
 	n := 0
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			r, d := (x+1)%w, (y+1)%h*w
-			if visible(y*w+x) || visible(y*w+r) || visible(d+x) || visible(d+r) {
-				n++
-			}
+	for i := 3; i < len(px); i += 4 {
+		if px[i] > 0 {
+			n++
 		}
 	}
-	return float64(n) / float64(w*h)
+	return float64(n) / float64(len(px)/4)
 }
 
-// pixels are the level's RGBA bytes. target is the full picture's drawn share, which a Cutout level keeps.
+// pixels are the level's RGBA bytes. target is the full picture's visible share, which a Cutout level keeps.
 func (l level) pixels(kind Kind, target float64) []byte {
 	px := make([]byte, len(l.v)*4)
 	for i, v := range l.v {
@@ -221,17 +218,9 @@ func (l level) pixels(kind Kind, target float64) []byte {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool { return l.v[order[a]][3] > l.v[order[b]][3] })
-	rank := make([]int, len(order))
+	keep := int(math.Ceil(target * float64(len(order))))
 	for r, i := range order {
-		rank[i] = r
-	}
-	share := func(keep int) float64 { return drawn(l.w, l.h, func(i int) bool { return rank[i] < keep }) }
-	keep := sort.Search(len(order), func(k int) bool { return share(k) >= target })
-	if keep > 0 && target-share(keep-1) < share(keep)-target {
-		keep--
-	}
-	for i := range rank {
-		if rank[i] >= keep {
+		if r >= keep {
 			px[i*4+3] = 0
 		} else {
 			px[i*4+3] = max(px[i*4+3], solid) // well away from the cut, also after the texture's compression

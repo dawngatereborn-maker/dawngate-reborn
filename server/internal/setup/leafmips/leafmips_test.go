@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -57,10 +56,6 @@ func levels(t *testing.T, raw []byte) (out [][]byte, sizes []int) {
 	return out, sizes
 }
 
-func shareOf(px []byte, size int) float64 {
-	return drawn(size, size, func(i int) bool { return px[i*4+3] > 0 })
-}
-
 func checkTexture(t *testing.T, name string, kind Kind, before, after []byte) {
 	t.Helper()
 	// the full picture is the shipped one, byte for byte; only the level count in the header differs
@@ -76,11 +71,11 @@ func checkTexture(t *testing.T, name string, kind Kind, before, after []byte) {
 	if kind != Cutout {
 		return
 	}
-	full := shareOf(px[0], sizes[0])
+	full := visible(px[0])
 	for i := 1; i < len(px); i++ {
-		// one dot of a small level can cover four places
-		if got, slack := shareOf(px[i], sizes[i]), 0.01+3/float64(sizes[i]*sizes[i]); math.Abs(got-full) > slack {
-			t.Errorf("%s, %d wide: leaves cover %.3f of the card, %.3f in the full picture", name, sizes[i], got, full)
+		// never thinner, and at most one dot more
+		if got := visible(px[i]); got < full || got > full+1/float64(sizes[i]*sizes[i]) {
+			t.Errorf("%s, %d wide: %.4f of the dots are visible, %.4f in the full picture", name, sizes[i], got, full)
 		}
 	}
 }
@@ -106,8 +101,8 @@ func TestCutoutKeepsItsLeaves(t *testing.T) {
 		t.Fatal(err)
 	}
 	pp, _ := levels(t, plain)
-	if a, b := shareOf(pp[3], sizes[3]), shareOf(px[3], sizes[3]); a < 1.3*b {
-		t.Errorf("plain averaging covers %.3f, Cutout %.3f", a, b)
+	if a, b := visible(pp[3]), visible(px[3]); a < 1.3*b {
+		t.Errorf("plain averaging shows %.3f, Cutout %.3f", a, b)
 	}
 }
 
