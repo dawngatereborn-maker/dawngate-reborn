@@ -668,6 +668,22 @@ def main(argv):
             check(alc.main([tmp, "menu", "--out", "zz_zzzMenu.snap"]) == 1
                   and not os.path.exists(os.path.join(tmp, "zz_zzzMenu.snap")),
                   "add_live_classes: a main menu without the plus beside the Waypoints is refused, nothing written")
+            # the custom lobby's layout: one word of its title area changes, a layout without that area is refused
+            import lobby_title
+            area = b'{' + lobby_title.AREA + b', ' + lobby_title.OLD + b'}, {"scaleBorders":true}'
+            for data, ok in ((area, True), (area + area, False), (b"{}", False)):
+                with open(os.path.join(tmp, "zz_zzLive.snap"), "wb") as f:
+                    f.write(plm.pack_bytes([(lobby_title.PATH, data)]))
+                r = alc.main([tmp, "lobby", "--out", "zz_zzzLobby.snap"])
+                out = os.path.join(tmp, "zz_zzzLobby.snap")
+                if ok:
+                    s = snap.Snap(out)
+                    check(r == 0 and s.read(s.entries[0]) == area.replace(b"true", b"false", 1),
+                          "add_live_classes: the lobby's title area keeps its borders' size, nothing else changes")
+                    os.remove(out)
+                else:
+                    check(r == 1 and not os.path.exists(out),
+                          "add_live_classes: a lobby layout without exactly one such title area is refused")
         finally:
             sys.stderr = quiet
     if game and os.environ.get("DAWNGATE_COLLECTION_GO"):

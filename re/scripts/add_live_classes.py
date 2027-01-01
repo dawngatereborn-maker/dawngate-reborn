@@ -22,6 +22,7 @@ sorts after every other one:
               (menu_topup.py)
     loadouts  the repo's LoadoutShare (client_ui/hudping, the code bar of the lobby's Loadouts screen) in place of the one
               UI/Scaleform/Battlegrounds/Perks.gfx has
+    lobby     no class: the game's and the map's name at the top of the custom lobby are no longer cut off (lobby_title.py)
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     pings     no class: voice lines for the danger and on my way pings of the Shapers without one (ping_voices.py)
 
@@ -42,6 +43,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import camp_dots  # noqa: E402
+import lobby_title  # noqa: E402
 import menu_topup  # noqa: E402
 import patch_login_movie as plm  # noqa: E402
 import ping_voices  # noqa: E402
@@ -52,7 +54,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "menu": (), "loadouts": (), "camps": (), "pings": ()}
+        "menu": (), "loadouts": (), "lobby": (), "camps": (), "pings": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -165,7 +167,8 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         for spec, names in SETS[k]:
             classes.setdefault(spec, []).extend(names)
     textures = {src for src, _ in HUD_TEXTURES} if "hud" in sets else set()
-    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE} | textures,
+    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE,
+                              lobby_title.PATH} | textures,
                    skip, SETUP_HUD)
     if "profile" in sets and plm.WEB_ROOT_PATH not in movies:
         raise plm.MovieError(f"no archive has {plm.WEB_ROOT_PATH}: ProfilePage would not know the server")
@@ -211,6 +214,12 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         archive, raw = movies[menu_topup.PATH]
         files.append((menu_topup.PATH, menu_topup.hide_plus(raw)))
         notes.append(f"{menu_topup.PATH}: from {archive}, no plus while the server allows no top-up")
+    if "lobby" in sets:
+        if lobby_title.PATH not in movies:
+            raise plm.MovieError(f"no archive has {lobby_title.PATH}")
+        archive, raw = movies[lobby_title.PATH]
+        files.append((lobby_title.PATH, lobby_title.whole_title(raw)))
+        notes.append(f"{lobby_title.PATH}: from {archive}, title lines of a fixed height")
     if "camps" in sets:
         found = shown(data_dir, camp_dots.wanted(), skip)
         late = sorted({n for n, _ in found.values() if n.lower() > skip.lower()})
@@ -247,7 +256,7 @@ def main(argv):
     try:
         if a.list:
             for path, (archive, raw) in sorted(shown(a.data, {plm.SPECS[k].movie_path for v in SETS.values() for k, _ in v} |
-                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE}, os.path.basename(out)).items()):
+                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE, lobby_title.PATH}, os.path.basename(out)).items()):
                 line = f"{path}: {archive}"
                 if path.endswith(".gfx"):
                     ids, _, _, _ = plm.scan(zlib.decompress(raw[8:]))
