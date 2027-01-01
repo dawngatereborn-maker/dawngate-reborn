@@ -12,7 +12,8 @@
 //     lobby.enter, lobby.setReady {ready}                  -> the server
 //     lobby.state {players: [{name, ready?, rating?}], rules?,
 //                  region: {id, name, want?, wantName?, got?, why?}},
-//     lobby.startRefused {findings?}, lobby.rulesCatalog   <- the server
+//                  fair?, mark?},
+//     lobby.startRefused {findings?}, lobby.rulesCatalog, lobby.balanced   <- the server
 // The match rules (the state's rules, the catalog, the admin's lobby.setRules) are RulesPanel's, which this class draws
 // on its overlay and whose findings hold START as an unready player does. A draft (the rules' pick "draft": the
 // server's draft.state, the calls draft.ban and draft.pick; a vote, the picks "army" and "clone": draft.vote and
@@ -52,6 +53,9 @@
 // A tile of a player whose rating players see (the server's show_rating and the Leaderboard's rated games decide) shows
 // "Rating <n>" after its wins, in the wins label's own format (EA's Label009: its font, size and grey), on the same
 // line; spectators' tiles have no wins row (EA's spectator layout), so no rating either.
+//
+// Fair teams (the host's right-click and the balance button) are FairTeams', drawn on the same overlay; lobby.balanced
+// is its event. The two questions a player gets on Home are FirstQuestions', which this class only starts.
 //
 // Without the server's answer (no channel) the class shows and holds nothing.
 package {
@@ -142,6 +146,8 @@ package {
         private var said:Object = {};
         private var rules:RulesPanel = null; // the match rules' summary and the admin's editor (RulesPanel.as)
         private var draft:DraftBoard = null; // the draft's board (DraftBoard.as)
+        private var fair:FairTeams = null;   // the host's corrections, the balance button (FairTeams.as)
+        private var first:FirstQuestions = null; // the two questions on Home (FirstQuestions.as)
         private var sound:DraftSound = null; // the draft's music, turn sounds and team chat (DraftSound.as)
 
         public function LobbyReady() {
@@ -159,6 +165,9 @@ package {
             draft.redraw = redraw;
             sound = new DraftSound(say);
             channel.on("draft.state", onDraft);
+            fair = new FairTeams(channel, say);
+            channel.on("lobby.balanced", onBalanced);
+            first = new FirstQuestions(this, say);
             addEventListener(Event.ENTER_FRAME, onFirstFrame, false, 0, false);
         }
 
@@ -317,6 +326,7 @@ package {
             rules.detach();
             draft.detach();
             sound.detach();
+            fair.detach();
             if (overlay.parent != null) {
                 overlay.parent.removeChild(overlay);
             }
@@ -377,11 +387,41 @@ package {
             }
             part("cards", checkCardsUp);
             part("button", drawButton);
+            part("fair teams", lookFair);
             part("tiles", drawTiles);
             part("start", drawStart);
             part("notice", drawNotice); // between the menu bar and the rules' summary: nothing of the others there
             part("draft", drawDraft); // before the rules: they go right below the board
             part("rules", drawRules);
+            part("fair teams", drawFair);
+        }
+
+        private function lookFair():void {
+            fair.look(view, nb, slots, isAdmin, draft.running);
+        }
+
+        private function drawFair():void {
+            fair.draw(overlay, cardsUp);
+        }
+
+        // the server's fair teams for the host: the players move as after a drag (not while the host drags one)
+        private function onBalanced(data:Object):void {
+            if (box == null) {
+                return;
+            }
+            for each (var c:Object in cards) {
+                if (c.view.isDragging) {
+                    return;
+                }
+            }
+            try {
+                roster();
+                lookFair();
+                fair.balanced(data);
+            } catch (err:Error) {
+                say("balanced: " + err.message);
+            }
+            redraw();
         }
 
         // the rules' summary for everyone and the admin's editor, once the local player's card is up (as the button)
@@ -406,7 +446,7 @@ package {
         // ---- the lobby's tiles ("cards"), and when they are there ----
 
         private function onCardAdded(tv:Object):void {
-            var c:Object = {view: tv, drawn: "", hooked: false, icon: null};
+            var c:Object = {view: tv, drawn: "", hooked: false, icon: null, menu: false};
             cards.push(c);
             if (!cardsOff) {
                 try { // inside the lobby's own work: nothing may escape
@@ -451,6 +491,10 @@ package {
                 c.view.hideComplete.remove(onCardChange);
                 c.view.dragStart.remove(onCardDragStart);
                 c.view.dragComplete.remove(onCardChange);
+                if (c.menu) {
+                    c.menu = false;
+                    c.view.rightClick.remove(fair.onRightClick);
+                }
                 if (c.icon != null) {
                     c.icon.loadCompleteSignal.remove(onCardChange);
                     c.icon = null;
@@ -511,6 +555,10 @@ package {
                 for each (var c:Object in cards) {
                     if (c.view == tv) {
                         c.drawn = tv.playerViewData != null ? String(tv.playerViewData.playerName) : "";
+                        if (!c.menu && c.hooked) { // now the view's own listener is there, and this one comes after it
+                            c.menu = true;
+                            tv.rightClick.add(fair.onRightClick);
+                        }
                         if (c.icon == null && tv.playerAvatarIcon != null) {
                             c.icon = tv.playerAvatarIcon;
                             c.icon.loadCompleteSignal.add(onCardChange);
@@ -639,6 +687,7 @@ package {
                 next[String(p.name)] = p;
             }
             players = next;
+            fair.setState(data);
             var r:Object = data.region;
             notice = (r != null && typeof r == "object") ? {name: regionName(r.name), why: r.why != null ? String(r.why) : null,
                 wantName: r.want != null && r.want != r.id ? regionName(r.wantName) : null} : null;
@@ -893,6 +942,7 @@ package {
         private function drawTiles():void {
             var marked:Object = {};
             var rated:Object = {};
+            fair.beginMarks();
             for (var t:int = 0; t < 2; t++) { // the spectators: no mark, no rating
                 for (var i:int = 0; i < 5; i++) {
                     var key:String = t + "_" + i;
@@ -911,8 +961,10 @@ package {
                     if (p != null && int(p.rating) > 0 && drawRating(tile(key), cell, String(int(p.rating)))) {
                         rated[key] = true;
                     }
+                    markFair(key, name, cell, Boolean(rated[key]), Boolean(marked[key]));
                 }
             }
+            fair.endMarks();
             for (var k:String in tiles) {
                 var tl:Object = tiles[k];
                 if (!marked[k]) {
@@ -925,6 +977,26 @@ package {
                     tl.rating.visible = false;
                 }
             }
+        }
+
+        // the host's correction on a tile: after the wins and the rating, before the ready mark
+        private function markFair(key:String, name:String, cell:DisplayObject, rated:Boolean, marked:Boolean):void {
+            var r:Rectangle = cell.getBounds(overlay);
+            var tl:Object = tiles[key];
+            var x:Number = r.x;
+            var mid:Number = r.y + r.height * 0.75;
+            var w:TextField = winsField(cell);
+            if (w != null && w.stage != null) {
+                var wr:Rectangle = w.getBounds(overlay);
+                var sc:Number = w.height > 0 ? wr.height / (w.scaleY != 0 ? w.height / w.scaleY : w.height) : 1;
+                x = wr.x + (w.textWidth + 2 + RATING_GAP) * sc;
+                mid = wr.y + (2 + w.textHeight / 2) * sc;
+            }
+            if (rated) {
+                x = tl.rating.x + (tl.rating.textWidth + 2 + RATING_GAP) * tl.rating.scaleX;
+            }
+            var end:Number = marked ? (tl.check != null ? tl.check.x : tl.text.x) - 8 : r.right - MARK_PAD;
+            fair.mark(overlay, key, name, r, x, end, mid);
         }
 
         // the tile's wins field (EA's Label009 in the tile's lower row): the lowest visible text field in the cell whose

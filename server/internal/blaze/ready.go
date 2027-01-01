@@ -93,6 +93,7 @@ type LobbyStatePlayer struct {
 	Name   string `json:"name"`
 	Ready  *bool  `json:"ready,omitempty"`
 	Rating int64  `json:"rating,omitempty"`
+	Fix    int    `json:"fix,omitempty"` // BALANCE2: the receiving host's correction, in their copy only (balance.go)
 }
 
 // LobbyState is EventLobbyState's data. Rules (RULES1, lobbyrules.go) only in a game with rules; its CanEdit is the
@@ -103,6 +104,11 @@ type LobbyState struct {
 	Region *LobbyRegion `json:"region,omitempty"`
 
 	Rules *LobbyRules `json:"rules,omitempty"`
+
+	// BALANCE2 (balance.go): the server makes the fair teams
+	Fair bool `json:"fair,omitempty"`
+	// Mark: the receiver is the host and may correct players (Server.FairMarkers)
+	Mark bool `json:"mark,omitempty"`
 }
 
 // AttachUI serves the lobby's calls on ui and identifies its users by their Blaze logins.
@@ -121,8 +127,9 @@ func (s *Server) AttachUI(ui *uichannel.Server) {
 	ui.Handle(CallProfileSelect, s.profileSelect)         // PROFILE2 (profilemodes.go)
 	ui.Handle(CallLobbyEnter, func(user int64, _ json.RawMessage) error { return s.lobbyEnter(user) })
 	ui.Handle(CallLobbySetRules, func(user int64, args json.RawMessage) error { return s.lobbySetRules(user, args) })
-	s.attachDraftCalls(ui) // RULES5b, DRAFT1 (draft.go)
-	s.attachPerkCalls(ui)  // Shaper Select live loadout editor & codes (shaperselect_perks.go)
+	s.attachDraftCalls(ui)  // RULES5b, DRAFT1 (draft.go)
+	s.attachBalanceCall(ui) // BALANCE2 (balance.go)
+	s.attachPerkCalls(ui)   // Shaper Select live loadout editor & codes (shaperselect_perks.go)
 	s.attachPerkSync(ui)   // its saved pages for the lobby's Loadouts screen (perksync.go)
 	ui.Handle(CallLobbySetReady, func(user int64, args json.RawMessage) error {
 		var a struct {
@@ -384,6 +391,9 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	var state LobbyState
 	mode := hg.tilesModeLocked()      // MMR2: the tiles show the rating of the lobby's current type
 	unread := map[int]*hostedPlayer{} // state.Players' index -> a player whose rating hasn't been read yet
+	state.Fair = s.FairTeams          // BALANCE2
+	var admin int64
+	var ids []int64
 	for _, hp := range hg.players {
 		if hp.removed {
 			continue
@@ -397,6 +407,10 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 			unread[len(state.Players)] = hp
 		}
 		state.Players = append(state.Players, p)
+		ids = append(ids, hp.p.ID)
+		if hg.isAdminLocked(hp.p.ID) {
+			admin = hp.p.ID
+		}
 		if hg.custom.check.Has(hp.p.ID) && (only == 0 || hp.p.ID == only) {
 			to = append(to, hp.p.ID)
 		}
@@ -426,6 +440,15 @@ func (hg *hostedGame) sendLobbyState(only int64) {
 	for _, id := range to {
 		st := state
 		st.Rules = own[id]
+		if s.FairTeams && id == admin && s.mayMark(id) {
+			st.Mark = true
+			if fixes := s.corrections(id); len(fixes) > 0 {
+				st.Players = slices.Clone(state.Players)
+				for i := range st.Players {
+					st.Players[i].Fix = fixes[ids[i]]
+				}
+			}
+		}
 		s.UI.Send(id, EventLobbyState, st)
 	}
 }

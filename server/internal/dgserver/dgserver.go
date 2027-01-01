@@ -93,6 +93,10 @@ type config struct {
 	leaderboardMinGames  int                // LBFIX: the fewest games for the Leaderboard (--leaderboard-min-games)
 	ratingLeaderboard    bool               // RATING1: the Leaderboard ranks by skill rating (--rating-leaderboard, on by default)
 	rankBadges           bool               // the rank badges (--rank-badges, off by default; ranks.go)
+	fairMarkers          string             // BALANCE2: who may correct players in their own lobbies (--fair-teams-markers)
+	fairTrusted          string             // BALANCE2: whose corrections count in every lobby (--fair-teams-trusted)
+	fairTeams            bool               // BALANCE2: the balance button picks fair teams on the server (--fair-teams, off by default)
+	fairWordFrom         int                // test aid: the word on even teams from this many players a side (--fair-word-from)
 	showRating           bool               // RATINGSHOW1: players see their rating in the profile box (--show-rating, on by default)
 	guidesPublic         string             // SHOPGUIDES: the public guide policy (--guides-public open|curated|off)
 	guidesWriters        string             // SHOPGUIDES: --guides-writers, stored as the setting guides.writers ("-" clears)
@@ -765,6 +769,17 @@ func start(cfg config) (*instance, error) {
 	bz.RatingLeaderboard = cfg.ratingLeaderboard
 	bz.ShowRating = cfg.showRating
 	bz.RankChoice = cfg.rankBadges && cfg.showRating && cfg.ratingLeaderboard // the badges never come without the choice
+	bz.FairTeams, bz.FairWordFrom = cfg.fairTeams, cfg.fairWordFrom
+	bz.FairMarkers, bz.FairTrusted = nameList(cfg.fairMarkers), nameList(cfg.fairTrusted)
+	log.Logf("stub", "fair teams in custom lobbies (BALANCE2): %s (--fair-teams), %d may correct players (--fair-teams-markers), %d for every lobby (--fair-teams-trusted)",
+		onOff(cfg.fairTeams), len(bz.FairMarkers), len(bz.FairTrusted))
+	if cfg.fairTeams {
+		for _, n := range slices.Concat(bz.FairMarkers, bz.FairTrusted) {
+			if _, ok := bz.PersonaID(n); !ok {
+				log.Logf("stub", "fair teams: no player is named %q", n)
+			}
+		}
+	}
 	bz.CustomBots = cfg.customBots
 	bz.LeftLossAfter = cfg.leftLossAfter
 	bz.NoHelloCheck = cfg.noHelloCheck
@@ -1520,6 +1535,10 @@ func Run(args []string, h Hooks) int {
 	fs.StringVar(&cfg.guidesModerators, "guides-moderators", "", `comma-separated persona names who may hide public guides (admins always may); stored as the setting guides.moderators; "-" clears it`)
 	fs.StringVar(&cfg.guidesSeed, "guides-seed", "", `the guides added once as public guides of --guides-seed-author: empty = the project's own (one per Shaper and role, from Decade's guides), "-" = none, or a JSON file of guides in the same form`)
 	fs.StringVar(&cfg.guidesSeedAuthor, "guides-seed-author", "Decade", `the persona the --guides-seed guides belong to; until it exists nothing is added`)
+	fairTeams := fs.String("fair-teams", "off", "a custom lobby's balance button picks fair teams on the server, from ratings, the players' own answer about their experience and the host's corrections (on), or the client's own by average rating (off)")
+	fs.StringVar(&cfg.fairMarkers, "fair-teams-markers", "", `comma-separated player names who may mark others as stronger or weaker for --fair-teams, in the lobbies they host (Game Masters, Ambassadors, trusted players); empty: nobody`)
+	fs.StringVar(&cfg.fairTrusted, "fair-teams-trusted", "", "comma-separated player names whose marks count in every lobby, whoever hosts it")
+	fs.IntVar(&cfg.fairWordFrom, "fair-word-from", 0, "test aid: with --fair-teams on the host sees how even the teams are from this many players a side (0 = 3)")
 	showRating := fs.String("show-rating", "on", `players see their own skill rating in the main menu's profile box once they have --leaderboard-min-games rated games (on), or no rating (off); the ratings are kept either way`)
 	rankBadges := fs.String("rank-badges", "off", `the rank badges, Champion to Bronze by the Standard rating, on the Leaderboard page, the Profile and the top bar (on), or none (off); they need --show-rating and --rating-leaderboard on and at least 10 rated players; with them each player can show or hide their rank (hidden for new players)`)
 	level := fs.String("map", blaze.HostedLevel, "the map every hosted game loads: SM_Map_v5 (the game's map) or MM_Map_v3 (the cut one-lane map; every player's copy and the host copy need its zz_MM_Map_v3.snap) or a map of --maps, by its name or tag; a custom game's name tag may pick another (--custom-maps)")
@@ -1785,6 +1804,12 @@ func Run(args []string, h Hooks) int {
 		return 2
 	}
 	cfg.rankBadges = badgesOn
+	fairOn, fairErr := discordhook.ParseOnOff(*fairTeams)
+	if fairErr != nil {
+		fmt.Fprintln(os.Stderr, "dgserver: --fair-teams:", fairErr)
+		return 2
+	}
+	cfg.fairTeams = fairOn
 	switch cfg.guidesPublic {
 	case guides.PublicCurated, guides.PublicOpen, guides.PublicOff:
 	default:

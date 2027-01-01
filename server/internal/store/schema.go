@@ -396,6 +396,24 @@ CREATE TABLE match_ratings (
 ) WITHOUT ROWID;
 CREATE INDEX match_ratings_persona ON match_ratings (persona_id);
 `},
+	// fair teams in custom lobbies (BALANCE2, fairteams.go): what a player said once about their experience (0 = not
+	// yet: later counts how often they put the question off, asked is when, in Unix seconds), and a host's corrections of
+	// players in steps, which are that host's only. Persona ids, no foreign key, as guides.
+	{16, "players' own experience and hosts' corrections for fair teams (BALANCE2)", `
+CREATE TABLE player_experience (
+	persona  INTEGER PRIMARY KEY,
+	moba     INTEGER NOT NULL DEFAULT 0 CHECK (moba BETWEEN 0 AND 4),
+	dawngate INTEGER NOT NULL DEFAULT 0 CHECK (dawngate BETWEEN 0 AND 3),
+	later    INTEGER NOT NULL DEFAULT 0,
+	asked    INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE host_corrections (
+	host   INTEGER NOT NULL,
+	player INTEGER NOT NULL,
+	steps  INTEGER NOT NULL CHECK (steps BETWEEN -3 AND 3 AND steps <> 0),
+	PRIMARY KEY (host, player)
+) WITHOUT ROWID;
+`},
 }
 
 // SchemaVersion is the schema version this build writes (the last migration's).

@@ -308,10 +308,14 @@ func TestLobbyTags(t *testing.T) {
 		t.Error("the class reaches the chat other than by the one channel switch")
 	}
 	for _, bad := range []string{"SendMessage", "SendChat", "AppendMessage", "m_chatText", "htmlText", "JoinRoom",
-		"GetChatChannel", "OnChatMemberMessage", "m_currChannel", "MaxisChat"} {
+		"GetChatChannel", "OnChatMemberMessage", "m_currChannel"} {
 		if bytes.Contains(p.Tags, []byte(bad)) {
 			t.Errorf("the class uses the chat's %s", bad)
 		}
+	}
+	// FirstQuestions asks the client who is logged in, and nothing else of the chat's
+	if bytes.Count(p.Tags, []byte("MaxisChat")) != bytes.Count(p.Tags, []byte("MaxisChat.GetLocalUser")) {
+		t.Error("the class uses the chat's MaxisChat for more than the player's own name")
 	}
 	ps, err := pairs(p.Tags, tags[2].start, tags[2].end)
 	if err != nil || len(ps) != 1 || ps[0] != (pair{2001, "LobbyReady"}) || p.Class != "LobbyReady" || p.CharID != 2001 {

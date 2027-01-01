@@ -212,6 +212,16 @@ show_rating = on
 ; a rating at the first start with this on goes on showing it. off: no badges and no such choice.
 rank_badges = off
 
+; Fair teams in custom lobbies: on makes the host's balance button pick teams that are alike player by player, from the
+; ratings, what new players say once about their experience, and corrections (right-click a player).
+; Nobody sees those answers or corrections but the server and, for the corrections, whoever made them. It needs the players'
+; files of a release that has it. Off (the default): the game's own button, by average rating.
+fair_teams = off
+; Who may mark a player as stronger or weaker, by player name with commas between: fair_teams_markers in the lobbies they
+; host themselves, fair_teams_trusted for every lobby. Any other host has the balance button without the marks.
+fair_teams_markers =
+fair_teams_trusted =
+
 ; The match recorder: on writes a file per match next to the match's logs (Dawngate-Data\logs\hosts\<match>\
 ; matchrec_<match>_<start>.txt): the seats, every player's commands, every player's position and state five times a
 ; second and the match's events, at most 64 MB a match. For studying how matches are played; off by default.
@@ -323,7 +333,7 @@ var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "g
 	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_webhook_lobby", "discord_webhook_crash", "discord_lobby_style", "discord_lobby_join", "discord_webhook_bug", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
 	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "rematch", "map", "custom_maps",
-	"match_record", "rating_leaderboard", "show_rating", "rank_badges", "issues", "rule_presets", "default_rules",
+	"match_record", "rating_leaderboard", "show_rating", "rank_badges", "fair_teams", "fair_teams_markers", "fair_teams_trusted", "issues", "rule_presets", "default_rules",
 	"reborn_api_port", "updates_dir"}
 
 // IO is where a launcher talks: the console normally, buffers in tests.
@@ -771,6 +781,7 @@ func RunServer(args []string, o IO) int {
 	}
 
 	own := append(append(append(loginFlags, web.Flags()...), DiscordFlags(cfg)...), append(append(append(append(append(OnlineCountFlags(cfg), ChatRoomsFlags(cfg)...), MatchHistoryFlags(cfg)...), append(HalloweenFlags(cfg), RematchFlags(cfg)...)...), append(append(append(MatchRecordFlags(cfg), RatingFlags(cfg)...), IssuesFlags(cfg)...), RulesFlags(cfg)...)...), append(append(MapFlags(cfg), MapsFlags(o.ExeDir)...), ServeMapsFlags(cfg)...)...)...)
+	own = append(own, FairTeamsFlags(cfg)...)
 	if clientPackage {
 		own = append(own, "--client-package")
 	}

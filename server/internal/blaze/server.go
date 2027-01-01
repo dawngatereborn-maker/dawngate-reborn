@@ -139,6 +139,17 @@ type Server struct {
 	// everyone's rating shows by ShowRating's rule alone.
 	RankChoice bool
 	rankChosen atomic.Pointer[func(persona int64)] // OnRankChosen's
+	// FairTeams makes the custom lobby's balance button pick fair teams on the server (BALANCE2, balance.go; dgserver
+	// --fair-teams), with a question to players the matches don't know and the host's corrections. Off (the default):
+	// the client's own BALANCE by average rating.
+	FairTeams bool
+	// FairMarkers are the names of the players who may correct others ("Plays stronger", "Plays weaker") in the lobbies
+	// they host, FairTrusted those whose corrections count in every lobby, whoever hosts it (dgserver
+	// --fair-teams-markers, --fair-teams-trusted). Case is ignored. No other host has corrections.
+	FairMarkers, FairTrusted []string
+	// FairWordFrom is the fewest players on each side for the word on how even the teams are (dgserver --fair-word-from,
+	// a test aid); 0 = fairMinSide.
+	FairWordFrom int
 	// Rand is the random source of the post-game rewards (B7c, progression.go); nil = math/rand/v2's.
 	Rand progress.Rand
 	// ShaperSelect asks the match hosts for shaper select with each player's content (D3-live step 4,
@@ -216,6 +227,8 @@ type Server struct {
 	TestDraft time.Duration
 	// rulesGap is the least time between two rules changes of one lobby (lobbyRulesGap; tests set 0).
 	rulesGap time.Duration
+	// balanceGap is the least time between two lobby.balance presses of one lobby (BALANCE2; tests set 0).
+	balanceGap time.Duration
 	// MMR2: the players' Leaderboard boards (leaderboardtabs.go) and the least time between two changes of one
 	// (AttachUI: leaderboardSelectGap; tests set 0)
 	lbChoice leaderboardChoices

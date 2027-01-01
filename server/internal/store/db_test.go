@@ -321,8 +321,8 @@ func TestSchema(t *testing.T) {
 	}, `SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`)
 	if want := []string{"accounts", "api_tokens", "audit", "counters", "guide_favs", "guide_pins", "guide_votes", "guides",
 		"history_day_roles", "history_day_shapers",
-		"history_days", "history_shapers", "invites", "issue_claims", "issue_videos", "issues", "items", "list_members",
-		"match_ratings", "match_seats", "matches", "mode_rating_days", "mode_ratings", "perk_pages", "personas", "schema_version",
+		"history_days", "history_shapers", "host_corrections", "invites", "issue_claims", "issue_videos", "issues", "items", "list_members",
+		"match_ratings", "match_seats", "matches", "mode_rating_days", "mode_ratings", "perk_pages", "personas", "player_experience", "schema_version",
 		"server_settings", "settings", "signups", "stats"}; !slices.Equal(tables, want) {
 		t.Errorf("tables %q\nwant %q", tables, want)
 	}

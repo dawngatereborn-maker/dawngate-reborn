@@ -128,6 +128,11 @@ func (s storeGuides) SetPin(user int64, shaper, id string) error {
 }
 func (s storeGuides) SetHidden(id string, hidden bool) error { return s.st.SetGuideHidden(id, hidden) }
 
+// nameList is a comma-separated flag value's names.
+func nameList(v string) []string {
+	return strings.FieldsFunc(guideNames(v), func(r rune) bool { return r == ',' })
+}
+
 // guideNames tidies a --guides-writers / --guides-moderators value: names trimmed, empty ones dropped; "-" stays "-"
 // (clear the setting), "" means the flag wasn't given.
 func guideNames(v string) string {
