@@ -370,7 +370,7 @@ func TestPatchDir(t *testing.T) {
 // The option's name line goes after its anchor with the anchor's line end (the Python patcher's tests have the
 // same cases).
 func TestAddDragGrab(t *testing.T) {
-	line := "property OptionDragGrab                         (hash(\"OptionDragGrab\")) uint32\r\nproperty OptionAttackMoveCursor                 (hash(\"OptionAttackMoveCursor\")) uint32\r\nproperty OptionFrameRateLimit                   (hash(\"OptionFrameRateLimit\")) uint32\r\nproperty OptionHudScale                         (hash(\"OptionHudScale\")) uint32\r\nproperty OptionClassicMusic                     (hash(\"OptionClassicMusic\")) uint32"
+	line := "property OptionDragGrab                         (hash(\"OptionDragGrab\")) uint32\r\nproperty OptionAttackMoveCursor                 (hash(\"OptionAttackMoveCursor\")) uint32\r\nproperty OptionFrameRateLimit                   (hash(\"OptionFrameRateLimit\")) uint32\r\nproperty OptionHudScale                         (hash(\"OptionHudScale\")) uint32\r\nproperty OptionClassicMusic                     (hash(\"OptionClassicMusic\")) uint32\r\nproperty OptionModernPointer                    (hash(\"OptionModernPointer\")) uint32\r\nproperty OptionLargePointer                     (hash(\"OptionLargePointer\")) uint32"
 	for _, c := range []struct {
 		name     string
 		instance uint64
@@ -420,7 +420,7 @@ func TestDragOptionIndex(t *testing.T) {
 		return append(b, arr(optionCount, count...)...)
 	}
 	got, err := addDragOptionIndex(index([]uint32{0x90FBF794, 0x3E7B5F0F}, []uint32{0, 0}, []uint32{2, 2}), "w")
-	want := index([]uint32{0x90FBF794, 0x3E7B5F0F, 0x14958012, 0xC571708B, 0x96C4FFC0, 0x8BCFBBED, 0x8A1C1247}, []uint32{0, 0, 0, 0, 0, 0, 0}, []uint32{2, 2, 2, 2, 8, 8, 2})
+	want := index([]uint32{0x90FBF794, 0x3E7B5F0F, 0x14958012, 0xC571708B, 0x96C4FFC0, 0x8BCFBBED, 0x8A1C1247, 0xF80EDCDE, 0x095A5FBE}, []uint32{0, 0, 0, 0, 0, 0, 0, 0, 0}, []uint32{2, 2, 2, 2, 8, 8, 2, 2, 2})
 	if err != nil || !bytes.Equal(got, want) {
 		t.Errorf("index %x (%v)", got, err)
 	}

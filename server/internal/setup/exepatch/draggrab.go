@@ -234,24 +234,28 @@ func describeDragGrab(img *peImage, dgx string) string {
 
 // The Options menu's gameplay table (DRAGGRAB2b; patch_client.py's OPT_*, drag_options_piece, drag_options_sites):
 // OptionsUI_GetGameSettings (0x004D3F90) and OptionsUI_SaveSettings (0x004D60C0) walk 12 entries {u32 FNV-1 of the
-// lower-case name, char *name} at optTable. The patch copies them from the exe into .dgx's options piece with a 13th
-// entry {dragGrabKey, "OptionDragGrab"} and points both functions at the copy (four disp32 operands, two bounds
-// 0x60 -> 0x68). The option itself (its settings, default and Preferences.prop name) is config data (configpatch).
+// lower-case name, char *name} at optTable. The patch copies them from the exe into .dgx's options piece with four more
+// (OptionDragGrab, OptionAttackMoveCursor, OptionModernPointer, OptionLargePointer) and points both functions at the
+// copy (four disp32 operands, two bounds: 16 entries end at 0x80, which a signed byte can't hold, so 0x60 -> 0x7F). The option itself (its settings, default and Preferences.prop name) is config data (configpatch).
 const (
-	optTable         = 0x011D1988
-	optTableSize     = 12 * 8
-	optNameOffset    = 0x80 // OptionDragGrab name offset in the options piece, after the 14 entries (0x70 bytes)
-	optAmcNameOffset = 0x90 // OptionAttackMoveCursor name offset in the options piece
+	optTable            = 0x011D1988
+	optTableSize        = 12 * 8
+	optNameOffset       = 0x80 // OptionDragGrab name offset in the options piece, after the 16 entries (0x80 bytes)
+	optAmcNameOffset    = 0x90 // OptionAttackMoveCursor name offset in the options piece
+	optModernNameOffset = 0xB0
+	optLargeNameOffset  = 0xD0
 )
 
 var (
 	optTableFirst = le32(0x90FBF794) // the table's first hash: FNV-1 of "optionfilterprofanity"
 	optName       = []byte("OptionDragGrab\x00")
 	optAmcName    = []byte("OptionAttackMoveCursor\x00")
+	optModernName = []byte("OptionModernPointer\x00")
+	optLargeName  = []byte("OptionLargePointer\x00")
 )
 
 // dragOptionsPiece is the options piece: table (EA's 12 entries, read from the exe being patched), the 13th entry
-// (OptionDragGrab), the 14th entry (OptionAttackMoveCursor), zeros, and both names.
+// (OptionDragGrab), the 14th (OptionAttackMoveCursor), the 15th and 16th (the pointers), and the four names.
 func dragOptionsPiece(table []byte) ([]byte, error) {
 	if len(table) != optTableSize {
 		return nil, errorf("options table: %d bytes, expected %d", len(table), optTableSize)
@@ -261,10 +265,18 @@ func dragOptionsPiece(table []byte) ([]byte, error) {
 	b = append(b, le32(va+optNameOffset)...)
 	b = append(b, le32(attackMoveCursorKey)...)
 	b = append(b, le32(va+optAmcNameOffset)...)
-	b = append(b, make([]byte, optNameOffset-len(b))...)
-	b = append(b, optName...)
-	b = append(b, make([]byte, optAmcNameOffset-len(b))...)
-	return append(b, optAmcName...), nil
+	b = append(b, le32(modernPointerKey)...)
+	b = append(b, le32(va+optModernNameOffset)...)
+	b = append(b, le32(largePointerKey)...)
+	b = append(b, le32(va+optLargeNameOffset)...)
+	for _, n := range []struct {
+		at   int
+		name []byte
+	}{{optNameOffset, optName}, {optAmcNameOffset, optAmcName}, {optModernNameOffset, optModernName}, {optLargeNameOffset, optLargeName}} {
+		b = append(b, make([]byte, n.at-len(b))...)
+		b = append(b, n.name...)
+	}
+	return b, nil
 }
 
 // dragOptionsSites are the table's four readers and the two loop bounds.
@@ -274,9 +286,9 @@ func dragOptionsSites() []dragGrabSite {
 	return []dragGrabSite{
 		{0x004D4070, mov("8bb7", optTable), mov("8bb7", va)},     // mov esi,[edi+table]   (hash)
 		{0x004D40AC, mov("8b87", optTable+4), mov("8b87", va+4)}, // mov eax,[edi+table+4] (name)
-		{0x004D414E, mustHex("83ff60"), mustHex("83ff70")},       // cmp edi,0x60 -> 0x70
+		{0x004D414E, mustHex("83ff60"), mustHex("83ff7f")},       // cmp edi,0x60 -> 0x7F (jb)
 		{0x004D66A0, mov("8b95", optTable+4), mov("8b95", va+4)}, // mov edx,[ebp+table+4] (name)
 		{0x004D66A6, mov("8b8d", optTable), mov("8b8d", va)},     // mov ecx,[ebp+table]   (hash)
-		{0x004D66BE, mustHex("83fd60"), mustHex("83fd70")},       // cmp ebp,0x60 -> 0x70
+		{0x004D66BE, mustHex("83fd60"), mustHex("83fd7f")},       // cmp ebp,0x60 -> 0x7F (jb)
 	}
 }

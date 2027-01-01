@@ -128,6 +128,9 @@ func SyntheticExe() []byte {
 	for _, s := range wardBushSites() {
 		put(s.va, s.orig)
 	}
+	for _, s := range pointerSites() {
+		put(s.va, s.orig)
+	}
 	for _, s := range attackMoveCursorSites() {
 		put(s.va, s.orig)
 	}

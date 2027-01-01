@@ -205,7 +205,7 @@ func Package(data []byte, name string, o Options) (Result, error) {
 				for _, opt := range []struct {
 					name string
 					id   uint32
-				}{{"OptionDragGrab", dragGrabID}, {"OptionAttackMoveCursor", attackMoveCursorID}, {"OptionClassicMusic", classicMusicID}} {
+				}{{"OptionDragGrab", dragGrabID}, {"OptionAttackMoveCursor", attackMoveCursorID}, {"OptionClassicMusic", classicMusicID}, {"OptionModernPointer", modernPointerID}, {"OptionLargePointer", largePointerID}} {
 					res.Changes = append(res.Changes, fmt.Sprintf("%s %s: + option 0x%08x (2 settings)", where, opt.name, opt.id))
 					for v := byte(0); v < 2; v++ {
 						a := dbpf.Added{Type: BinaryType, Group: optionSettingGroup + uint32(v), Instance: uint64(opt.id), Data: boolOptionSetting(opt.id, v)}
@@ -258,7 +258,7 @@ var dragGrabLines = []struct {
 	instance     uint64
 	anchor, line string
 }{
-	{0x2CB7250D, "property OptionShowAttackMoveRange", "property OptionDragGrab                         (hash(\"OptionDragGrab\")) uint32\r\nproperty OptionAttackMoveCursor                 (hash(\"OptionAttackMoveCursor\")) uint32\r\nproperty OptionFrameRateLimit                   (hash(\"OptionFrameRateLimit\")) uint32\r\nproperty OptionHudScale                         (hash(\"OptionHudScale\")) uint32\r\nproperty OptionClassicMusic                     (hash(\"OptionClassicMusic\")) uint32"},
+	{0x2CB7250D, "property OptionShowAttackMoveRange", "property OptionDragGrab                         (hash(\"OptionDragGrab\")) uint32\r\nproperty OptionAttackMoveCursor                 (hash(\"OptionAttackMoveCursor\")) uint32\r\nproperty OptionFrameRateLimit                   (hash(\"OptionFrameRateLimit\")) uint32\r\nproperty OptionHudScale                         (hash(\"OptionHudScale\")) uint32\r\nproperty OptionClassicMusic                     (hash(\"OptionClassicMusic\")) uint32\r\nproperty OptionModernPointer                    (hash(\"OptionModernPointer\")) uint32\r\nproperty OptionLargePointer                     (hash(\"OptionLargePointer\")) uint32"},
 	{0x9A06678C, "setOption OptionFilterPingSpam", "setOption OptionFrameRateLimit                  6\r\nsetOption OptionHudScale                        3"},
 }
 
@@ -282,6 +282,8 @@ var (
 	frameRateLimitID   = propID("OptionFrameRateLimit")   // 0x96C4FFC0
 	hudScaleID         = propID("OptionHudScale")         // 0x8BCFBBED
 	classicMusicID     = propID("OptionClassicMusic")     // 0x8A1C1247
+	modernPointerID    = propID("OptionModernPointer")    // 0xF80EDCDE
+	largePointerID     = propID("OptionLargePointer")     // 0x095A5FBE
 )
 
 // boolOptionSetting is a boolean option's setting value (0 off, 1 on): one bool property id = value.
@@ -336,20 +338,20 @@ func addDragOptionIndex(data []byte, where string) ([]byte, error) {
 	}
 	for i := uint32(0); i < n; i++ {
 		got := binary.BigEndian.Uint32(ids[8+4*i:])
-		if got == dragGrabID || got == attackMoveCursorID || got == frameRateLimitID || got == hudScaleID || got == classicMusicID {
+		if got == dragGrabID || got == attackMoveCursorID || got == frameRateLimitID || got == hudScaleID || got == classicMusicID || got == modernPointerID || got == largePointerID {
 			return nil, fmt.Errorf("configpatch: %s: custom option 0x%08x is already an option; not patching an unknown config", where, got)
 		}
 	}
 	for _, a := range []struct {
 		id     uint32
-		values [5]uint32
+		values [7]uint32
 	}{
-		{optionIDs, [5]uint32{dragGrabID, attackMoveCursorID, frameRateLimitID, hudScaleID, classicMusicID}},
-		{optionFirst, [5]uint32{0, 0, 0, 0, 0}},
-		{optionCount, [5]uint32{2, 2, uint32(len(FrameRatePresets)), uint32(len(HudScalePresets)), 2}},
+		{optionIDs, [7]uint32{dragGrabID, attackMoveCursorID, frameRateLimitID, hudScaleID, classicMusicID, modernPointerID, largePointerID}},
+		{optionFirst, [7]uint32{}},
+		{optionCount, [7]uint32{2, 2, uint32(len(FrameRatePresets)), uint32(len(HudScalePresets)), 2, 2, 2}},
 	} {
 		p := byID[a.id]
-		raw := binary.BigEndian.AppendUint32(nil, n+5)
+		raw := binary.BigEndian.AppendUint32(nil, n+7)
 		raw = binary.BigEndian.AppendUint32(raw, 4)
 		raw = append(raw, p.raw[8:]...)
 		for _, v := range a.values {

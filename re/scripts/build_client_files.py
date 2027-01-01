@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the two client files that hold copies of the client's own movies, from the movies a client really shows.
 
-    python -I re/scripts/build_client_files.py "<client>/game/Data" "<folder to write into>" [--without hud,shop,guides,profile,social,menu,loadouts,loadoutguides,camps,keys,pings,select]
+    python -I re/scripts/build_client_files.py "<client>/game/Data" "<folder to write into>" [--without hud,shop,guides,profile,social,menu,loadouts,loadoutguides,camps,keys,pings,select,options]
                                              [--ping-cuts "<folder of wavs>"]
 
 zz_zzzProfile.snap       Profile, Guides, Shop, HUD, the friends/chat/mail windows, the main menu, the camps' minimap dots,
@@ -21,7 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 LIVE = "zz_zzChatLevel.snap"
-SETS = ["profile", "guides", "shop", "hud", "social", "menu", "loadouts", "loadoutguides", "camps", "keys", "pings", "select"]
+SETS = ["profile", "guides", "shop", "hud", "social", "menu", "loadouts", "loadoutguides", "camps", "keys", "pings", "select", "options"]
 
 
 def main(argv):

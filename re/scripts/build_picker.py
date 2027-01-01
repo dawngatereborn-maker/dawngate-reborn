@@ -44,6 +44,8 @@ as it is; re/scripts/patch_login_movie.py and its Go port, server/internal/setup
                   UI/Scaleform/Options/Options_KeyBinding.gfx
     vanquishoption  client_ui/options/VanquishOption.as, the same tab's "Start with Vanquish as Hunter" check box, after
                   options' tags (character and depth 2001)
+    pointeroption  client_ui/options/PointerOption.as, the same tab's "Modern Pointer" and "Large Pointer" check boxes
+                  (character and depth 2003)
     hudbar        client_ui/hud/HudBar.as, the HUD rework's bottom bar, middle (abilities, spells, bars), in
                   the AbilityPanel symbol of UI/Scaleform/CDN/swf/art/HUD_002_Source.gfx (art.snap; the game
                   builds its HUD from there, not from UI/Scaleform/HUD)
@@ -135,6 +137,7 @@ SPECS = {
     "options": Spec("options", "DragGrabOption", "options_tags.hex"),
     "keybinding": Spec("options", "KeyBindPage", "optionskeybinding_tags.hex"),
     "vanquishoption": Spec("options", "VanquishOption", "vanquishoption_tags.hex", char_id=2001, depth=2001),
+    "pointeroption": Spec("options", "PointerOption", "pointeroption_tags.hex", char_id=2003, depth=2003),
     "hudbar": Spec("hud", "HudBar", "hudbar_tags.hex"),
     "hudshaper": Spec("hud", "HudShaper", "hudshaper_tags.hex"),
     "hudscore": Spec("hud", "HudScore", "hudscore_tags.hex", char_id=2001, depth=2001),

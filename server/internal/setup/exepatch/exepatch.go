@@ -415,6 +415,8 @@ type Options struct {
 	NoDPIAware bool
 	// NoFastStart leaves the start's four processor speed measurements at their full length
 	NoFastStart bool
+	// NoPointer leaves out the modern and large mouse pointers
+	NoPointer bool
 }
 
 // Error is a refusal: the exe isn't the expected build, or the options don't fit the profile (patch_client.py's
@@ -1322,6 +1324,32 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 		}
 		summary += "; the start's four processor speed measurements take about 50 ms each"
 	}
+	// --- modern and large mouse pointers (when OptionModernPointer, OptionLargePointer are on)
+	mpSites := pointerSites()
+	for _, s := range mpSites {
+		if err := expect(s.va, s.orig, "the mouse pointer's hook site"); err != nil {
+			return nil, "", err
+		}
+	}
+	if !o.NoDgx && !o.NoPointer {
+		if img.dllChars&0x40 != 0 || img.characteristics&0x1 == 0 {
+			return nil, "", errorf("exe is relocatable (ASLR or relocations); absolute addresses in the cave would break")
+		}
+		if !(fpsLimitState+fpsLimitStateRoom <= pointerState && pointerState+pointerStateRoom <= tlsVA+tlsRaw &&
+			expect(pointerState, make([]byte, pointerStateRoom), "unused .tls slack for pointer") == nil) {
+			return nil, "", errorf("pointer state doesn't fit into .tls's slack")
+		}
+		binary.LittleEndian.PutUint32(data[tls.headerAt+8:], tlsRaw)
+		mpCode, _, _, _ := pointerCode()
+		mpVA, err := dgxPlace(data, "pointer", mpCode)
+		if err != nil {
+			return nil, "", err
+		}
+		for _, s := range mpSites {
+			write(s.va, s.new)
+		}
+		summary += fmt.Sprintf("; modern and large mouse pointers when their options are on (cave at 0x%08x)", mpVA)
+	}
 	return data, summary, nil
 }
 
@@ -1331,7 +1359,7 @@ func Patch(orig, modulus []byte, o Options) ([]byte, string, error) {
 type Description map[string]string
 
 // DescriptionKeys are Description's keys in patch_client.py --show's order.
-var DescriptionKeys = []string{"redirector", "bind", "appdata", "documents", "raknet_loopback", "ca_sha256", "ca_flag", "laa", "preload", "maptable", "rating", "heaplocks", "numfmt", "averages", "fade", "dgx", "draggrab", "profilereload", "pausefx", "vanqbuff", "clockfix", "wardbush", "baseskin", "attackmovecursor", "fpslimit", "chatsfx", "winrestore", "spectimers", "shopkeep", "keycam", "fowhide", "surroundclamp", "memberinvite", "clipboard", "practicelobby", "gameovermusic", "resizehold", "dpiaware", "faststart"}
+var DescriptionKeys = []string{"redirector", "bind", "appdata", "documents", "raknet_loopback", "ca_sha256", "ca_flag", "laa", "preload", "maptable", "rating", "heaplocks", "numfmt", "averages", "fade", "dgx", "draggrab", "profilereload", "pausefx", "vanqbuff", "clockfix", "wardbush", "baseskin", "attackmovecursor", "fpslimit", "chatsfx", "winrestore", "spectimers", "shopkeep", "keycam", "fowhide", "surroundclamp", "memberinvite", "clipboard", "practicelobby", "gameovermusic", "resizehold", "dpiaware", "faststart", "pointer"}
 
 // HostKeys are what a match host's copy must carry (setup_all.py's HOST_KEYS): its sockets are the harness's.
 var HostKeys = []string{"redirector", "appdata", "documents"}
@@ -1511,6 +1539,7 @@ func Describe(data []byte) (Description, error) {
 	out["resizehold"] = describeResizeHold(img, out["dgx"])
 	out["dpiaware"] = describeDPIAware(img)
 	out["faststart"] = describeFastStart(img)
+	out["pointer"] = describePointer(img, out["dgx"])
 	return out, nil
 }
 
