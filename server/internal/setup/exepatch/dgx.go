@@ -56,8 +56,8 @@ var dgxLayout = []dgxPiece{
 	{"surroundclamp2", 0x15A0, 0x180},  // reserved (superseded by surroundclamp3)
 	{"surroundclamp3", 0x1720, 0x200},  // clamp super-ultrawide (>2.44:1) & oversized widescreen lobby windows to monitor work area; a borderless match gets the whole monitor
 	{"resizehold", 0x1920, 0x080},      // one renderer reset when a lobby window drag ends, not one for every frame of it
-	// 0x19A0..0x1A9F: the level-up key's piece (branch key-to-level)
-	{"pointer", 0x1AA0, 0x120}, // modern and large mouse pointers (OptionModernPointer, OptionLargePointer)
+	// 0x19A0..0x1C7F: resizedraw and resizeswap (branch small-hud-faults); 0x1C80..0x1D7F: the level-up key (branch key-to-level)
+	{"pointer", 0x1D80, 0x120}, // modern and large mouse pointers (OptionModernPointer, OptionLargePointer)
 }
 
 // dgxPieceAt returns a piece's VA and room.

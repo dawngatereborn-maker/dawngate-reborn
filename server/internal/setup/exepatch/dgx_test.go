@@ -14,7 +14,7 @@ import (
 // bytes; and .dgx's layout.
 const (
 	synthSHA256      = "7ebf8f5bda9ac3d211b2a8965fa91455bf2bec8e6236bd522b213d1bfb24a1b3"
-	synthDgxSHA256   = "9e2ab3aabc0f89ecf55b4c801ae7e7d42f1fbeb6621a3534b6a7e599bf3450fc"
+	synthDgxSHA256   = "cdedb5a5271c409a93de9a0eefcd896a860156488ba0ce0dfcb05fef6e1b631a"
 	synthNoDgxSHA256 = "e1f424981a6c390b47260a5afeea77fe7c83f5e1faa78321c874b6bf253ecef2"
 	synthOpt         = 0x80 + 4 + 20
 	dgxHeaderAt      = synthOpt + 0xE0 + 5*40
@@ -103,7 +103,7 @@ func TestDgxSynthetic(t *testing.T) {
 }
 
 func TestDgxLayout(t *testing.T) {
-	want := []dgxPiece{{"header", 0x000, 0x010}, {"draggrab", 0x010, 0x3F0}, {"options", 0x400, 0x100}, {"pausefx", 0x500, 0x100}, {"vanqbuff", 0x600, 0x100}, {"clockfix", 0x700, 0x100}, {"wardbush", 0x800, 0x100}, {"attackmovecursor", 0x900, 0x200}, {"fpslimit", 0xB00, 0x400}, {"chatsfx", 0xF00, 0x030}, {"spectimers", 0xF30, 0x050}, {"winrestore", 0xF80, 0x020}, {"shopkeep", 0xFA0, 0x060}, {"keycam", 0x1000, 0x040}, {"fowhide", 0x1040, 0x080}, {"surroundclamp", 0x10C0, 0x060}, {"clipboard", 0x1120, 0x0C0}, {"gameovermusic", 0x11E0, 0x0C0}, {"spectimers2", 0x12A0, 0x180}, {"fpspacer", 0x1420, 0x180}, {"surroundclamp2", 0x15A0, 0x180}, {"surroundclamp3", 0x1720, 0x200}, {"resizehold", 0x1920, 0x080}, {"pointer", 0x1AA0, 0x120}} // DGX_LAYOUT
+	want := []dgxPiece{{"header", 0x000, 0x010}, {"draggrab", 0x010, 0x3F0}, {"options", 0x400, 0x100}, {"pausefx", 0x500, 0x100}, {"vanqbuff", 0x600, 0x100}, {"clockfix", 0x700, 0x100}, {"wardbush", 0x800, 0x100}, {"attackmovecursor", 0x900, 0x200}, {"fpslimit", 0xB00, 0x400}, {"chatsfx", 0xF00, 0x030}, {"spectimers", 0xF30, 0x050}, {"winrestore", 0xF80, 0x020}, {"shopkeep", 0xFA0, 0x060}, {"keycam", 0x1000, 0x040}, {"fowhide", 0x1040, 0x080}, {"surroundclamp", 0x10C0, 0x060}, {"clipboard", 0x1120, 0x0C0}, {"gameovermusic", 0x11E0, 0x0C0}, {"spectimers2", 0x12A0, 0x180}, {"fpspacer", 0x1420, 0x180}, {"surroundclamp2", 0x15A0, 0x180}, {"surroundclamp3", 0x1720, 0x200}, {"resizehold", 0x1920, 0x080}, {"pointer", 0x1D80, 0x120}} // DGX_LAYOUT
 	if len(dgxLayout) != len(want) {
 		t.Fatalf("layout %v", dgxLayout)
 	}
