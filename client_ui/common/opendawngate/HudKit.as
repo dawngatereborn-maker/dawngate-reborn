@@ -667,7 +667,7 @@ package opendawngate {
                 return;
             }
             failed[tag] = true;
-            log("HUDPROBE error " + tag + ": " + (err != null ? err.message : "?"));
+            log("[dghud] error " + tag + ": " + (err != null ? err.message : "?"));
         }
 
         // a line for the game's log: trace (Scaleform prints it) and the client's Assert channel, as ShopGuides does

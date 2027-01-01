@@ -164,6 +164,7 @@ package {
             if (keysStage != null) {
                 keysStage.removeEventListener(KeyboardEvent.KEY_DOWN, onKey);
                 keysStage.removeEventListener(KeyboardEvent.KEY_UP, onKey);
+                keysStage.removeEventListener(Event.DEACTIVATE, onDeactivate);
                 keysStage = null;
             }
             HudKit.gone(this);
@@ -241,6 +242,7 @@ package {
                     HudKit.here(this, letGo);
                     HudKit.uncloak(parent);
                 } catch (err:Error) {
+                    HudKit.fail("shaper.hook", err);
                     HudKit.uncloak(parent);
                     removeEventListener(Event.ENTER_FRAME, onFrame);
                 }
@@ -256,6 +258,7 @@ package {
                 layout();
                 texts();
             } catch (err2:Error) {
+                HudKit.fail("shaper.layout", err2);
                 if (info != null) info.appendText("\n" + err2.message);
             }
         }

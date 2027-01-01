@@ -188,6 +188,7 @@ package {
                     HudKit.here(this, letGo);
                     HudKit.uncloak(parent);
                 } catch (err:Error) {
+                    HudKit.fail("score.hook", err);
                     HudKit.uncloak(parent);
                     removeEventListener(Event.ENTER_FRAME, onFrame);
                 }
@@ -199,6 +200,7 @@ package {
             try {
                 tick();
             } catch (err2:Error) {
+                HudKit.fail("score.tick", err2);
             }
         }
 

@@ -179,6 +179,7 @@ package {
                     HudKit.here(this, letGo);
                     HudKit.uncloak(parent);
                 } catch (err:Error) {
+                    HudKit.fail("map.hook", err);
                     HudKit.uncloak(parent);
                     removeEventListener(Event.ENTER_FRAME, onFrame);
                 }
@@ -190,6 +191,7 @@ package {
             try {
                 tick();
             } catch (err2:Error) {
+                HudKit.fail("map.tick", err2);
             }
         }
 
