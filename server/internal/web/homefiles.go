@@ -7,10 +7,10 @@ import (
 	"strings"
 )
 
-// The home page's pictures and buttons (www/home-art, www/home-ui), beside home.html. They are built-in answers as the
-// page is, so Start-Client shows the whole page from its own copy.
+// The home page's pictures and buttons (www/home-art, www/home-ui) beside home.html, and the Help page's (www/help-art)
+// beside help.html. They are built-in answers as the pages are, so Start-Client shows the whole page from its own copy.
 
-//go:embed www/home-art www/home-ui
+//go:embed www/home-art www/home-ui www/help-art
 var homeFiles embed.FS
 
 func init() {

@@ -42,7 +42,8 @@ var Collection = Spec{What: "the Collection's items", Source: "game/Data/code.sn
 		{Class: "ProfileModes", CharID: 2003, Depth: 2003, Tags: ProfileTags},
 		{Class: "RoleVimTip", CharID: 2004, Depth: 2004, Tags: RoleVimTags},
 		{Class: "CollectionGuides", CharID: 2054, Depth: 2054, Tags: CollGuidesTags},
-		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags}},
+		{Class: "ProfilePage", CharID: 2055, Depth: 2055, Tags: ProfilePageTags},
+		{Class: "HelpPage", CharID: 2058, Depth: 2058, Tags: HelpPageTags}},
 	Extra: []snap.File{{Name: RoleVimSettingsPath, Data: RoleVimSettings(false)}}}
 
 // ProfilePageTags are the Profile page's four tags (client_ui/profile/ProfilePage.as: the server's common/profile.html in
@@ -53,6 +54,14 @@ var ProfilePageTags = mustHex(profilePageTagsHex)
 
 //go:embed profilepage_tags.hex
 var profilePageTagsHex string
+
+// HelpPageTags are the Help page's four tags (client_ui/help/HelpPage.as: the server's common/help.html in the Help
+// screen, in the place of the 2014 page and its two Flash videos): DefineSprite 2058, DoABC (the class), SymbolClass
+// 2058 -> HelpPage, PlaceObject3 of 2058 at depth 2058 without an instance name.
+var HelpPageTags = mustHex(helpPageTagsHex)
+
+//go:embed helppage_tags.hex
+var helpPageTagsHex string
 
 // CollGuidesTags are the Collection > Guides editor's four tags (client_ui/collection, CollectionGuides: the shop
 // rework's pre-match guide builder over the UI channel's guides.*, server/internal/guides): DefineSprite 2054, DoABC

@@ -30,6 +30,8 @@ as it is; re/scripts/patch_login_movie.py and its Go port, server/internal/setup
                   Leaderboard's), in the same movie as collection, after leaderboard's tags (character and depth 2003)
     profilepage   client_ui/profile/ProfilePage.as, the server's Profile page (common/profile.html) in the Profile
                   screen, in the same movie as collection, after the guide editor's tags (character and depth 2055)
+    helppage      client_ui/help/HelpPage.as, the server's Help page (common/help.html) in the Help screen, in the same
+                  movie as collection, after the Profile page's tags (character and depth 2058)
     options       client_ui/options/DragGrabOption.as, the Options menu's "Grab-style drag scroll (middle mouse)" check
                   box (one of the gameplay tab's own, OptionDragGrab), in UI/Scaleform/Options/Options_GameSettings.gfx
     hudbar        client_ui/hud/HudBar.as, the HUD rework's bottom bar, middle (abilities, spells, bars), in
@@ -61,10 +63,10 @@ of a folder above it), else the environment variables FLEX_SDK, PLAYERGLOBAL and
 the same source, so `check` can compare byte for byte.
 
 Usage:
-    python -I re/scripts/build_picker.py build [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|shopguides|shopbrowse|collection|lobby|leaderboard|profile|collguides|profilepage|options|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile and write both files (default: all)
-    python -I re/scripts/build_picker.py check [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|options|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile into a temporary folder; exit 1 if a
+    python -I re/scripts/build_picker.py build [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|shopguides|shopbrowse|collection|lobby|leaderboard|profile|collguides|profilepage|helppage|options|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile and write both files (default: all)
+    python -I re/scripts/build_picker.py check [picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|helppage|options|hudbar|hudshaper|hudscore|hudteam|hudmap]   # compile into a temporary folder; exit 1 if a
                                                                          file differs
-    python -I re/scripts/build_picker.py tags <file.abc> <out.hex> [--spec picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|options|hudbar|hudshaper|hudscore|hudteam|hudmap]   # only the tags
+    python -I re/scripts/build_picker.py tags <file.abc> <out.hex> [--spec picker|matchoptions|chatrooms|aftaction|matchtype|pvplobby|itemshop|collection|lobby|leaderboard|profile|profilepage|helppage|options|hudbar|hudshaper|hudscore|hudteam|hudmap]   # only the tags
     python -I re/scripts/build_picker.py compile <Source.as> <out_tags.hex>   # a throwaway class (a spike): its tags,
                                                      character 2000 at depth 2000, class = the file's name
 """
@@ -115,6 +117,7 @@ SPECS = {
     "profile": Spec("profile", "ProfileModes", "profile_tags.hex", char_id=2003, depth=2003),
     "collguides": Spec("collection", "CollectionGuides", "collguides_tags.hex", char_id=2054, depth=2054),
     "profilepage": Spec("profile", "ProfilePage", "profilepage_tags.hex", char_id=2055, depth=2055),
+    "helppage": Spec("help", "HelpPage", "helppage_tags.hex", char_id=2058, depth=2058),
     "options": Spec("options", "DragGrabOption", "options_tags.hex"),
     "hudbar": Spec("hud", "HudBar", "hudbar_tags.hex"),
     "hudshaper": Spec("hud", "HudShaper", "hudshaper_tags.hex"),
