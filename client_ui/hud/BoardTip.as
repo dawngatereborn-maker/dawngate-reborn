@@ -164,7 +164,7 @@ package {
                 return [["t", "Ultimate"], ["p", tell ? "Enemy cooldowns are not shown. Click if you saw it used." : "Cooldowns are not shown to spectators."]];
             case "parasite":
                 return end([["t", "The Parasite"], ["p", "Slaying the Parasite gives your team a large amount of Vim. Some evolutions of the Parasite will also grant a powerful Buff."],
-                    ["p", z.left > 0 ? "Back in " + BoardInk.clock(z.left) + "." : "No time known."]], tell);
+                    ["p", parasite(z)]], tell);
             case "camp":
                 return end(camp(z), tell);
             case "lane":
@@ -188,6 +188,15 @@ package {
 
         private static function time(s:int):String {
             return s > 99 ? BoardInk.clock(s) : s + " s";
+        }
+
+        // It comes at 5:00 for the first time, and 5 minutes after each kill: what ends before 6:40 is the first wait.
+        private function parasite(z:Object):String {
+            var at:Number = b.clockSeconds();
+            if (z.left > 0) {
+                return (at + z.left < 400 ? "First appears in " : "Back in ") + BoardInk.clock(z.left) + ".";
+            }
+            return at < 295 ? "First appears at 5:00." : z.known ? "Up now." : "No time known.";
         }
 
         private function camp(z:Object):Array {

@@ -164,7 +164,9 @@ package {
             var mortalLeft:Boolean = !spirit(b.leftSide == "mcBlue");
             for each (var o:Object in camps) {
                 if (o.parasite) {
-                    o.left = BoardInk.even(o, "end", after(describe("modifier_DG_ParasiteTimer"), "dgpara "));
+                    var says:String = describe("modifier_DG_ParasiteTimer");
+                    o.known = says.indexOf("dgpara ") >= 0;
+                    o.left = BoardInk.even(o, "end", after(says, "dgpara "));
                 } else {
                     o.left = BoardInk.even(o, "end", secs[o.c == null ? o.index : o.c.at + (o.ours == mortalLeft ? 0 : 1)]);
                 }
@@ -272,7 +274,7 @@ package {
             for each (var o:Object in camps) {
                 if (HudBoard.within(x, y, o.x - 2, o.y - 2, o.w + 4, o.w + (o.c == null && !o.parasite ? 20 : 6))) {
                     if (o.parasite) {
-                        return {kind: "parasite", left: o.left};
+                        return {kind: "parasite", left: o.left, known: o.known === true};
                     }
                     return {kind: "camp", left: o.left, ours: o.ours, pigs: o.c == null, name: o.c != null ? o.c.name : "", camp: o.c != null ? o.c.camp : "",
                         says: o.c != null ? o.c.says : "", top: o.index == PIGS_TOP, sides: b.own != ""};
