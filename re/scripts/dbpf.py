@@ -39,6 +39,8 @@ def refpack_decompress(src):
     n = len(src)
     while pos < n:
         b0 = src[pos]
+        if pos + (2 if b0 <= 0x7F else 3 if b0 <= 0xBF else 4 if b0 <= 0xDF else 1) > n:
+            raise ValueError(f"RefPack data cut short at {pos:#x}")
         if b0 <= 0x7F:
             b1 = src[pos + 1]; pos += 2
             plain = b0 & 3; copy = ((b0 & 0x1C) >> 2) + 3; off = ((b0 & 0x60) << 3) + b1 + 1
@@ -58,6 +60,8 @@ def refpack_decompress(src):
             break
         out += src[pos:pos + plain]; pos += plain
         start = len(out) - off
+        if start < 0:
+            raise ValueError(f"RefPack copy from {off} bytes back with {len(out)} bytes of output")
         for i in range(copy):  # byte-wise: copies may overlap
             out.append(out[start + i])
     if len(out) != usize:
@@ -105,8 +109,15 @@ class Package:
             entries.append(e)
         return entries
 
+    def raw(self, e):
+        """The stored bytes; an entry that lies outside the file is an error, as in the Go port."""
+        if e.offset + e.csize > len(self.data):
+            raise ValueError(f"{e.key()}: data at {e.offset:#x}+{e.csize:#x} lies outside the file "
+                             f"({len(self.data):#x} bytes)")
+        return self.data[e.offset:e.offset + e.csize]
+
     def read(self, e):
-        raw = self.data[e.offset:e.offset + e.csize]
+        raw = self.raw(e)
         if e.comp == COMP_NONE or e.csize == e.usize and e.comp != COMP_ZLIB:
             return raw
         if e.comp in (COMP_REFPACK, COMP_REFPACK_STREAM):
@@ -149,7 +160,7 @@ def rebuild(pkg, replacements, added=()):
     for e in sorted(entries, key=lambda e: e.offset):
         new = replacements.get(e.key())
         if new is None:
-            raw = pkg.data[e.offset:e.offset + e.csize]
+            raw = pkg.raw(e)
             placed.append((e, HEADER_SIZE + len(body), len(raw), e.usize, e.comp))
         else:
             raw = bytes(new)
@@ -219,6 +230,21 @@ def write_package(entries):
     struct.pack_into("<I", header, 0x3C, 3)
     struct.pack_into("<Q", header, 0x40, HEADER_SIZE + len(body))
     return bytes(header + body + index)
+
+
+def write_added(pkg, new, out):
+    """Write only the entries `new` ({Entry.key(): bytes}) of `pkg` to the package `out`, and return what to do with it.
+
+    The launcher puts a changed original file back before the game opens, so a change ships as a file of its own. Of
+    packages with the same entry the client takes the one whose name sorts first."""
+    data = write_package([(e.type, e.group, e.instance, new[e.key()]) for e in pkg.entries if e.key() in new])
+    with open(out, "wb") as f:
+        f.write(data)
+    name, old = os.path.basename(out), os.path.basename(pkg.path)
+    note = f"wrote {out} ({len(data)} bytes): only the changed entries, to add to game/Data beside {old}"
+    if name.lower() > old.lower():
+        note += f"\nWARNING: {name} sorts after {old}, so the game would not use it: give it a name that sorts before"
+    return note
 
 
 def sniff(blob):

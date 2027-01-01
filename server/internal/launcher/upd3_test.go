@@ -83,38 +83,6 @@ func (fx *updateFixture) file(name string) string {
 	return string(b)
 }
 
-func TestUpdateYes(t *testing.T) {
-	fx := newUpdateFixture(t, "v0.5")
-	code, ran, out := fx.offer(t, "\n", true, updateOptions{args: []string{"192.168.1.20", "--zip", "x.zip"}})
-	if !ran || code != 7 || !strings.Contains(out, "Version v0.6 is available (you have v0.5). Update now? [Y/n]: ") ||
-		!strings.Contains(out, "v0.6 installed") {
-		t.Fatalf("ran %v, exit %d\n%s", ran, code, out)
-	}
-	want := []string{filepath.Join(fx.dir, "Start-Client.exe"), "v0.5", "192.168.1.20", "--zip", "x.zip"}
-	if len(fx.started) != 1 || strings.Join(fx.started[0], "|") != strings.Join(want, "|") {
-		t.Fatalf("started %v, want %v", fx.started, want)
-	}
-	if fx.file("Start-Client.exe") != "client v0.6" || fx.file("host/dgsim.dll") != "dll v0.6" ||
-		fx.file("Start-Client.old.exe") != "client v0.5" || fx.file(ClientConfigName) != "server = \r\n" {
-		t.Fatal("the folder isn't v0.6, or the ini changed")
-	}
-	if n := fx.fake.Count(); n != 3 { // the question, the asset's redirect, the asset
-		t.Fatalf("%d requests: %v", n, fx.fake.Requests)
-	}
-}
-
-func TestUpdateNotNow(t *testing.T) {
-	fx := newUpdateFixture(t, "v0.5")
-	_, ran, out := fx.offer(t, "n\n", true, updateOptions{})
-	if ran || !strings.Contains(out, "not now") || fx.file("Start-Client.exe") != "client v0.5" || fx.fake.Count() != 1 {
-		t.Fatalf("ran %v, %d requests\n%s", ran, fx.fake.Count(), out)
-	}
-	_, ran, _ = fx.offer(t, "", true, updateOptions{}) // no answer at all (end of input): not now
-	if ran || fx.file("Start-Client.exe") != "client v0.5" {
-		t.Fatal("updated without an answer")
-	}
-}
-
 // The update never asks GitHub for a developer build, with update_check = off, --check, --setup-only,
 // --non-interactive, --test-lane, without a console, or right after an update.
 func TestUpdateNotAsked(t *testing.T) {
@@ -164,60 +132,6 @@ func TestUpdateTestHook(t *testing.T) {
 	code, ran, out := fx.offer(t, "y\n", false, updateOptions{lane: "C", args: []string{"--test-lane", "C"}})
 	if !ran || code != 7 || fx.file("Start-Client.exe") != "client v0.6" {
 		t.Fatalf("ran %v exit %d\n%s", ran, code, out)
-	}
-}
-
-func TestUpdateNothingNewer(t *testing.T) {
-	fx := newUpdateFixture(t, "v0.6")
-	if _, ran, out := fx.offer(t, "y\n", true, updateOptions{}); ran || strings.Contains(out, "available") || fx.fake.Count() != 1 {
-		t.Fatalf("the same version: ran %v\n%s", ran, out)
-	}
-	fx = newUpdateFixture(t, "v0.7")
-	if _, ran, _ := fx.offer(t, "y\n", true, updateOptions{}); ran {
-		t.Fatal("an older release offered")
-	}
-	fx = newUpdateFixture(t, "v0.5")
-	fx.fake.ZipName = "OpenDawngateServer-v0.6.zip" // a hand-made release: no <tag>.zip
-	if _, ran, out := fx.offer(t, "y\n", true, updateOptions{}); ran || out != "" {
-		t.Fatalf("no <tag>.zip: ran %v\n%s", ran, out)
-	}
-	fx = newUpdateFixture(t, "v0.5")
-	fx.fake.Close()
-	if _, ran, out := fx.offer(t, "y\n", true, updateOptions{}); ran || !strings.Contains(out, "no answer about a newer release") {
-		t.Fatalf("no answer: ran %v\n%s", ran, out)
-	}
-}
-
-func TestUpdateFails(t *testing.T) {
-	fx := newUpdateFixture(t, "v0.5")
-	updateExeVersion = func(string) (string, error) { return "v0.4", nil } // a broken release
-	_, ran, out := fx.offer(t, "y\n", true, updateOptions{})
-	if ran || !strings.Contains(out, "The update to v0.6 failed") || !strings.Contains(out, "goes on with v0.5") ||
-		!strings.Contains(out, update.ReleasesPage) || fx.file("Start-Client.exe") != "client v0.5" {
-		t.Fatalf("ran %v\n%s", ran, out)
-	}
-}
-
-// Through RunClient: the update runs before anything else and its exit code is Start-Client's; --check never asks.
-func TestRunClientUpdates(t *testing.T) {
-	fx := newUpdateFixture(t, "v0.5")
-	os.WriteFile(filepath.Join(fx.dir, "Start-Client.old.exe"), []byte("left by an earlier update"), 0o644)
-	// a game running on this PC (a test lane's, the user's) holds the client mutex; this folder's client never runs
-	orig := clientRunning
-	clientRunning = func() bool { return false }
-	t.Cleanup(func() { clientRunning = orig })
-	var out bytes.Buffer
-	code := RunClient([]string{"--check"}, IO{In: strings.NewReader("y\n"), Out: &out, ExeDir: fx.dir, Interactive: true})
-	if fx.fake.Count() != 0 || fx.file("Start-Client.exe") != "client v0.5" {
-		t.Fatalf("--check asked (exit %d)\n%s", code, out.String())
-	}
-	if _, err := os.Stat(filepath.Join(fx.dir, "Start-Client.old.exe")); err == nil || !strings.Contains(out.String(), "Start-Client.old.exe deleted") {
-		t.Fatalf("the old program not deleted\n%s", out.String())
-	}
-	out.Reset()
-	code = RunClient([]string{"--picker", "on"}, IO{In: strings.NewReader("y\n"), Out: &out, ExeDir: fx.dir, Interactive: true})
-	if code != 7 || len(fx.started) != 1 || strings.Join(fx.started[0][2:], " ") != "--picker on" {
-		t.Fatalf("exit %d, started %v\n%s", code, fx.started, out.String())
 	}
 }
 

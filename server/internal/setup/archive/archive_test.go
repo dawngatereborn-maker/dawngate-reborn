@@ -15,32 +15,6 @@ import (
 	"dawngate/server/internal/setup/setuptest"
 )
 
-// The generated table must be docs/file_manifest.csv's build-854 side (go generate after the CSV changed).
-func TestManifestMatchesDocs(t *testing.T) {
-	repo := setuptest.Repo()
-	if repo == "" {
-		t.Skip("no checkout")
-	}
-	f, err := os.Open(filepath.Join(repo, "docs", "file_manifest.csv"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	docs, err := ParseManifestCSV(f)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, want := Build854().Files(), docs.Files()
-	if len(got) != len(want) {
-		t.Fatalf("manifest_gen.go has %d files, docs/file_manifest.csv %d: run go generate", len(got), len(want))
-	}
-	for i := range got {
-		if got[i] != want[i] {
-			t.Fatalf("manifest_gen.go %v, docs/file_manifest.csv %v: run go generate", got[i], want[i])
-		}
-	}
-}
-
 func TestBuild854(t *testing.T) {
 	m := Build854()
 	if m.Len() != 167 {

@@ -97,6 +97,9 @@ CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
 SEE_THROUGH = bytes((0, 0, 0, 0, 77, 255, 0, 0, 0, 243))
 SOLID = bytes((0, 0, 0, 0, 243, 255, 0, 0, 0, 243))
+# The setup's own archives of the HUD's movies, which every start of the launcher writes into a player's copy. They hold the
+# classes that the set hud adds, so that set starts from the game's own movies, whether the copy was ever started or not.
+SETUP_HUD = tuple(os.path.basename(plm.SPECS[k].rel).lower() for k, _ in SETS["hud"])
 
 
 class Only:
@@ -110,11 +113,11 @@ class Only:
         return self._parts
 
 
-def shown(data_dir, wanted, skip=NAME):
-    """{path: (archive's name, its bytes)} of the archive that sorts last among those with the path. An archive that
-    can't be read is an error: it could be the one that counts."""
+def shown(data_dir, wanted, skip=NAME, leave_out=()):
+    """{path: (archive's name, its bytes)} of the archive that sorts last among those with the path, without skip and the
+    archives of leave_out (lower case). An archive that can't be read is an error: it could be the one that counts."""
     out = {}
-    names = [n for n in os.listdir(data_dir) if n.lower().endswith(".snap") and n.lower() != skip.lower()]
+    names = [n for n in os.listdir(data_dir) if n.lower().endswith(".snap") and n.lower() not in (skip.lower(), *leave_out)]
     for name in sorted(names, key=str.lower):
         s = snap.Snap(os.path.join(data_dir, name))
         for e in s.entries:
@@ -208,7 +211,7 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
             classes.setdefault(spec, []).extend(names)
     textures = {src for src, _ in HUD_TEXTURES} if "hud" in sets else set()
     movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE, SELECT_MOVIE} | textures,
-                   skip)
+                   skip, SETUP_HUD)
     if "profile" in sets and plm.WEB_ROOT_PATH not in movies:
         raise plm.MovieError(f"no archive has {plm.WEB_ROOT_PATH}: ProfilePage would not know the server")
     files, notes = [], []
