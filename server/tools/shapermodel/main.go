@@ -3,14 +3,17 @@
 //
 //	export   writes a model of an archive as a .glb: File > Import > glTF 2.0 in Blender
 //	texture  writes a texture of an archive as a PNG, its alpha kept (for labsHero a mask, not see-through)
-//	import   writes a copy of an archive with the .glb's meshes in the model's place, and PNGs in textures' places
+//	import   writes a new archive with the model, the .glb's meshes in it, and with textures made from PNGs
 //
 // In Blender keep the armature as it came, name the materials as they came (each is a colour texture's file name) and
 // limit the weights to four bones a vertex. Any mesh may be changed, split or replaced: give it a UV map and an Armature
 // modifier. Export with File > Export > glTF 2.0, format glTF Binary, without animations and shape keys. Textures
 // painted in the .glb are not taken; give them to import as PNGs.
 //
-// The archive it reads is never written to. What it writes holds the game's own art: keep it off public places.
+// The archive it reads is never written to. The new one holds the changed entries only and is a file to add to game\Data,
+// under a name that sorts after every archive with the same entries (the client takes the last): the launcher puts a
+// changed original back before the game opens. Start each import from the full archive, with all its textures named.
+// What it writes holds the game's own art: keep it off public places.
 //
 // Usage (from server\):
 //
@@ -62,6 +65,17 @@ func find(a *snap.Archive, p string) (int, error) {
 		return 0, fmt.Errorf("%s is not in the archive", p)
 	}
 	return at, nil
+}
+
+// changed is the changed entries alone, under their names.
+func changed(a *snap.Archive, change map[int][]byte) []snap.File {
+	var files []snap.File
+	for k, e := range a.Entries {
+		if b, ok := change[k]; ok {
+			files = append(files, snap.File{Name: e.Name, Data: b})
+		}
+	}
+	return files
 }
 
 func read(a *snap.Archive, p string) ([]byte, error) {
@@ -193,20 +207,13 @@ func run(out io.Writer, args []string) error {
 			return err
 		}
 	}
-	files := make([]snap.File, len(a.Entries))
-	for k, e := range a.Entries {
-		b, ok := change[k]
-		if !ok {
-			if b, err = a.Read(e); err != nil {
-				return err
-			}
-		}
-		files[k] = snap.File{Name: e.Name, Data: b}
-	}
-	if err := os.WriteFile(to, snap.Pack(files), 0o644); err != nil {
+	if err := os.WriteFile(to, snap.Pack(changed(a, change)), 0o644); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "%d vertices, %d triangles, %d entries changed\n", rep.Vertices, rep.Triangles, len(change))
+	fmt.Fprintf(out, "%d vertices, %d triangles; the archive holds the %d changed entries, to add to game\\Data\n", rep.Vertices, rep.Triangles, len(change))
+	if old, name := filepath.Base(from), filepath.Base(to); strings.ToLower(name) < strings.ToLower(old) {
+		fmt.Fprintf(out, "WARNING: %s sorts before %s, so the game would not use it: give it a name that sorts after\n", name, old)
+	}
 	if rep.NoArea > 0 {
 		fmt.Fprintf(out, "left out: %d triangles without an area\n", rep.NoArea)
 	}

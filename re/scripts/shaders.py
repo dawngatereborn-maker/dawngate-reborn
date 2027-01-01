@@ -25,7 +25,9 @@ ready-made programs in the text of their pieces. `pieces` lists the pieces with 
 that hold them, `materials` the material shaders with their passes and pieces (a condition is shown as "?"). `export` writes
 each piece's text to <slot>_<name>.<vertex|pixel>.hlsl (and .declare.hlsl). `replace` puts a changed text in place of a piece's
 main or declaration text and writes a new package. It doesn't compile anything: a ready-made program keeps its old code,
-and `replace` says how many hold the piece.
+and `replace` says how many hold the piece. The new package holds the two tables only and is one to add to game/Data, under
+a name that sorts before CompiledMaterials.package: the launcher puts a changed original back before the game opens. A
+changed piece has been seen in the game in a changed CompiledMaterials.package of a test copy, not yet in an added one.
 The exported text is copyrighted game data: write it outside the repository and never commit it.
 """
 import argparse
@@ -220,13 +222,14 @@ def load(path):
 
 
 def replace(pkg, pieces, kind, name, main=None, declare=None):
-    """The package's bytes with a piece's texts changed (None keeps one); every other byte of the table stays."""
+    """{entry key: bytes} of both tables with a piece's texts changed (None keeps one); all other bytes stay."""
     p = pieces.find(kind, name)
     if main is not None:
         p.main = main
     if declare is not None:
         p.declare = declare
-    return dbpf.rebuild(pkg, {entry(pkg, PIECES).key(): bytes(pieces)})
+    table = entry(pkg, PIECES)
+    return {e.key(): bytes(pieces) if e is table else pkg.read(e) for e in (table, entry(pkg, COMPILED))}
 
 
 def cmd_check(args):
@@ -296,11 +299,9 @@ def cmd_replace(args):
         with open(path, "rb") as f:
             texts.append(f.read())
     pkg, pieces, compiled = load(args.package)
-    data = replace(pkg, pieces, args.kind, args.piece, *texts)
-    with open(args.out, "wb") as f:
-        f.write(data)
+    note = dbpf.write_added(pkg, replace(pkg, pieces, args.kind, args.piece, *texts), args.out)
     held = compiled.holding(args.kind, pieces.find(args.kind, args.piece).number)
-    print(f"wrote {args.out} ({len(data)} bytes)")
+    print(note)
     print(f"{held} ready-made {args.kind} programs hold {args.piece} and keep their old code" if held else
           f"no ready-made {args.kind} program holds {args.piece}")
 

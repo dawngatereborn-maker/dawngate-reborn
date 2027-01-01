@@ -159,8 +159,10 @@ class Effects(TempCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn(f"used by 0x{props.fnv('made_up_effect'):08X}", text)
         pkg = dbpf.Package(out)
-        self.assertEqual(pkg.read(pkg.entries[2]), b"something else")
-        for e in pkg.entries[:2]:
+        self.assertEqual(len(pkg.entries), 2)  # only what changed: a package to add
+        self.assertIn("WARNING: out.package sorts after Effects.package", text)
+        self.assertNotIn("WARNING", run(effects, "set", src, os.path.join(self.dir, "AA.package"), "trail:0.taper=2")[1])
+        for e in pkg.entries:
             new, old = effects.Collection(pkg.read(e)), effects.Collection(d)
             self.assertEqual(new.records(1)[1]["color"], [(1.0, 0.0, 0.5)] * 2)
             self.assertEqual(new.records(1)[1]["size"], [(3.0,), (4.0,), (5.0,)])
@@ -390,10 +392,11 @@ class Shaders(TempCase):
         self.assertEqual(sorted(os.listdir(folder)), ["0000_moveVS.vertex.hlsl", "0001_otherVS.vertex.hlsl",
                                                       "0001_tintPS.pixel.declare.hlsl", "0001_tintPS.pixel.hlsl"])
         main = os.path.join(folder, "0001_tintPS.pixel.hlsl")
-        # the unchanged text gives the unchanged package
+        # the unchanged text gives the unchanged tables, and nothing else of the package
         self.assertEqual(run(shaders, "replace", src, out, "pixel", "tintPS", "--main", main)[0], 0)
-        with open(src, "rb") as a, open(out, "rb") as b:
-            self.assertEqual(a.read(), b.read())
+        a, b = dbpf.Package(src), dbpf.Package(out)
+        tables = [shaders.entry(a, group) for group in (shaders.PIECES, shaders.COMPILED)]
+        self.assertEqual({e.key(): b.read(e) for e in b.entries}, {e.key(): a.read(e) for e in tables})
         new = self.file("new.hlsl", b"c = float4(1, 0, 0, 1);\r\n")
         code, text, _ = run(shaders, "replace", src, out, "pixel", "tintPS", "--main", new)
         self.assertEqual(code, 0)

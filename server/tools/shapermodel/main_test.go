@@ -58,6 +58,17 @@ func TestFind(t *testing.T) {
 	}
 }
 
+func TestChangedEntriesOnly(t *testing.T) {
+	a, err := snap.Parse(snap.Pack([]snap.File{{Name: "a/x.bmdl", Data: []byte("x")}, {Name: `a\y.dds`, Data: []byte("y")}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := changed(a, map[int][]byte{1: []byte("new")})
+	if len(got) != 1 || got[0].Name != a.Entries[1].Name || string(got[0].Data) != "new" {
+		t.Errorf("got %v", got)
+	}
+}
+
 // The archive read is never the one written.
 func TestKeepsTheArchive(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "a.snap")

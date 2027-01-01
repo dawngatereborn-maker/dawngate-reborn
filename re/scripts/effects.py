@@ -26,20 +26,26 @@ Usage:
 effects with their parts; --names finds readable names in a .snap's entries (else the hash is shown). `show` prints one
 effect's blocks with the values of its parts (zero and empty fields left out). `set` changes float fields of part
 records in every copy of the collection and writes a new package, e.g.
-    set Effects.package out.package "particle:53.color=1,0.1,0.8" "particle:53.size=2"
+    set Effects.package AA_MyEffects.package "particle:53.color=1,0.1,0.8" "particle:53.size=2"
 For a list field one value is given to every key it has ("1,0.1,0.8"), and values separated by ";" replace the keys
-("1,0,0;0,0,1"). A record can be used by several effects: `set` names them. The changed entries are stored unpacked.
+("1,0,0;0,0,1"). A record can be used by several effects: `set` names them.
+
+What `set` and `copy` write is a package to add to game/Data, never one to put in an original's place: the launcher puts
+a changed original back before the game opens. It holds the changed collections only, and its name has to sort before
+that of the package it was made from (AA_MyEffects.package before Effects.package). Only one added package per
+collection counts, so make a further change from the added one.
 
 `copy` gives an effect of <from> a new name in <into>'s collection, with its own copy of every part, nested effect and
 material under it, so changing the copy leaves the original alone. <from> and <into> can be the same package. The
 client takes a collection (group and instance) from the first package by name that has it, and keeps its own 0xC1195706
 apart from Rezen's small 0x4CF9B596, so a new Shaper's effects belong in <into> = Rezen's AA_Weaver_Effects.package:
-    copy Effects.package AA_Weaver_Effects.package out.package my_new_hit=some_old_hit --hue 280
+    copy Effects.package AA_Weaver_Effects.package new/AA_Weaver_Effects.package my_new_hit=some_old_hit --hue 280
 --hue gives every coloured key that hue (0 red, 120 green, 240 blue), --turn turns each key's own hue; brightness and
 saturation stay, and so do white, grey and black. Colours painted into a texture stay too: --texture gives the copy
 another one (a path or 0xkey), --model another .bmdl; `copy` prints what the copy uses. A part type that isn't in
-FIELDS can only be shared, so an effect with one can be copied within its own package only. Of all this, only Rezen's
-own collection has been seen working in the game.
+FIELDS can only be shared, so an effect with one can be copied within its own package only. Seen in
+the game: Rezen's own collection, and a changed particle colour in a changed Effects.package of a test copy. Not yet: a
+copied effect, or a change in an added package.
 """
 import colorsys
 import copy
@@ -656,11 +662,7 @@ def cmd_copy(src, dst, out, args):
             raise EffectsError("the new package needs another name than the old ones")
     pkg = dbpf.Package(dst)
     new, log = copy_effects(dbpf.Package(src), pkg, names, painter(**colour), textures, models)
-    data = dbpf.rebuild(pkg, new)
-    with open(out, "wb") as f:
-        f.write(data)
-    print("\n".join(log))
-    print(f"wrote {out} ({len(data)} bytes)")
+    print("\n".join([*log, dbpf.write_added(pkg, new, out)]))
 
 
 def cmd_check(path):
@@ -704,11 +706,7 @@ def cmd_set(path, out, texts):
         raise EffectsError("the new package needs another name than the old one")
     pkg = dbpf.Package(path)
     new, log = apply_changes(pkg, texts)
-    data = dbpf.rebuild(pkg, new)
-    with open(out, "wb") as f:
-        f.write(data)
-    print("\n".join(log))
-    print(f"wrote {out} ({len(data)} bytes)")
+    print("\n".join([*log, dbpf.write_added(pkg, new, out)]))
 
 
 def main(argv):
