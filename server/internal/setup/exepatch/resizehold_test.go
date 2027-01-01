@@ -41,6 +41,20 @@ func TestResizeHold(t *testing.T) {
 			t.Errorf("cave %d ends in % x", i, code[c.end-5:c.end])
 		}
 	}
+	// the drag's timer: only the period changes, from 20 ms to the 10 ms Windows takes at least
+	tm := sites[2]
+	if len(sites) != 3 || len(tm.new) != len(tm.orig) || tm.orig[1] != 20 || tm.new[1] != 10 ||
+		tm.orig[0] != 0x6A || tm.new[0] != 0x6A || !bytes.Equal(tm.orig[2:], tm.new[2:]) {
+		t.Errorf("timer site: % x -> % x", tm.orig, tm.new)
+	}
+	// a client patched before the timer was part of it must be seen as not up to date, so that the launcher patches it again
+	old := bytes.Clone(p)
+	oldImg, _ := parsePE(old)
+	oldAt, _ := oldImg.offset(tm.va, len(tm.orig))
+	copy(old[oldAt:], tm.orig)
+	if d, err := Describe(old); err != nil || d["resizehold"] == "on" {
+		t.Errorf("without the timer: describe resizehold %q (%v)", d["resizehold"], err)
+	}
 	corrupt := bytes.Clone(p)
 	img, _ := parsePE(corrupt)
 	at, _ := img.offset(va, 1)

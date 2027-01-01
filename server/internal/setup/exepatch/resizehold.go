@@ -12,23 +12,30 @@ import "bytes"
 // the taskbar), against the drag that is still going on.
 //
 // Fix, for the lobby only (a match's window has a fixed size):
-//   1) At 0x0096C6CF, where the lobby reads the waiting size: while the window's mbInMovingSizingLoop (+0x0E) is set the
-//      size is dropped, and Present stretches the picture to the window. The loop's end (WM_EXITSIZEMOVE, 0x007652D0)
-//      clears the byte and sends the final size, so one SetMode follows the drag. The waiting size is taken out here,
-//      before SetMode runs.
-//   2) At 0x0096CA2B, where every frame empties the waiting size: the lobby leaves it, since after 1) it can only be
-//      the one SetMode's own move just sent. When surroundclamp shrank the window, the next frame fits the picture to
-//      it. A frame that changes between lobby and match, and a match, empty it as shipped.
+//  1. At 0x0096C6CF, where the lobby reads the waiting size: while the window's mbInMovingSizingLoop (+0x0E) is set the
+//     size is dropped, and Present stretches the picture to the window. The loop's end (WM_EXITSIZEMOVE, 0x007652D0)
+//     clears the byte and sends the final size, so one SetMode follows the drag. The waiting size is taken out here,
+//     before SetMode runs.
+//  2. At 0x0096CA2B, where every frame empties the waiting size: the lobby leaves it, since after 1) it can only be
+//     the one SetMode's own move just sent. When surroundclamp shrank the window, the next frame fits the picture to
+//     it. A frame that changes between lobby and match, and a match, empty it as shipped.
+//  3. At 0x00762F67, where the drag starts that timer (WM_ENTERSIZEMOVE): 10 ms instead of 20. Windows fires a timer
+//     only on its own 15.6 ms clock ticks, so 20 ms becomes every second tick, about 32 pictures a second, and 10 ms
+//     (the least Windows takes) every tick, about 64. The timer draws the only pictures there are while the title
+//     bar or an edge is held, in the lobby and in a match.
 const (
 	resizeHoldTakeSite   = 0x0096C6CF // mov eax,[esp+0x1c]; cmp eax,esi (6 bytes)
 	resizeHoldTakeResume = 0x0096C6D5 // jle (no waiting size)
 	resizeHoldDropSite   = 0x0096CA2B // or eax,-1; mov [ebp+0x164],eax; mov [ebp+0x168],eax (15 bytes)
 	resizeHoldDropResume = 0x0096CA3A
+	resizeHoldTimerSite  = 0x00762F67 // push 20; push 0xDAFEEDEE (SetTimer's period and the timer's id; 7 bytes)
 )
 
 var (
-	resizeHoldTakeOrig = mustHex("8b44241c" + "3bc6")
-	resizeHoldDropOrig = mustHex("83c8ff" + "898564010000" + "898568010000")
+	resizeHoldTakeOrig  = mustHex("8b44241c" + "3bc6")
+	resizeHoldDropOrig  = mustHex("83c8ff" + "898564010000" + "898568010000")
+	resizeHoldTimerOrig = mustHex("6a14" + "68eeedfeda")
+	resizeHoldTimerNew  = mustHex("6a0a" + "68eeedfeda")
 )
 
 // resizeHoldCode returns the two caves and the second one's offset. ebp = the app, esi = 0 at the first site;
@@ -82,6 +89,7 @@ func resizeHoldSites() []dragGrabSite {
 	return []dragGrabSite{
 		{resizeHoldTakeSite, resizeHoldTakeOrig, jmp(resizeHoldTakeSite, va, len(resizeHoldTakeOrig))},
 		{resizeHoldDropSite, resizeHoldDropOrig, jmp(resizeHoldDropSite, va+drop, len(resizeHoldDropOrig))},
+		{resizeHoldTimerSite, resizeHoldTimerOrig, resizeHoldTimerNew},
 	}
 }
 
