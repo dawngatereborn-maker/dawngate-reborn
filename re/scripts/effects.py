@@ -38,13 +38,15 @@ collection counts, so make a further change from the added one.
 `copy` gives an effect of <from> a new name in <into>'s collection, with its own copy of every part, nested effect and
 material under it, so changing the copy leaves the original alone. <from> and <into> can be the same package. The
 client takes a collection (group and instance) from the first package by name that has it, and keeps its own 0xC1195706
-apart from Rezen's small 0x4CF9B596, so a new Shaper's effects belong in <into> = Rezen's AA_Weaver_Effects.package:
-    copy Effects.package AA_Weaver_Effects.package new/AA_Weaver_Effects.package my_new_hit=some_old_hit --hue 280
+apart from the small 0x4CF9B596 of our added effects. Today two packages have the small one: AA_Freia_Effects.package,
+which the client takes, and AA_Weaver_Effects.package, whose effects are all in the first too. So new effects belong in
+the first, and a package before it has to hold all of its effects, as `copy` makes sure:
+    copy Effects.package AA_Freia_Effects.package new/AA_Freia_Effects.package my_new_hit=some_old_hit --hue 280
 --hue gives every coloured key that hue (0 red, 120 green, 240 blue), --turn turns each key's own hue; brightness and
 saturation stay, and so do white, grey and black. Colours painted into a texture stay too: --texture gives the copy
 another one (a path or 0xkey), --model another .bmdl; `copy` prints what the copy uses. A part type that isn't in
 FIELDS can only be shared, so an effect with one can be copied within its own package only. Seen in
-the game: Rezen's own collection, and a changed particle colour in a changed Effects.package of a test copy. Not yet: a
+the game: our own small collection, and a changed particle colour in a changed Effects.package of a test copy. Not yet: a
 copied effect, or a change in an added package.
 """
 import colorsys
