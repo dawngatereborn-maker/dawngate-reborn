@@ -23,6 +23,9 @@ sorts after every other one:
     loadouts  the repo's LoadoutShare (client_ui/hudping, the code bar of the lobby's Loadouts screen) in place of the one
               UI/Scaleform/Battlegrounds/Perks.gfx has
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
+    keys      KeyBindPage (the Options menu's Key Bindings tab) into UI/Scaleform/Options/Options_KeyBinding.gfx, in place
+              of the search field (KeyBindSearch) of release 1.1.8, and its pictures (client_ui/options/keys) to
+              UI/Scaleform/Options/keys/
     pings     no class: voice lines for the danger and on my way pings of the Shapers without one (ping_voices.py)
 
 Nothing of the copy is changed: one file is added, and deleting it takes everything back. A class id, a depth or a class
@@ -52,7 +55,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "menu": (), "loadouts": (), "camps": (), "pings": ()}
+        "menu": (), "loadouts": (), "keys": (("keybinding", ("KeyBindPage",)),), "camps": (), "pings": ()}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -65,6 +68,8 @@ HUD_TEXTURES = (("UI/Scaleform/HUD/MiniMap_I4.dds", "UI/Scaleform/HUD/dg/MiniMap
 CUTS = {"UI/Scaleform/HUD/dg/ShopCut.dds": (344, 768, 632, 232)}
 GUIDE_ART = os.path.join(plm.REPO, "client_ui", "collection", "guides")
 GUIDE_ART_PATH = "UI/Scaleform/Collection/guides/"
+KEY_ART = os.path.join(plm.REPO, "client_ui", "options", "keys")
+KEY_ART_PATH = "UI/Scaleform/Options/keys/"
 # Collection pictures of Shapers the player's own Documents\\Dawngate\\portraits.snap lacks (Rezen), in the game's format:
 # an uncompressed 216 x 320 TGA with RGB rows from the top down
 PORTRAIT_ART = os.path.join(plm.REPO, "client_ui", "collection", "portraits")
@@ -141,6 +146,33 @@ def replace_class(raw, tag_name, abc):
     return raw[:4] + struct.pack("<I", length + len(new) - len(body)) + plm.zlib_stored(new)
 
 
+def without_class(raw, char_id, tag_name):
+    """The movie's bytes without a class of ours: its sprite, its code, its symbol and its place on the root timeline.
+    A movie without that code stays as it is; one with only some of the four tags is an error."""
+    try:
+        body = zlib.decompress(raw[8:])
+    except zlib.error as e:
+        raise plm.MovieError(f"zlib: {e}")
+    first = (5 + 4 * (body[0] >> 3) + 7) // 8 + 4
+    tags = plm.tags_of(body, first, len(body))
+    if not any(code == 82 and body[s + 4:e].startswith(tag_name + b"\0") for code, _, s, e in tags):
+        return raw
+    out = []
+    for code, tag, s, e in tags:
+        if (code == 39 and struct.unpack_from("<H", body, s)[0] == char_id or
+                code == 82 and body[s + 4:e].startswith(tag_name + b"\0") or
+                code == 76 and struct.unpack_from("<HH", body, s) == (1, char_id) or
+                code == 70 and body[s] & 2 and struct.unpack_from("<H", body, s + 4)[0] == char_id):
+            out.append((code, tag, e))
+    if sorted(c for c, _, _ in out) != [39, 70, 76, 82]:
+        raise plm.MovieError(f"the movie has not all four tags of {tag_name.decode()}")
+    new = body
+    for _, tag, e in reversed(out):
+        new = new[:tag] + new[e:]
+    (length,) = struct.unpack_from("<I", raw, 4)
+    return raw[:4] + struct.pack("<I", length + len(new) - len(body)) + plm.zlib_stored(new)
+
+
 def solid_windows(raw):
     """The chat movie's bytes with the solid background. Only the one shape (DefineShape3) that has the gradient changes."""
     if len(raw) < 8 or raw[:3] not in (b"CFX", b"CWS"):
@@ -175,6 +207,8 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         if spec.movie_path not in movies:
             raise plm.MovieError(f"no archive has {spec.movie_path}")
         archive, raw = movies[spec.movie_path]
+        if k == "keybinding":
+            raw = without_class(raw, 2000, b"keybindsearch")
         parts = [p for p in spec.parts() if p.class_name in names]
         tags = b"".join(plm.read_tags(p.tags) for p in parts)
         movie = plm.patch_movie(raw, tags, Only(spec.what, parts))
@@ -199,6 +233,10 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         for name in sorted(n for n in os.listdir(PORTRAIT_ART) if n.endswith(".tga")):
             with open(os.path.join(PORTRAIT_ART, name), "rb") as f:
                 files.append(("portraits/" + name, f.read()))
+    if "keys" in sets:
+        for name in sorted(n for n in os.listdir(KEY_ART) if n.endswith(".dds")):
+            with open(os.path.join(KEY_ART, name), "rb") as f:
+                files.append((KEY_ART_PATH + name, f.read()))
     if "social" in sets:
         if CHAT_MOVIE not in movies:
             raise plm.MovieError(f"no archive has {CHAT_MOVIE}")
