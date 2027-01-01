@@ -376,6 +376,7 @@ package {
             try {
                 barsLook();
             } catch (errB:Error) {
+                HudKit.fail("team.bars", errB);
                 shQ = null;
                 shBarsAt = getTimer();
             }

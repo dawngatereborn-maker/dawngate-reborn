@@ -320,7 +320,7 @@ package {
             // the XP bar's two texts, ours (the game's are sized for its wider bar)
             var xpModel:TextField = host["mcXp"] as TextField;
             nameText = HudKit.textLike(host["mcName"] as TextField, 9, 0xFFFFFF, "left");
-            xpText = HudKit.textLike(xpModel, 9, 0xFFFFFF, "right");
+            xpText = HudKit.textLike(xpModel, 9, 0xFFFFFF, "left"); // put at the bar's right end by its measured width
             for each (var t2:TextField in [nameText, xpText]) {
                 t2.filters = [new GlowFilter(0x000000, 1, 2, 2, 4, 1)];
                 mc.addChild(t2);
@@ -445,8 +445,12 @@ package {
                 cellsKey = key;
                 drawCells(s);
             }
-            HudKit.pin(nameText, new Point(pl.x + (XP[0] + 3) * s, pl.y + XP[1] * s));
-            HudKit.pin(xpText, new Point(pl.x + (XP[0] + XP[2] - 3) * s - xpText.width, pl.y + XP[1] * s));
+            // pinned, a field's own pixels are screen pixels: textWidth and textHeight are, width and height are not where
+            // the game scales the panel (any HUD scale but 100 %, any window under 1080p). Letters held at 8 px outgrow
+            // the bar: centred on it.
+            var lift:Number = 9 * s < 7.5 ? (XP[3] * s - xpText.textHeight - 4) * 0.5 : 0;
+            HudKit.pin(nameText, new Point(pl.x + (XP[0] + 3) * s, pl.y + XP[1] * s + lift));
+            HudKit.pin(xpText, new Point(pl.x + (XP[0] + XP[2] - 3) * s - xpText.textWidth - 2, pl.y + XP[1] * s + lift));
             if (info != null && frames % 30 == 0) {
                 var lines:Array = ["HudShaper s=" + s.toFixed(3) + " art=" + (bgL.numChildren > 0 ? "pieces" : "flat") +
                     " rate=" + rate().toFixed(2) + " samples=" + steps.length];
@@ -924,11 +928,21 @@ package {
                     t.defaultTextFormat = f;
                     t.setTextFormat(f);
                 }
-                t.height = t.textHeight + 4;
             }
-            nameText.width = XP[2] * 0.6 * s;
-            xpText.width = Math.max(XP[2] * 0.55 * s - 3 * s, xpText.textWidth + 5); // 8 px letters outgrow a small bar
+            box(nameText, XP[2] * 0.6 * s);
+            box(xpText, xpText.textWidth + 5);
             fitName(name != null ? name.text : "", (XP[2] - 9) * s - xpText.textWidth, size);
+        }
+
+        // A field's size in its own pixels. Set at scale 1, because the real client takes a new width without the field's
+        // scale but reads it with (the emulator scales both): a field pinned in a scaled panel came out cut above 100 %.
+        private function box(t:TextField, w:Number):void {
+            var sx:Number = t.scaleX, sy:Number = t.scaleY;
+            t.scaleX = t.scaleY = 1;
+            t.width = w;
+            t.height = t.textHeight + 4;
+            t.scaleX = sx;
+            t.scaleY = sy;
         }
 
         private var fitRaw:String = null, fitFor:Number = 0, fitSize:Number = 0, fitted:String = "";
