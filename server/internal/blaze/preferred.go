@@ -48,10 +48,14 @@ const settingHudPortraits = "DGHudPortraits"
 // settingHudMapSize is the minimap's size in per cent, written only by hud.prefs.set too.
 const settingHudMapSize = "DGHudMapSize"
 
+// settingClickLevel is whether a click on an ability levels it up ("on" or "off"), written only by hud.prefs.set too.
+const settingClickLevel = "DGClickLevel"
+
 // ourSetting tells the account settings the server keeps for itself, which the client's settings calls never read or
 // write.
 func ourSetting(key string) bool {
-	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize
+	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize ||
+		key == settingClickLevel
 }
 
 // The region area's call and event on the UI channel.

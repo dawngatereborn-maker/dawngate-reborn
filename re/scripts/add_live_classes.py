@@ -18,6 +18,7 @@ sorts after every other one:
               UI/Scaleform/HUD/ScorePanel.gfx, and the HUD's settings file UI/Scaleform/HUD/dghud.json
     social    no class: the friends, chat room and mail windows of UI/Scaleform/Global/Chat.gfx get a nearly solid
               background, so that their text stays readable over a full Home page
+    options   ClickLevelOption (the Game tab's "Click to Level Up Abilities") into UI/Scaleform/Options/Options_GameSettings.gfx
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     pings     no class: voice lines for the danger and on my way pings of the Shapers without one (ping_voices.py)
 
@@ -47,7 +48,7 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "camps": (), "pings": ()}
+        "camps": (), "pings": (), "options": (("options", ("ClickLevelOption",)),)}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of

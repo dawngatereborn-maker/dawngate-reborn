@@ -30,6 +30,11 @@
 // Guide spells (Decade, 2026-12-25): in the "Choose a spell" window and the Spell Book, the pinned guide's spells the
 // player doesn't have yet get a gold frame; the next one in the guide's order glows and carries the GUIDE tag.
 //
+// Click to level up (Options, Game tab, off by default; the server keeps it with the account, hud.clicklevel): with a
+// rank-up point free, a left click on an ability that has its "+" does what the "+" does and doesn't cast. Every other
+// click is the game's own, as before. What a press means is settled when the button goes down, and a "+" counts only once
+// it has stood for PLUS_STOOD_MS: a level gained in the middle of a fight never turns a cast into a rank.
+//
 // Settings (HudKit, HUD/dghud.json): bar 0 turns the class off (the game's own panel stays as it was); scale (overrides the game's HUD Scale option, 0.75 to 1.50);
 // cooldownPx; regenInBar (0: regen only with the stats); stats; guideSkills 0 (no guide glow or box, no spell frames); debug 1 (a text
 // box above the bar with what the class found).
@@ -193,6 +198,89 @@ package {
                         }
                     } catch (err:Error) {
                     }
+                }
+            };
+        }
+
+        // click to level up
+        private static const FIRST_ABILITY:uint = 3;      // the game's slot of Q (AbilityPanel.kAbility_Enrage1), W E R after it
+        private static const PLUS_STOOD_MS:int = 700;
+        private static const DOUBLE_MS:int = 300;         // the second click of a double click (the game's own takes 260)
+        private static const CAST:int = 0, LEVEL:int = 1, NOTHING:int = 2;
+        private var clickLevel:Boolean = false;
+        private var plusSince:Array = [-1, -1, -1, -1];   // getTimer() since when each "+" can be clicked, -1: it can't
+        private var pressOn:int = -1;                     // the ability the mouse button went down on, -1: none
+        private var pressIs:int = CAST;
+        private var levelledIdx:int = -1;
+        private var levelledAt:int = 0;
+
+        private function onClickLevel(d:Object):void {
+            clickLevel = d != null && d.on === true;
+            plusSince = [-1, -1, -1, -1];
+            pressOn = -1;
+        }
+
+        // the "+" of ability i is fully there: it fades in, and out again once the last point is spent
+        private function plusStands(i:int):Boolean {
+            var lu:Object = host != null ? host["mcLevelUp"] : null;
+            var b:Object = lu != null ? lu["mcRank" + i] : null;
+            return b != null && lu.visible && lu.alpha > 0.98 && b.visible;
+        }
+
+        // every frame
+        private function plusBeat():void {
+            if (!clickLevel) {
+                return;
+            }
+            for (var i:int = 0; i < 4; i++) {
+                if (!plusStands(i)) {
+                    plusSince[i] = -1;
+                } else if (plusSince[i] < 0) {
+                    plusSince[i] = getTimer();
+                }
+            }
+        }
+
+        // the left button alone: with Alt or Ctrl it's a ping (HudInfoPing)
+        private static function plainLeft(e:MouseEvent):Boolean {
+            if (e.altKey || e.ctrlKey) {
+                return false;
+            }
+            try {
+                return uint(Object(e)["buttonIdx"]) == 0; // the game's own event; hasOwnProperty misses such fields there
+            } catch (err:Error) {
+            }
+            return true;
+        }
+
+        private function onAbilityDown(i:int):Function {
+            return function (e:MouseEvent):void {
+                pressOn = -1;
+                if (!clickLevel || !plainLeft(e) || HudKit.spectating(parent)) {
+                    return;
+                }
+                var now:int = getTimer();
+                pressOn = i;
+                pressIs = levelledIdx == i && now - levelledAt < DOUBLE_MS ? NOTHING :
+                    plusStands(i) && plusSince[i] >= 0 && now - plusSince[i] >= PLUS_STOOD_MS ? LEVEL : CAST;
+            };
+        }
+
+        // runs before the game's own click on the same button, which casts
+        private function onAbilityClick(i:int):Function {
+            return function (e:MouseEvent):void {
+                var was:int = pressOn == i && plainLeft(e) ? pressIs : CAST;
+                if (plainLeft(e)) {
+                    pressOn = -1;
+                }
+                if (!clickLevel || was == CAST) {
+                    return;
+                }
+                e.stopImmediatePropagation();
+                if (was == LEVEL && plusStands(i)) { // else the point went while the button was down (Ctrl and a key)
+                    levelledIdx = i;
+                    levelledAt = getTimer();
+                    ExternalInterface.call("AbilityPanel.OnRankUp", uint(FIRST_ABILITY + i)); // what the "+" calls
                 }
             };
         }
@@ -622,6 +710,7 @@ package {
                 if (hooked) {
                     bigCooldowns(lastS);
                     try {
+                        plusBeat();
                         rankBeat();
                     } catch (eR:Error) {
                         HudKit.fail("bar.ranks", eR);
@@ -707,6 +796,8 @@ package {
                 if (ab != null) {
                     ab.addEventListener(MouseEvent.ROLL_OVER, onAbilityRollOver(i), false, 100);
                     ab.addEventListener(MouseEvent.ROLL_OUT, hoverOut, false, 0, false);
+                    ab.addEventListener(MouseEvent.MOUSE_DOWN, onAbilityDown(i), false, 100);
+                    ab.addEventListener(MouseEvent.CLICK, onAbilityClick(i), false, 100);
                 }
             }
             // Reparent both timeline mask layers (mcSpellMask and mcLevelMask) out of AbilityPanel so Scaleform
@@ -2685,7 +2776,8 @@ package {
                 pinnedFor = "";
                 pinAsks = 0; // what the lost connection still owed never comes
                 askPinned();
-            }, {"guides.pinned": onPinned, "guides.match": onMatch});
+                HudKit.call("hud.clicklevel", {}); // an older server doesn't know it: every click stays the game's
+            }, {"guides.pinned": onPinned, "guides.match": onMatch, "hud.clicklevel": onClickLevel});
         }
 
         // The pinned guide is per Shaper. The 1.1.8 match host does not tell the server which Shaper we play, so we

@@ -166,7 +166,9 @@ SPECS = {
                              Part("ProfilePage", 2055, 2055, os.path.join(MOVIEPATCH, "profilepage_tags.hex")))),
     "options": Spec("the Options menu's drag scroll check box", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                     "UI/Scaleform/Options/Options_GameSettings.gfx", os.path.join(MOVIEPATCH, "options_tags.hex"),
-                    "DragGrabOption"),
+                    "DragGrabOption",
+                    # "Click to Level Up Abilities" (client_ui/options/ClickLevelOption.as)
+                    more=(Part("ClickLevelOption", 2002, 2002, os.path.join(MOVIEPATCH, "clickleveloption_tags.hex")),)),
     # the HUD rework (client_ui/hud, HUD-REWORK-SPEC.md). The game builds the HUD's panels from the symbols of two art
     # movies, so each class goes into its panel's symbol (into); hudscore is the same crest class for the older
     # ScorePanel.gfx, which the game's code still names. The bar's archive also carries the settings file
