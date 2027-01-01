@@ -307,7 +307,7 @@ func TestClientForAnotherServer(t *testing.T) {
 	}
 	expect(t, s, map[string]Status{"client copy": Done, "client exe": Done, "client config": Done, "client texts": Done,
 		"bot check box": Done, "chat rooms": Done, "after action review": Done, "shop refund": Done, "halloween": Done,
-		"buff icons": Skipped, "collection items": Done, "preferred region": Done, "party region": Done,
+		"buff icons": Skipped, "leaf distances": Skipped, "collection items": Done, "preferred region": Done, "party region": Done,
 		"drag scroll option": Done, "role vim tooltip": Done})
 	aar := moviepatch.AfterAction
 	aar.WebHost = "192.168.1.20" // the review's pages come from the copy's server
@@ -358,7 +358,7 @@ func TestClientForAnotherServer(t *testing.T) {
 	}
 	expect(t, s2, map[string]Status{"client copy": OK, "client exe": OK, "client config": OK, "client texts": OK,
 		"bot check box": OK, "chat rooms": OK, "after action review": OK, "preferred region": OK, "party region": OK, "halloween": OK,
-		"buff icons": Skipped, "drag scroll option": OK, "role vim tooltip": OK})
+		"buff icons": Skipped, "leaf distances": Skipped, "drag scroll option": OK, "role vim tooltip": OK})
 	// a map's archive in the copy: the create dialog's map list names it (its dropdown), and drops it again
 	mmArchive := filepath.Join(s.ClientCopy(), "game", "Data", "zz_MM_Map_v3.snap")
 	added := filepath.Join(s.ClientCopy(), filepath.FromSlash(moviepatch.MatchOptions.Rel))
