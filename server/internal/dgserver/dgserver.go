@@ -754,6 +754,7 @@ func start(cfg config) (*instance, error) {
 	bz.LeaderboardMinGames = cfg.leaderboardMinGames
 	bz.RatingLeaderboard = cfg.ratingLeaderboard
 	bz.ShowRating = cfg.showRating
+	bz.RankChoice = cfg.rankBadges && cfg.showRating && cfg.ratingLeaderboard // the badges never come without the choice
 	bz.CustomBots = cfg.customBots
 	bz.LeftLossAfter = cfg.leftLossAfter
 	bz.NoHelloCheck = cfg.noHelloCheck
@@ -844,14 +845,21 @@ func start(cfg config) (*instance, error) {
 		hist := newHistory(bz.Store, bz.Content, cfg.historyNames, bz.Now, log.Logf)
 		hist.watched = bz.WatchedMatch // SPECSTATS: a spectator's review opens the match it watched
 		// the Profile page shows the rating the main menu's box does (profile.go)
-		hist.profile.rating = func(a store.Account) (int64, bool) { return bz.ShownRating(a.History) }
+		hist.profile.rating = func(a store.Account) (int64, bool) { return bz.ShownRating(a) }
+		if bz.RankChoice {
+			hist.profile.hidden = bz.RankHidden
+		}
 		if bz.RatingLeaderboard { // the Leaderboard page (leaderboardpage.go) ranks by rating as the game's own list does
 			hist.board = newBoard(hist.profile, bz.Store, bz.LeaderboardMinGames)
-			hist.board.shown = bz.ShowsRating
-			if cfg.rankBadges && cfg.showRating {
+			hist.board.shown, hist.board.setting = bz.ShowsRating, bz.RankSetting()
+			if bz.RankChoice {
 				rk := &ranks{st: bz.Store, minGames: max(bz.LeaderboardMinGames, 1), now: bz.Now, logf: log.Logf}
 				hist.board.badges, hist.profile.ranks = rk, rk
-				rk.attach(ui, bz.Store, hist.profile.rating)
+				rk.attach(ui, bz.Store, hist.profile.rating, bz.RankHidden)
+				bz.OnRankChosen(func(persona int64) {
+					hist.board.forget()
+					rk.tell(persona)
+				})
 			}
 		}
 		httpSrv.History = hist.Serve
@@ -883,6 +891,11 @@ func start(cfg config) (*instance, error) {
 			} else {
 				log.Logf("stub", "TEST: skill rating: %s (--test-rating, a test aid)", note)
 			}
+		}
+		if n, err := bz.KeepShownRanks(bz.Now()); err != nil { // after the seeds: who sees a rating now keeps it
+			log.Logf("stub", "show my rank: the players with a rating could NOT be kept: %v", err)
+		} else if n >= 0 {
+			log.Logf("stub", "show my rank: on for the %d player(s) who see a rating today, off for everyone else until they ask for it", n)
 		}
 		if cfg.testPreferred != "" { // PREF3's test aid (testpreferred.go)
 			if note, err := applyTestPreferred(bz.Store, cfg.testPreferred, bz.Now()); err != nil {
@@ -1473,7 +1486,7 @@ func Run(args []string, h Hooks) int {
 	fs.StringVar(&cfg.guidesSeed, "guides-seed", "", `the guides added once as public guides of --guides-seed-author: empty = the project's own (one per Shaper and role, from Decade's guides), "-" = none, or a JSON file of guides in the same form`)
 	fs.StringVar(&cfg.guidesSeedAuthor, "guides-seed-author", "Decade", `the persona the --guides-seed guides belong to; until it exists nothing is added`)
 	showRating := fs.String("show-rating", "on", `players see their own skill rating in the main menu's profile box once they have --leaderboard-min-games rated games (on), or no rating (off); the ratings are kept either way`)
-	rankBadges := fs.String("rank-badges", "off", `the rank badges, Champion to Bronze by the Standard rating, on the Leaderboard page, the Profile and the top bar (on), or none (off); they need --show-rating and --rating-leaderboard on and at least 10 rated players`)
+	rankBadges := fs.String("rank-badges", "off", `the rank badges, Champion to Bronze by the Standard rating, on the Leaderboard page, the Profile and the top bar (on), or none (off); they need --show-rating and --rating-leaderboard on and at least 10 rated players; with them each player can show or hide their rank (hidden for new players)`)
 	level := fs.String("map", blaze.HostedLevel, "the map every hosted game loads: SM_Map_v5 (the game's map) or MM_Map_v3 (the cut one-lane map; every player's copy and the host copy need its zz_MM_Map_v3.snap) or a map of --maps, by its name or tag; a custom game's name tag may pick another (--custom-maps)")
 	fs.StringVar(level, "level", blaze.HostedLevel, "the same as --map")
 	fs.StringVar(&cfg.mapsDir, "maps", "", "a folder of map packages (a sub-folder with map.json each) this server may host besides SM_Map_v5 and MM_Map_v3, by --map and --custom-maps with their names or tags; every player's copy and the host copy need each map's archive, which their setup compiles from the same folder")

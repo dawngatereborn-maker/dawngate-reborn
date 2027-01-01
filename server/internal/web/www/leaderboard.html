@@ -14,7 +14,8 @@
 
   To the class: window.dgAsk() answers "<state>|<order>". The state is "" while the page loads, "ok" once it shows, "old" when
   the server has no leaderboard.json, "error: <text>" when this script failed. An order is given out once: "profile <name>",
-  "match <id> <name>", "menu <name>" for a right click on a player (the game's own player menu), "mode <id>" for the list shown.
+  "match <id> <name>", "menu <name>" for a right click on a player (the game's own player menu), "mode <id>" for the list
+  shown, "rank on" for "Show my rank".
 
   Same rules as profile.html: self-contained, ES5 (no bind, no flexbox, no inline SVG: the web view is a 2011 WebKit), server
   text always as text nodes, pictures only by names from the table below or ones that pass NAME.
@@ -71,6 +72,7 @@
   .btn .in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid rgba(255, 255, 255, .141); }
   .btn:hover { color: #ffffff; }
   .btn.red { color: #ffffff; background-color: #b03a28; background-image: -webkit-linear-gradient(top, #d2503a, #8d2416); }
+  .btn.wait { opacity: .45; cursor: default; }
   .btn.red:hover { background-image: -webkit-linear-gradient(top, #e05f48, #a02c1c); }
   .mode { top: 5px; width: 134px; height: 40px; line-height: 37px; font-size: 19px; }
   #page { position: absolute; left: 0; top: 0; width: 1904px; overflow: hidden; }
@@ -459,8 +461,34 @@
     el("list").scrollTop = y; seen();
   }
   function label() { var i; for (i = 0; i < MODES.length; i++) { if (MODES[i][0] == mode) { return MODES[i][1]; } } return ""; }
+  // in the own row's place for who hides their rank
+  function hiddenRow(p, y) {
+    var n = box(add(p, "div", "row off"), 1136, y, 760, OWN), a = artOf(DATA.me), b;
+    n.id = "own";
+    if (a) { scene(n, a, 760, OWN, 900, 330, 120); }
+    wash(n, 760, OWN, "left, #171318 45%, rgba(23,19,24,0)"); add(n, "div", "edge");
+    text(n, 24, 31, 26, "You keep your rank to yourself", "m hi");
+    text(n, 24, 72, 18, "You are not on this list, and no", "", "#d6cec2"); text(n, 24, 94, 18, "match shows a plus or minus.", "", "#d6cec2");
+    b = button(n, 440, 47, 290, 48, "Show my rank", 21, 47, "red"); b.id = "show"; b.onclick = showRank;
+    if (asking) { b.className += " wait"; }
+  }
+  // LeaderboardPage reads the order and tells the server; the list is asked for again until it has the choice
+  var asking = 0;
+  function showRank() {
+    if (asking) { return; }
+    asking = 9; WANT = "rank on"; el("show").className += " wait";
+    timer = setTimeout(function () { ask(false); }, 500);
+  }
+  function again() { // after each answer: how long until the next
+    if (!asking) { return AGAIN; }
+    if (DATA.me && DATA.me.hidden && --asking) { return 900; }
+    if (WANT == "rank on") { WANT = ""; }
+    asking = 0; if (el("show")) { el("show").className = "btn red"; }
+    return AGAIN;
+  }
   function ownRow(p, y) {
     var me = DATA.me, rows = list(DATA.rows), i, r = null, above, n, x = BADGE ? 238 : 244, need, diff, up, c, week = null;
+    if (me.hidden) { hiddenRow(p, y); return; }
     for (i = 0; i < rows.length; i++) { if (rows[i].you) { r = rows[i]; above = rows[i - 1]; } }
     n = box(add(p, "div", "row you"), 1136, y, 760, OWN); n.id = "own";
     fillRow(n, r || { rank: 0, name: me.name, badge: me.badge, games: 0, wins: 0, top: [] }, OWN, true);
@@ -692,7 +720,7 @@
     }
     if (!L) { return; }
     if (DATA.me) {
-      text(n, 30, 158, 20, me && me.rank ? "You are number " + me.rank : !me ? "You haven't played " + s + " in a rated " + label() + " match lately" :
+      text(n, 30, 158, 20, DATA.me.hidden ? "You keep your rank to yourself" : me && me.rank ? "You are number " + me.rank : !me ? "You haven't played " + s + " in a rated " + label() + " match lately" :
         me.games < L.need ? "You have played " + me.games + " of " + L.need + " matches" : "You need " + many(me.left, "more rated match", "more rated matches") + " to have a rank", "sh4", me ? "#ffd27a" : "#e0d8cb");
     }
     if (items.length) { text(n, 980, 28, 19, "Most built by these players", "", "#efe8dc"); }
@@ -819,7 +847,7 @@
       if (first) { readNouns(); }
       if (!same) { draw(had); paintModes(); if (view == "shapers") { drawTiles(); } }
       el("main").style.opacity = "1"; STATE = "ok";
-      timer = setTimeout(function () { ask(false); }, AGAIN);
+      timer = setTimeout(function () { ask(false); }, again());
     });
   }
   function param(k) {

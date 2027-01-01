@@ -51,7 +51,7 @@ const settingHudMapSize = "DGHudMapSize"
 // ourSetting tells the account settings the server keeps for itself, which the client's settings calls never read or
 // write.
 func ourSetting(key string) bool {
-	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize
+	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize || key == SettingShowRank
 }
 
 // The region area's call and event on the UI channel.

@@ -6,7 +6,8 @@ package dgserver
 // The ratings a badge starts at are shares of the rated players, set once a month: from the ratings as they stood before
 // the 1st (UTC), then kept in the server setting ranks.cuts, so they stay the same through the month and a restart. With
 // fewer than rankLeast rated players there are no badges. Who sees a rating sees the badge, and only then
-// (blaze.Server.ShownRating): the badge is that rating in another form.
+// (blaze.Server.ShownRating): the badge is that rating in another form. Who hides their rank (blaze's showrank.go) has no
+// badge, not even Unranked; the shares are of all rated players, hidden ones too, so no choice moves anyone's badge.
 
 import (
 	"encoding/json"
@@ -62,6 +63,9 @@ type ranks struct {
 	minGames int
 	now      func() time.Time
 	logf     func(who, format string, a ...any)
+
+	state func(user int64) (rankState, bool) // a player's ranks.state (attach)
+	ui    *uichannel.Server
 
 	mu    sync.Mutex
 	cuts  *rankCuts
@@ -168,18 +172,36 @@ type rankState struct {
 }
 
 // attach answers ranks.get with ranks.state (client_ui/menu/RankBadge.as).
-func (r *ranks) attach(ui *uichannel.Server, st *store.Store, rating func(store.Account) (int64, bool)) {
-	ui.Handle("ranks.get", func(user int64, _ json.RawMessage) error {
+func (r *ranks) attach(ui *uichannel.Server, st *store.Store, rating func(store.Account) (int64, bool), hidden func(store.Account) bool) {
+	r.ui = ui
+	r.state = func(user int64) (rankState, bool) {
 		acct, ok := hudPrefs{st}.account(user)
 		if !ok {
-			return store.ErrNoAccount
+			return rankState{}, false
+		}
+		if hidden(acct) {
+			return rankState{}, true
 		}
 		v, shown := rating(acct)
 		d := rankState{Ranks: r.current()}
 		if d.Badge = d.Ranks.badge(v, shown); shown {
 			d.Rating = v
 		}
-		ui.Send(user, "ranks.state", d)
+		return d, true
+	}
+	ui.Handle("ranks.get", func(user int64, _ json.RawMessage) error {
+		if !r.tell(user) {
+			return store.ErrNoAccount
+		}
 		return nil
 	})
+}
+
+// tell sends the player their ranks.state.
+func (r *ranks) tell(user int64) bool {
+	d, ok := r.state(user)
+	if ok {
+		r.ui.Send(user, "ranks.state", d)
+	}
+	return ok
 }

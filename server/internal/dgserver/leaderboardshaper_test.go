@@ -2,6 +2,7 @@ package dgserver
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -25,6 +26,14 @@ func (b *boardGames) RatingLeaderboard(mode, _ string, minGames, limit int) ([]s
 		}
 	}
 	return out, nil
+}
+
+func (b *boardGames) RatingLeaderboardOf(setting, mode, excludeFrom string, minGames, limit int) ([]store.LeaderRow, error) {
+	rows, err := b.RatingLeaderboard(mode, excludeFrom, minGames, limit)
+	return slices.DeleteFunc(rows, func(r store.LeaderRow) bool {
+		a, _, ok := b.PersonaByID(r.PersonaID)
+		return setting != "" && ok && a.Settings[setting] != "on"
+	}), err
 }
 
 func (b *boardGames) MatchesAfter(after int64, limit int) ([]store.Match, error) {

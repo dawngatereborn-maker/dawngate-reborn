@@ -8,7 +8,8 @@
 // front end's stage, and the badge is a child of it, so it moves, scales and hides with the box. The server says which badge
 // (UI channel, ranks.get -> ranks.state): asked when the menu shows, and again when the rating in the box changes; the
 // connection is closed after each answer. A server without badges, or an older one, never answers with one: nothing is
-// drawn. Nothing is looked for while the HUD is on the stage, so a match costs nothing.
+// drawn. A player who hides their rank gets none either; choose() tells the server their choice (ranks.show {on}), for
+// the buttons on the Profile and the Leaderboard page. Nothing is looked for while the HUD is on the stage, so a match costs nothing.
 //
 // Pictures: UI/Scaleform/Menu/ranks/<badge>.dds (128 high) and <badge>_s.dds (80 high), added by add_live_classes.py.
 package {
@@ -59,6 +60,7 @@ package {
         private var key:String = null;                   // the name and rating the last question was for
         private var askedAt:int = -ASK_AGAIN;
         private var open:Boolean = false;
+        private var wish:Object = null;                  // {on} to be told: show the rank, or hide it
         private var channel:ServerChannel = new ServerChannel();
         private var badge:String = "";
         private var ranks:Object = null;
@@ -70,9 +72,41 @@ package {
             self = this;
             mouseEnabled = false;
             mouseChildren = false;
-            channel.on("hello", function (d:Object):void { channel.call("ranks.get"); });
+            channel.on("hello", onHello);
             channel.on("ranks.state", onState);
             addEventListener(Event.ENTER_FRAME, onFrame, false, 0, false);
+        }
+
+        // "Show my rank" and "Hide my rank"; the server answers with ranks.state
+        public static function choose(on:Boolean):void {
+            if (self != null) {
+                self.tell(on);
+            }
+        }
+
+        private function tell(on:Boolean):void {
+            var me:String = localName();
+            if (me == "") {
+                return;
+            }
+            wish = {on: on};
+            askedAt = tick;
+            if (open) {
+                if (channel.isOpen) {
+                    onHello();
+                }
+                return;
+            }
+            open = true;
+            channel.open(me);
+        }
+
+        private function onHello(d:Object = null):void {
+            if (wish != null) {
+                channel.call("ranks.show", wish);
+            } else {
+                channel.call("ranks.get");
+            }
         }
 
         private function onFrame(e:Event):void {
@@ -82,6 +116,7 @@ package {
                     closeTip();
                 }
                 if (open && tick - askedAt > ASK_WAIT) {
+                    wish = null;
                     hangUp(); // no badges on this server
                 }
                 if (bar != null && bar.stage == null) {
@@ -182,6 +217,7 @@ package {
 
         // {badge, rating, ranks: {minGames, tiers: [{id, share, from}]}}: only what reads as that is used
         private function onState(d:Object):void {
+            wish = null;
             hangUp();
             var b:String = "";
             var r:Object = null;

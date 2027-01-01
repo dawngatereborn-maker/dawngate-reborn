@@ -22,9 +22,11 @@
 // (dgField): the strip between is empty, and the pointer there stays the header's, but for the open drawer. The game puts the cursor in the field with every profile it
 // loads, which would hide that text: the class takes it out again once per profile.
 //
-// Rank badges (the server's --rank-badges): the page draws the player's badge, rank and rating into the screen's own header.
-// It says so with a "+" before its state (dgBadge); the view then reaches over the whole header, which stays the game's but
-// for the pointer on the badge. Without the "+" (no badges, an older server) nothing here changes.
+// Rank badges (the server's --rank-badges): the page draws the player's badge, rank and rating into the screen's own header,
+// and the own player's "Hide my rank" or "Show my rank". It says so with "+<places>+" before its state (dgBadge), the places
+// where it takes the pointer: "left_top_right_bottom" in the page's units, a ";" between two. The view then reaches over the
+// whole header, which stays the game's but for the pointer there. Without the "+" (no badges, an older server) nothing here
+// changes. "|on" and "|off" in the place of a clicked name are the player's choice (RankBadge.choose).
 //
 // ProfileModes' game-type tabs (the bar in the header) switch the numbers of the panels: the page has its own filter, so
 // the bar is hidden while the page shows. ProfileModes itself is unchanged. The class opens no UI channel connection.
@@ -75,7 +77,8 @@ package {
         private static const OFF_WAIT:int = 30;       // frames of nothing after the screen left the stage
         private static const DRAWER_WAIT:int = 30;    // frames the drawer still takes a click after the field was left
         private static const LAYOUT_W:Number = 1424;  // the panels' width in a 1440 x 810 window, the page's own units
-        private static const BADGE:Rectangle = new Rectangle(217, 67, 51, 60); // the badge in the page's units: its left, its top over the panels
+        private static const NAMES_TO:Number = 217;   // the header's name and title start left of this, in the page's units
+        private static const PLACES:int = 3;          // places in the header that take the pointer, at most
         private static const HEADER:Number = 70;      // how far the view reaches over the panels with it
         private static const LOAD_FAIL:uint = 4;      // maxis.WebView.kLoadFail
         public static var match:Array = null;         // [player, match id]: the Leaderboard page's order to open that match
@@ -87,7 +90,7 @@ package {
 
         private static var badges:Boolean = false;    // the page showed a badge in this run: the view is made with the room for it
 
-        private var badge:Boolean = false;            // the shown player has one
+        private var places:Array = [];                // where the page takes the pointer in the header (Rectangle, the page's units)
         private var ends:Number = 0;                  // where the header's name and title end, in cover units
         private var head:Number = 0;                  // the view's part over the search field's lower edge, in cover units
         private var common:String = null;
@@ -473,7 +476,7 @@ package {
                 } else if (t.text.length > 0) {
                     var a:Number = cover.globalToLocal(t.localToGlobal(new Point(0, 0))).x;
                     var z:Number = cover.globalToLocal(t.localToGlobal(new Point(Math.min(t.width, t.textWidth + 4), 0))).x;
-                    if (a >= 0 && a < BADGE.x * area.width / LAYOUT_W && z > ends) {
+                    if (a >= 0 && a < NAMES_TO * area.width / LAYOUT_W && z > ends) {
                         ends = z;
                     }
                 }
@@ -482,9 +485,32 @@ package {
 
         private function onBadge(x:Number, y:Number):Boolean {
             var u:Number = area.width / LAYOUT_W;
-            var left:Number = Math.max(BADGE.x * u, ends + 14 * u);
-            var top:Number = under.height - BADGE.y * u;
-            return badge && head > 0 && x >= left && x <= left + BADGE.width * u && y >= top && y <= top + BADGE.height * u;
+            for each (var p:Rectangle in places) {
+                if (head > 0 && p.contains(x / u, y / u)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // "left_top_right_bottom;..." as places; anything else is none
+        private static function read(s:String):Array {
+            var out:Array = [];
+            for each (var one:String in s.split(";")) {
+                var f:Array = one.split("_");
+                if (f.length == 4 && out.length < PLACES && Number(f[2]) > Number(f[0]) && Number(f[3]) > Number(f[1])) {
+                    out.push(new Rectangle(Number(f[0]), Number(f[1]), Number(f[2]) - Number(f[0]), Number(f[3]) - Number(f[1])));
+                }
+            }
+            return out;
+        }
+
+        private static function choose(on:Boolean):void {
+            try {
+                Object(getDefinitionByName("RankBadge")).choose(on);
+            } catch (err:Error) {
+                note("rank", err.message);
+            }
         }
 
         // The strip over the panels is the header's: the view takes the pointer there only on the open drawer and the badge.
@@ -605,15 +631,18 @@ package {
         private function ask():void {
             var state:String = "";
             var want:String = "";
+            var header:Boolean = false;           // the page has something for the header
             var r:Object = null;
             if (uint(web.loadState) == LOAD_FAIL) {
                 state = "old";
             } else {
                 r = web.executeJavascriptWithResult("(window.dgBadge ? dgBadge() : '') + (window.dgAsk ? dgAsk() : '')");
                 if (r is String) {
-                    badge = String(r).charAt(0) == "+";
-                    if (badge) {
-                        r = String(r).substr(1);
+                    var end:int = String(r).charAt(0) == "+" ? String(r).indexOf("+", 1) : -1;
+                    places = end > 0 ? read(String(r).substring(1, end)) : [];
+                    if (end > 0) {
+                        header = true;
+                        r = String(r).substr(end + 1);
                     }
                     var at:int = String(r).indexOf("|");
                     if (at >= 0) {
@@ -623,7 +652,7 @@ package {
                 }
             }
             if (state == "ok") {
-                if (badge && !badges) {
+                if (header && !badges) {
                     badges = true;
                     place(area);
                     fit();
@@ -649,7 +678,9 @@ package {
                 given = true;
                 return;
             }
-            if (want.length > 0 && want.length <= 64 && want != player) {
+            if (want == "|on" || want == "|off") {
+                choose(want == "|on");
+            } else if (want.length > 0 && want.length <= 64 && want != player) {
                 search(want);
             }
         }
@@ -891,7 +922,7 @@ package {
             answered = false;
             drawer = 0;
             head = 0;
-            badge = false;
+            places = [];
             player = null;
             given = false;
         }

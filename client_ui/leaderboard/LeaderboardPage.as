@@ -12,7 +12,7 @@
 //
 // dgAsk() in the page answers "<state>|<order>": "profile <name>" opens that player's Profile as the chat's menu does,
 // "match <id> <name>" the same with that match open (ProfilePage.match), "menu <name>" shows the game's own player menu of
-// that row, and "mode <id>" tells the list underneath which game type the page shows, by a press of LeaderboardRating's own
+// that row, "rank on" and "rank off" show and hide the player's own rank (RankBadge.choose), and "mode <id>" tells the list underneath which game type the page shows, by a press of LeaderboardRating's own
 // tab, so that the menu finds its row. The class opens no UI channel connection.
 //
 // Off switch: dgweb.json (the web root's file, Battlegrounds/) with a line "leaderboard<TAB>off".
@@ -392,6 +392,12 @@ package {
                     }
                 }
                 openProfile(rest);
+            } else if (what == "rank" && (rest == "on" || rest == "off")) {
+                try {
+                    Object(getDefinitionByName("RankBadge")).choose(rest == "on");
+                } catch (err2:Error) {
+                    note("rank", err2.message);
+                }
             } else if (what == "menu") {
                 openMenu(rest);
             }

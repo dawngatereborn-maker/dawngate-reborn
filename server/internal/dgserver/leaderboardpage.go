@@ -34,7 +34,7 @@ const (
 
 // boardStore is what the Leaderboard page reads beside historyStore (*store.Store).
 type boardStore interface {
-	RatingLeaderboard(mode, excludeFrom string, minGames, limit int) ([]store.LeaderRow, error)
+	RatingLeaderboardOf(setting, mode, excludeFrom string, minGames, limit int) ([]store.LeaderRow, error)
 	MatchesAfter(after int64, limit int) ([]store.Match, error)
 	SeatInventories(after, upto int64) (map[[2]int64][]int64, error)
 	PersonaByName(name string) (store.Account, store.Persona, bool)
@@ -80,12 +80,13 @@ type boardRow struct {
 // boardMe is the asking player. Games are the rated ones in this game type; Week is the rating change of the last seven
 // days, left out when they had no rank before them.
 type boardMe struct {
-	Name  string        `json:"name"`
-	Rank  int           `json:"rank"` // 0: not listed
-	Games uint32        `json:"games"`
-	Week  *int64        `json:"week,omitempty"`
-	Top   []boardShaper `json:"top"`
-	Badge string        `json:"badge,omitempty"`
+	Name   string        `json:"name"`
+	Rank   int           `json:"rank"` // 0: not listed
+	Games  uint32        `json:"games"`
+	Week   *int64        `json:"week,omitempty"`
+	Top    []boardShaper `json:"top"`
+	Badge  string        `json:"badge,omitempty"`
+	Hidden bool          `json:"hidden,omitempty"` // they hide their rank: on no list, and neither badge nor rating
 }
 
 // boardData is leaderboard.json.
@@ -117,6 +118,7 @@ type board struct {
 	badges   *ranks                                  // nil: no badges
 	builds   map[int64]bool                          // the items a build is made of, by asset id
 	shown    func(rating float64, games uint32) bool // whether players see this rating (nil: never)
+	setting  string                                  // the account setting that puts a player on a list (blaze's RankSetting; "": everyone is)
 
 	mu      sync.Mutex
 	after   int64                             // the last match read
@@ -222,16 +224,16 @@ func (b *board) ranking(mode string, now time.Time) (boardRanking, error) {
 	}
 	r, day := boardRanking{at: now}, now.UTC()
 	var err error
-	if r.now, err = b.st.RatingLeaderboard(mode, "", b.minGames, boardRows); err != nil {
+	if r.now, err = b.st.RatingLeaderboardOf(b.setting, mode, "", b.minGames, boardRows); err != nil {
 		return r, err
 	}
-	if r.before, err = b.st.RatingLeaderboard(mode, day.Format("2006-01-02"), b.minGames, boardRows); err != nil {
+	if r.before, err = b.st.RatingLeaderboardOf(b.setting, mode, day.Format("2006-01-02"), b.minGames, boardRows); err != nil {
 		return r, err
 	}
-	if r.week, err = b.st.RatingLeaderboard(mode, day.AddDate(0, 0, 1-boardWeek).Format("2006-01-02"), b.minGames, boardRows); err != nil {
+	if r.week, err = b.st.RatingLeaderboardOf(b.setting, mode, day.AddDate(0, 0, 1-boardWeek).Format("2006-01-02"), b.minGames, boardRows); err != nil {
 		return r, err
 	}
-	all, err := b.st.RatingLeaderboard(mode, "", 1, math.MaxInt32)
+	all, err := b.st.RatingLeaderboardOf(b.setting, mode, "", 1, math.MaxInt32)
 	if err != nil {
 		return r, err
 	}
@@ -241,6 +243,13 @@ func (b *board) ranking(mode string, now time.Time) (boardRanking, error) {
 	}
 	b.ranks[mode] = r
 	return r, nil
+}
+
+// forget drops the kept rankings: a player showed or hid their rank.
+func (b *board) forget() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	clear(b.ranks)
 }
 
 func (b *board) data(q url.Values) (any, int, string, string) {
@@ -261,7 +270,7 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 	var me int64
 	if acct, per, ok := b.st.PersonaByName(q.Get("me")); ok && strings.TrimSpace(q.Get("me")) != "" {
 		me = per.ID
-		d.Me = &boardMe{Name: per.Name, Games: acct.History.RatingIn(mode).Games}
+		d.Me = &boardMe{Name: per.Name, Games: acct.History.RatingIn(mode).Games, Hidden: b.setting != "" && acct.Settings[b.setting] != "on"}
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -286,7 +295,9 @@ func (b *board) data(q url.Values) (any, int, string, string) {
 		}
 	}
 	if d.Me != nil {
-		d.Me.Badge = badge(me)
+		if !d.Me.Hidden {
+			d.Me.Badge = badge(me)
+		}
 		d.Me.Top = []boardShaper{}
 		if pl := b.players[mode][me]; pl != nil {
 			d.Me.Top = pl.top()

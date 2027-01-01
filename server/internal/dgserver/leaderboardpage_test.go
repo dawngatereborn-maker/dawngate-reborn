@@ -17,7 +17,7 @@ type boardRanks struct {
 	asks int
 }
 
-func (b *boardRanks) RatingLeaderboard(mode, excludeFrom string, minGames, limit int) ([]store.LeaderRow, error) {
+func (b *boardRanks) RatingLeaderboardOf(_, mode, excludeFrom string, minGames, limit int) ([]store.LeaderRow, error) {
 	b.asks++
 	if mode != store.ModeStandard {
 		return nil, nil

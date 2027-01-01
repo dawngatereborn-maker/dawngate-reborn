@@ -66,7 +66,7 @@ func (r *Request) leaderboard() []byte {
 	ranking := r.Server.Store.Leaderboard
 	if r.Server.RatingLeaderboard {
 		ranking = func(day string, minGames, limit int) ([]store.LeaderRow, error) {
-			return r.Server.Store.RatingLeaderboard(board, day, minGames, limit)
+			return r.Server.Store.RatingLeaderboardOf(r.Server.RankSetting(), board, day, minGames, limit)
 		}
 	}
 	rows, err := ranking(day, r.Server.LeaderboardMinGames, int(start-1+count))

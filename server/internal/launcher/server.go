@@ -202,7 +202,9 @@ rating_leaderboard = on
 ; own rating once they have played as many rated games as the Leaderboard asks (10); off shows no rating.
 show_rating = on
 ; on: rank badges, Champion to Bronze by the Standard rating, on the Leaderboard, the Profile and the top bar
-; (needs both keys above on and at least 10 rated players). off: none.
+; (needs both keys above on and at least 10 rated players). Each player can hide their rank on the
+; Profile: then nobody sees their badge, rating or place. New players' ranks are hidden until they show them; who sees
+; a rating at the first start with this on goes on showing it. off: no badges and no such choice.
 rank_badges = off
 
 ; The match recorder: on writes a file per match next to the match's logs (Dawngate-Data\logs\hosts\<match>\

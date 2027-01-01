@@ -41,12 +41,12 @@ func TestShownRating(t *testing.T) {
 		{"never below 1", rated(-40, 30), 10, true, 1, true},
 	} {
 		s.ShowRating, s.LeaderboardMinGames = c.show, c.minGames
-		if got, ok := s.ShownRating(c.h); got != c.want || ok != c.ok {
+		if got, ok := s.ShownRating(store.Account{History: c.h}); got != c.want || ok != c.ok {
 			t.Errorf("%s: %d %v, want %d %v", c.name, got, ok, c.want, c.ok)
 		}
 	}
 	var none *Server
-	if _, ok := none.ShownRating(rated(1500, 50)); ok {
+	if _, ok := none.ShownRating(store.Account{History: rated(1500, 50)}); ok {
 		t.Error("a nil server shows a rating")
 	}
 }

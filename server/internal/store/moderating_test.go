@@ -125,6 +125,27 @@ func TestRatingLeaderboardModes(t *testing.T) {
 		[]LeaderRow{row(0, accts[0].std, 30, 20, 1700), row(1, accts[1].std, 12, 4, 1400)}) {
 		t.Errorf("standard: %+v %v", rows, err)
 	}
+	// only who has the setting on, now and before today, and the places close up
+	for i, v := range map[int]string{0: "off", 1: "on", 2: "on"} {
+		a, _, _ := s.PersonaByID(ids[i])
+		if _, err := s.Update(a.UserID, func(a *Account) { a.Settings = map[string]string{"Show": v} }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		mode, day string
+		want      []int64
+	}{{ModeDraft, "", []int64{ids[1], ids[2]}}, {ModeDraft, today, []int64{ids[1], ids[2]}}, {ModeStandard, "", []int64{ids[1]}},
+		{ModeStandard, today, []int64{ids[1]}}, {ModeCustom, "", nil}} {
+		rows, err := s.RatingLeaderboardOf("Show", c.mode, c.day, 1, 200)
+		var got []int64
+		for _, x := range rows {
+			got = append(got, x.PersonaID)
+		}
+		if err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s %q with the setting: %v %v, want %v", c.mode, c.day, got, err, c.want)
+		}
+	}
 	if _, err := s.RatingLeaderboard("aram", "", 1, 200); err == nil {
 		t.Error("an unknown type ranked")
 	}

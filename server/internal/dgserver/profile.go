@@ -150,6 +150,7 @@ type profilePlayer struct {
 	Level  uint32 `json:"level,omitempty"`
 	Rating int64  `json:"rating,omitempty"` // the rating players see (blaze's ShownRating); left out when they see none
 	Badge  string `json:"badge,omitempty"`  // the rank badge (ranks.go)
+	Rank   string `json:"rank,omitempty"`   // the asking player's own choice, "shown" or "hidden"; left out without the choice, and for anyone else
 }
 
 // profileData is profile.json.
@@ -210,6 +211,7 @@ type profile struct {
 	st     profileStore
 	rating func(store.Account) (int64, bool) // the rating players see (blaze.Server.ShownRating; nil: none)
 	ranks  *ranks                            // nil: no badges
+	hidden func(store.Account) bool          // whether the player hides their rank (blaze.Server.RankHidden; nil: no choice)
 
 	mu    sync.Mutex
 	cache map[int64]*profileGamesOf
@@ -328,7 +330,14 @@ func (p *profile) ask(q url.Values) (profileAsk, int, string, string) {
 // player is the answer's player.
 func (p *profile) player(a profileAsk) profilePlayer {
 	pl := profilePlayer{Name: a.name, You: a.you, Level: a.acct.Level}
-	if p.rating != nil {
+	hides := p.hidden != nil && p.hidden(a.acct)
+	if p.hidden != nil && a.you {
+		pl.Rank = "shown"
+		if hides {
+			pl.Rank = "hidden"
+		}
+	}
+	if p.rating != nil && !hides {
 		r, shown := p.rating(a.acct)
 		if shown {
 			pl.Rating = r

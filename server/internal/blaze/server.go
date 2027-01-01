@@ -42,7 +42,7 @@ type Server struct {
 	// ids), sent on a change; dgserver wires it to hudstate.Hub.Publish (hud.wells).
 	HudWells func(users []int64, wells []gmshost.WellLock)
 
-	Host    string             // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
+	Host    string // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
 	QosPort int    // the QoS ping site's port
 	// TelemetryPort is our telemetry sink's port, announced in the postAuth reply (TELE).
 	TelemetryPort int
@@ -131,6 +131,10 @@ type Server struct {
 	// it): the main menu's profile box shows the player's own (DMAP[ExtendedDataShownRating], the setup's exe patch).
 	// Every place that shows a rating asks ShownRating, which reads this switch; the ratings are kept in both modes.
 	ShowRating bool
+	// RankChoice lets each player show or hide their rank (showrank.go; dgserver sets it with the rank badges). Off:
+	// everyone's rating shows by ShowRating's rule alone.
+	RankChoice bool
+	rankChosen atomic.Pointer[func(persona int64)] // OnRankChosen's
 	// Rand is the random source of the post-game rewards (B7c, progression.go); nil = math/rand/v2's.
 	Rand progress.Rand
 	// ShaperSelect asks the match hosts for shaper select with each player's content (D3-live step 4,
