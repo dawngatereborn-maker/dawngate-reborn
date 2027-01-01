@@ -443,7 +443,7 @@ package {
                 drawCells(s);
             }
             HudKit.pin(nameText, new Point(pl.x + (XP[0] + 3) * s, pl.y + XP[1] * s));
-            HudKit.pin(xpText, new Point(pl.x + (XP[0] + XP[2] * 0.45) * s, pl.y + XP[1] * s));
+            HudKit.pin(xpText, new Point(pl.x + (XP[0] + XP[2] - 3) * s - xpText.width, pl.y + XP[1] * s));
             if (info != null && frames % 30 == 0) {
                 var lines:Array = ["HudShaper s=" + s.toFixed(3) + " art=" + (bgL.numChildren > 0 ? "pieces" : "flat") +
                     " rate=" + rate().toFixed(2) + " samples=" + steps.length];
@@ -924,7 +924,7 @@ package {
                 t.height = t.textHeight + 4;
             }
             nameText.width = XP[2] * 0.6 * s;
-            xpText.width = XP[2] * 0.55 * s - 3 * s;
+            xpText.width = Math.max(XP[2] * 0.55 * s - 3 * s, xpText.textWidth + 5); // 8 px letters outgrow a small bar
             fitName(name != null ? name.text : "", (XP[2] - 9) * s - xpText.textWidth, size);
         }
 
@@ -943,7 +943,7 @@ package {
                     n--;
                     nameText.text = raw.substr(0, n) + "...";
                 }
-                fitted = nameText.text;
+                fitted = nameText.textWidth > w ? "" : nameText.text; // no room beside a long XP number
             }
             HudKit.setText(nameText, fitted);
         }
