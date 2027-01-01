@@ -12,6 +12,7 @@ import (
 // (docs/data/tdf_member_tables.txt via tdfcheck): only members of the class, in tag order, with the
 // wire types the client's decoder expects, nested structs included. Add a row for each new reply.
 func TestRepliesMatchClientMemberTables(t *testing.T) {
+	tdfcheck.Must(t) // nothing else is checked here
 	acct, p := testAccount()
 	b7a := newB7aFixture(t)
 	for _, r := range []struct {
