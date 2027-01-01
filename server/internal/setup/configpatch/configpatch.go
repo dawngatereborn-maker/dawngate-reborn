@@ -21,6 +21,9 @@
 // with its Preferences.prop name in Config.package (dragGrabLines); it is inert without exepatch's drag grab.
 // Changed and added entries are stored uncompressed (dbpf.RebuildAdd).
 //
+// Always too: the graphics card table, which ends about 2014, learns the newer card families (cards.go), and the
+// property TMAnisotropic becomes true, so the game samples its ground and model textures with 8x anisotropic filtering.
+//
 // Patch keeps patch_config.py's files: the first run saves <name>.package.orig beside each package, every
 // run patches from that backup, so running it again is safe, and Restore puts the originals back. It
 // refuses a pristine extraction (a path with a folder named ia_*, the repository's client\ia_*).
@@ -174,6 +177,9 @@ func Package(data []byte, name string, o Options) (Result, error) {
 				return Result{}, err
 			}
 			if out, err = addDragGrab(out, e.Instance, &res, where); err != nil {
+				return Result{}, err
+			}
+			if out, err = addCardLevels(out, e.Instance, &res, where); err != nil {
 				return Result{}, err
 			}
 			if out != text {
@@ -412,6 +418,8 @@ func patchText(text string, o Options, res *Result, where string) (string, error
 			newVal, changed = localize(val, o)
 		case name == "NewTelemetryServerPort" && (typ == "int" || typ == "uint"):
 			newVal, changed = strconv.Itoa(o.TelemetryPort), true
+		case name == anisotropicName && typ == "bool":
+			newVal, changed = "true", true
 		case (name == afkName || name == afkDisconnectName) && typ == "uint":
 			v, ok, err := afkValue(name, val, o, res, where)
 			if err != nil {
@@ -526,6 +534,12 @@ func patchBinary(data []byte, o Options, res *Result, where string) ([]byte, err
 				return fail(err)
 			}
 			oldText, newText = strconv.FormatInt(old, 10), strconv.Itoa(o.TelemetryPort)
+		case p.id == anisotropicID && p.typ == typeBool && !p.isArray() && len(p.raw) == 1:
+			if p.raw[0] == 1 {
+				continue
+			}
+			p.raw = []byte{1}
+			oldText, newText = "false", "true"
 		case afkIDs[p.id] != "" && p.typ == typeUint32 && !p.isArray():
 			name := afkIDs[p.id]
 			want := o.afkWant(name)

@@ -17,6 +17,7 @@ import (
 const (
 	typeString8  = 0x12
 	typeString16 = 0x13
+	typeBool     = 0x01
 	typeInt32    = 0x09
 	typeUint32   = 0x0A
 )
