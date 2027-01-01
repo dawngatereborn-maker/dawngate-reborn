@@ -86,7 +86,9 @@ def blank(fields, **values):
     """A record with zero values and empty lists, but for `values`."""
     rec = {}
     for name, kind in fields:
-        if isinstance(kind, str) and kind[0] != "*":
+        if kind == "z":
+            rec[name] = (b"",)
+        elif isinstance(kind, str) and kind[0] != "*":
             rec[name] = struct.unpack(kind, bytes(struct.calcsize(kind)))
         else:
             rec[name] = []
@@ -106,16 +108,16 @@ def made_up_collection(second_color=(0.25, 0.5, 1.0)):
         blank(effects.PARTICLE, color=[second_color, (0.0, 0.0, 0.0)], size=[(1.0,), (2.0,)], surfaces=[surface],
               wiggles=[{"rate": (1.0,), "rate_direction": (0.0, 0.0, 1.0), "direction": (1.0, 0.0, 0.0)}]),
     ]
-    trail = blank(effects.TRAIL, color=[(1.0, 0.0, 0.0)], tail=(bytes(range(90)),))
+    trail = blank(effects.TRAIL, color=[(1.0, 0.0, 0.0)], tail=(bytes(range(56)),))
     blocks = [blank(effects.BLOCK, type=(1,), part=(1,)), blank(effects.BLOCK, type=(14,), part=(0,)),
-              blank(effects.BLOCK, type=(48,), part=(0,))]
+              blank(effects.BLOCK, type=(53,), part=(0,))]
     effect = effects.write_fields(effects.EFFECT, blank(effects.EFFECT, blocks=blocks))
     return b"".join([
         struct.pack(">H", 4),
         section(1, 2, [effects.write_fields(effects.PARTICLE, p) for p in particles]),
         section(14, 2, [effects.write_fields(effects.TRAIL, trail)]),
-        section(48, 2, [b"a part nobody can read yet"]), struct.pack(">h", -1),
-        section(1, 0, [b"a resource"]), struct.pack(">h", -1),
+        section(53, 1, [b"a part nobody can read yet"]), struct.pack(">h", -1),
+        section(2, 0, [b"a resource"]), struct.pack(">h", -1),
         struct.pack(">HI", 1, 1), effect,
         struct.pack(">iIIi", 0, 0, props.fnv("made_up_effect"), -1), struct.pack(">iI", -1, 0)])
 
@@ -184,10 +186,127 @@ class Effects(TempCase):
     def test_list_and_show(self):
         src = self.package(made_up_collection())
         names = self.file("names.snap", snap.pack_bytes([("a.bin", b"\0\1made_up_effect\0other_name\0")]))
-        self.assertIn("made_up_effect\tparticle:1 trail:0 type_48:0", run(effects, "list", src, "--names", names)[1])
+        self.assertIn("made_up_effect\tparticle:1 trail:0 type_53:0", run(effects, "list", src, "--names", names)[1])
         self.assertIn("color = 0.25,0.5,1; 0,0,0", run(effects, "show", src, "made_up_effect")[1])
         self.assertEqual(run(effects, "check", src)[0], 0)
         self.assertEqual(run(effects, "check", names)[0], 1)
+
+    TEXTURE, OTHER, MATERIAL = 0x1111, 0x2222, 0x3333
+
+    def linked_collection(self):
+        """An effect (#1, "donor") over every kind of link: a nested effect, spawner, sequence, surface and material."""
+        red = [(1.0, 0.0, 0.0), (0.5, 0.5, 0.5)]
+        slot = lambda key: (struct.pack(">Q", key) + bytes(18),)  # noqa: E731
+        block = lambda typ, n: blank(effects.BLOCK, type=(typ,), part=(n,))  # noqa: E731
+        surface = blank(effects.SURFACE, collide_effect=(-1,), death_effect=(2,))
+        records = {
+            1: [blank(effects.PARTICLE),
+                blank(effects.PARTICLE, color=red, texture=slot(self.MATERIAL), surfaces=[surface]),
+                blank(effects.PARTICLE, color=red, texture=slot(self.TEXTURE))],
+            2: [blank(effects.SPAWNER, part=(1,), part_type=(1,)), blank(effects.SPAWNER, part=(-1,))],
+            4: [blank(effects.SEQUENCE, effects=[{"time": (0.0, 1.0), "effect": (3,)}])],
+            14: [blank(effects.TRAIL, edge_color=red, texture=slot(self.TEXTURE))],
+            49: [blank(effects.MODEL, color=red[0], model=(b"old.bmdl".ljust(128, b"\0"),))],
+            50: [blank(effects.LOOK, name=(b"a look",), texture1=(b"look.dds",), c_color=red)],
+        }
+        material = struct.pack(">2QI", self.MATERIAL, 0, 3) + struct.pack(">QBH2f", 1, 3, 2, 1, 2) + struct.pack(
+            ">QBQ", 2, 6, self.TEXTURE) + struct.pack(">QBB", 3, 2, 1)
+        tree = [[block(1, 0)], [block(2, 0), block(2, 1), block(4, 0), block(0, 3)], [block(1, 2)],
+                [block(14, 0), block(49, 0), block(50, 0)]]
+        return b"".join([
+            struct.pack(">H", 4),
+            *(section(t, effects.FIELDS[t][0], [effects.write_fields(effects.FIELDS[t][1], r) for r in recs])
+              for t, recs in records.items()), struct.pack(">h", -1),
+            section(1, 0, [material]), struct.pack(">h", -1), struct.pack(">HI", 1, len(tree)),
+            *(effects.write_fields(effects.EFFECT, blank(effects.EFFECT, blocks=b)) for b in tree),
+            struct.pack(">iII", 1, 0, props.fnv("donor")), struct.pack(">iiI", -1, -1, 0)])
+
+    def copied(self, src, into, *args):
+        out = os.path.join(self.dir, "out.package")
+        code, text, err = run(effects, "copy", src, into, out, *args)
+        self.assertEqual((code, err), (0, ""))
+        pkg = dbpf.Package(out)
+        return effects.Collection(pkg.read(pkg.entries[0])), text
+
+    def tree(self, c, typ, number):
+        """An effect with everything under it, the links replaced by what they name."""
+        rec = dict((c.effects if typ == 0 else c.records(typ))[number])
+        under = [self.tree(c, t, x[f][0]) for t, x, f in effects.links(typ, rec)]
+        for name in ("blocks", "part", "effects", "surfaces"):
+            rec.pop(name, None)
+        return typ, rec, under
+
+    def test_copy_to_another_package(self):
+        d = self.linked_collection()
+        old = effects.Collection(d)
+        self.assertEqual(old.broken_links(), [])
+        src, small = self.package(d, d), made_up_collection()
+        into = self.package(small, small, name="into.package")
+        c, text = self.copied(src, into, "copied_one=donor")
+        before = effects.Collection(small)
+        self.assertEqual(self.tree(c, 0, c.find("copied_one")), self.tree(old, 0, 1))
+        self.assertIn(self.MATERIAL, c.materials())
+        self.assertIn("textures: 0x00001111, look.dds\nmodels: old.bmdl", text)
+        self.assertEqual(c.effects[:1] + c.records(1)[:2] + c.records(14)[:1],
+                         before.effects + before.records(1) + before.records(14))  # nothing old moved
+        self.assertEqual(c.exports[0], before.exports[0])
+        self.assertEqual(len(c.records(1)), 2 + 2)  # the particle nothing uses stays behind
+
+    def test_copy_with_changes(self):
+        d = self.linked_collection()
+        src = self.package(d, d)
+        c, text = self.copied(src, src, "blue=donor", "--hue", "240", "--texture", "0x1111=0x2222",
+                              "--model", "OLD.bmdl=new.bmdl")
+        old = effects.Collection(d)
+        for typ in effects.FIELDS:  # the original is as it was
+            self.assertEqual((c.records(typ) or [])[:len(old.records(typ))], old.records(typ))
+        blue = [(0.0, 0.0, 1.0), (0.5, 0.5, 0.5)]
+        self.assertEqual([r["color"] for r in c.records(1)[3:]], [blue, blue])
+        self.assertEqual(c.records(14)[1]["edge_color"], blue)
+        self.assertEqual(c.records(50)[1]["c_color"], blue)
+        model = c.records(49)[1]
+        self.assertEqual((model["color"], model["model"][0].rstrip(b"\0")), (blue[0], b"new.bmdl"))
+        key = lambda r: struct.unpack_from(">Q", r["texture"][0])[0]  # noqa: E731
+        self.assertEqual(key(c.records(14)[1]), self.OTHER)
+        with_material = [r for r in c.records(1)[3:] if r["surfaces"]][0]
+        self.assertNotIn(key(with_material), (self.MATERIAL, self.OTHER))
+        materials = c.materials()
+        self.assertEqual(len(materials), 2)
+        data, places = materials[key(with_material)]
+        self.assertEqual(struct.unpack_from(">Q", data, places[0])[0], self.OTHER)
+        self.assertEqual(materials[self.MATERIAL], old.materials()[self.MATERIAL])
+        self.assertNotIn("old.bmdl", text)
+
+    def test_copy_refuses(self):
+        d = self.linked_collection()
+        src, into = self.package(d, d), self.package(made_up_collection(), made_up_collection(), name="into.package")
+        out = os.path.join(self.dir, "out.package")
+        for a, b, args, why in [
+            (src, into, ["made_up_effect=donor"], "already"), (src, into, ["x=nothing"], "no effect"),
+            (src, into, ["x=donor", "x=donor"], "already"), (src, into, ["x"], "expected <new>"),
+            (src, into, ["--hue", "1"], "no effect to copy"), (src, into, ["x=donor", "--hue", "red"], "degrees"),
+            (src, into, ["x=donor", "--hue", "1", "--turn", "2"], "give one"),
+            (src, into, ["x=donor", "--hue"], "missing"),
+            (src, into, ["x=donor", "--size", "1"], "no such option"),
+            (src, into, ["x=donor", "--texture", "0x9=0x8"], "not used by"),
+            (src, into, ["x=donor", "--model", "old.bmdl=" + "x" * 128], "127"),
+            (into, src, ["x=made_up_effect"], "can't be copied to another"),
+            (self.package(d, name="one.package"), into, ["x=donor"], "quality level"),
+        ]:
+            code, _, err = run(effects, "copy", a, b, out, *args)
+            self.assertEqual(code, 1, args)
+            self.assertIn(why, err)
+            self.assertFalse(os.path.exists(out), args)
+        self.assertEqual(run(effects, "copy", src, into, into, "x=donor")[0], 1)
+        c, _ = self.copied(into, into, "x=made_up_effect")  # in its own collection the unread part is shared
+        self.assertEqual(c.effects[1]["blocks"][2]["part"], (0,))
+
+    def test_check_finds_a_broken_link(self):
+        c = effects.Collection(self.linked_collection())
+        c.records(2)[0]["part"] = (3,)
+        code, text, _ = run(effects, "check", self.package(bytes(c)))
+        self.assertEqual(code, 1)
+        self.assertIn("spawner:0 names particle:3", text)
 
 
 def blob(b):

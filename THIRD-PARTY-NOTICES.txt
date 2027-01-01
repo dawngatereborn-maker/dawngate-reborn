@@ -11,6 +11,7 @@ Modified by Dawngate Reborn (2026): added custom launcher auto-updates, account 
 
 Taken over later from OpenDawngateServer by Aisora (commit 4b13cf3, AGPLv3), each file says so:
 server/internal/setup/glb, server/internal/setup/shapermodel
+re/scripts/effects.py (the copy command and part of the layouts)
 
 host\dgsim.dll links RakNet 4.081 (https://github.com/facebookarchive/RakNet, commit 1a169895) statically.
 Its licence and its additional patent grant follow.
