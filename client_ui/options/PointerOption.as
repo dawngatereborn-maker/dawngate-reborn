@@ -17,7 +17,7 @@ package {
         private static const NAMES:Array = ["OptionModernPointer", "OptionLargePointer"];
         private static const LABELS:Array = ["Modern Pointer", "Large Pointer"];
         private static const BOX_X:Array = [404, 610];
-        private static const BOX_Y:Number = 112;
+        private static const BOX_Y:Number = 120;
 
         private var tries:int = 120;
 
