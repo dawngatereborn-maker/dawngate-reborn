@@ -188,6 +188,7 @@ struct ShaperLocked {
   int64_t user = 0;
   int64_t noun = 0;
   int64_t role = 0;  // 1 + the role it was locked with, as playerFinish's; 0 = not known (omitted)
+  int64_t page = 0;  // the perk page it was locked with, 0 = none (omitted)
 };
 
 // HUDWELLS: one Spirit Well's lock in a reportGMSUpdate: its owner (1 blue, 2 red) and the whole seconds until it opens

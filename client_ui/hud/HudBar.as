@@ -272,6 +272,8 @@ package {
             spellBookRef = null;
             wardPic = null;
             wardKey = "";
+            vqState = vqTries = vqAt = 0;
+            vqAskedOpen = vqOpen = false;
             levels = "";      // the next match may be another Shaper: ask for its guide again
             guideSpells = [];
             hasPin = false;
@@ -281,6 +283,118 @@ package {
             nextIdx = -1;
             keysOn = false;
             addEventListener(Event.ENTER_FRAME, onFrame);
+        }
+
+        // Vanquish as a Hunter's first spell, for a player who said yes to it in Shaper select or in Options. The server
+        // knows the answer and the role (hud.firstspell); an older server stays silent and nothing happens. The game's own
+        // calls do it: the plus of the first slot, then the pick by the id its list gives. Four looks a second, only until
+        // it is done or 40 s have passed; any spell the player picks first ends it.
+        private var vqState:int = 0; // 0 not asked yet, 1 waiting for the server, 2 wanted, 3 done
+        private var vqSince:int = 0;
+        private var vqAsked:int = 0; // when the server was last asked
+        private var vqAt:int = 0;    // when it was wanted, or the last try
+        private var vqTries:int = 0; // picks
+        private var vqAskedOpen:Boolean = false; // the window was asked for
+        private var vqOpen:Boolean = false;      // it was seen open
+        // Both calls take a uint, as the game's own do: with a Number the game answers "missing argument, or wrong type"
+        // (its log, 2026-12-25) and does nothing
+        private static var SPELL_SLOT_1:uint = 6; // the game's kAbilityItemSlot_1
+
+        private function startVanquish():void {
+            try {
+                var now:int = getTimer();
+                if (vqState == 0) {
+                    vqState = 1;
+                    vqSince = vqAsked = now;
+                    HudKit.listen("firstspell", askFirstSpell, {"hud.firstspell": onFirstSpell});
+                    return;
+                }
+                var b:Object = host["mcSpell0"];
+                var have:String = spellOf(b != null ? b["mcIcon"] : null);
+                var un:Object = host["mcSpellUnlock"];
+                if (have != "" || now - vqSince > 40000) {
+                    if (vqState == 2) {
+                        HudKit.log("[dgselect] vanquish end: slot has '" + have + "' after " + (now - vqSince) + " ms, tries " +
+                                   vqTries + ", plus " + (un != null && un["visible"]));
+                    }
+                    if (vqState == 1) {
+                        HudKit.log("[dgselect] vanquish: no answer from the server, asked for " + (now - vqSince) + " ms");
+                    }
+                    vqState = 3;
+                    return;
+                }
+                if (vqState == 1) {
+                    if (now - vqAsked > 3000) { // the role isn't known yet, or the connection came late
+                        vqAsked = now;
+                        askFirstSpell();
+                    }
+                    return;
+                }
+                if (un == null || !un["visible"] || !un["mcSpell0"]["visible"]) {
+                    return; // no spell point yet
+                }
+                // First the pick alone, so that no window flashes up. Only if the game doesn't take it, or has no list yet,
+                // its "Choose a spell" window is opened as the plus does, once, and the pick tried again. A window that
+                // stays open is the player's; one they close isn't opened again.
+                var ss:DisplayObject = HudKit.spellSelect;
+                var open:Boolean = ss != null && ss.stage != null && ss.visible;
+                var id:uint = vanquishId();
+                if (open && !vqOpen) {
+                    vqOpen = true;
+                    vqAt = now; // its list is filled a moment after it opens
+                    vqTries = 0;
+                    return;
+                }
+                if (now - vqAt < (vqTries == 0 ? 250 : 1200)) {
+                    return; // the last call is still on its way
+                }
+                if (open || !vqOpen && !vqAskedOpen && id > 0) {
+                    if (vqTries < 2) {
+                        vqTries++;
+                        vqAt = now;
+                        HudKit.log("[dgselect] vanquish try " + vqTries + " id " + id + (open ? ", window open" : ""));
+                        if (id > 0) {
+                            ExternalInterface.call("MaxisSpellSelect.OnSpellSelected", id);
+                        }
+                        return;
+                    }
+                }
+                if (!open && !vqOpen && !vqAskedOpen) {
+                    vqAskedOpen = true;
+                    vqAt = now;
+                    HudKit.log("[dgselect] vanquish opens the window, id " + id);
+                    ExternalInterface.call("AbilityPanel.OnSpellUp", SPELL_SLOT_1);
+                }
+            } catch (err:Error) {
+                vqState = 3;
+                HudKit.log("[dgselect] vanquish error: " + err.message);
+            }
+        }
+
+        private function askFirstSpell():void {
+            if (vqState == 1) {
+                HudKit.call("hud.firstspell", {});
+            }
+        }
+
+        private function onFirstSpell(d:Object):void {
+            if (vqState != 1 || d == null || d.wait) {
+                return;
+            }
+            vqState = d.spell == "vanquish" ? 2 : 3;
+            HudKit.log("[dgselect] vanquish " + (vqState == 2 ? "wanted" : "not wanted"));
+        }
+
+        private function vanquishId():uint {
+            var ss:Object = HudKit.spellSelect;
+            var list:Object = ss != null ? ss["SpellData"] : null;
+            for (var i:int = 0; list != null && i < int(list.length); i++) {
+                var d:Object = list[i];
+                if (d != null && String(d["icon"]).toLowerCase().indexOf("spell_vanquish") >= 0) {
+                    return uint(d["id"]);
+                }
+            }
+            return 0;
         }
 
         // The game's "Choose a spell" window (HUD_003 SpellSelect) puts its bottom 226 units (at 1080p) over the
@@ -624,6 +738,9 @@ package {
             }
             if (lastPl != null) {
                 placeSpellSelect();
+                if (vqState < 3 && frames % 15 == 11) {
+                    startVanquish();
+                }
                 if (HudKit.on(cfg, "board")) {
                     tabBoard.update(stage, parent, cfg, ultRank);
                 } else {

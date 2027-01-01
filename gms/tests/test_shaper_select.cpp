@@ -1914,6 +1914,8 @@ GMS_TEST(ShaperSelectUpdatePerkPageInPlace) {
   pg.version = 1;
   pg.attributes.push_back({0, 1, 10.0f});
   me.content.pages.push_back(pg);
+  pg.id = 6;
+  me.content.pages.push_back(pg);
   cfg.players.push_back(me);
 
   gms::ShaperSelect ss(cfg);
@@ -1936,4 +1938,17 @@ GMS_TEST(ShaperSelectUpdatePerkPageInPlace) {
   CHECK_EQ(picks[0].loadout[0].attribute, uint8_t{2});
   CHECK_EQ(picks[0].modifiers.size(), size_t{1});
   CHECK_EQ(picks[0].modifiers[0], uint32_t{0xAABBCCDDu});
+
+  // Finalized: the picked page stays as it was, whatever is saved afterwards; a page that isn't picked may still change.
+  Msg(ss, human, Req(gms::kShaperLockIn, kGunman), 1300, out);
+  Msg(ss, human, Req(gms::kShaperLockRole, 0, 2), 1400, out);
+  CHECK((ss.Record(0)->flags & gms::kRecordRoleLocked) != 0);
+  CHECK(!ss.UpdatePerkPage(0, 5, 3, {{0, 1, 99.0f}}, {}));
+  CHECK(ss.UpdatePerkPage(0, 6, 3, {{0, 1, 99.0f}}, {}));
+  const auto locked = ss.Picks();
+  CHECK_EQ(locked[0].page, uint32_t{5});
+  CHECK_EQ(locked[0].pageVersion, uint32_t{2});
+  CHECK_EQ(locked[0].loadout.size(), size_t{1});
+  CHECK_EQ(locked[0].loadout[0].attribute, uint8_t{2});
+  CHECK_EQ(locked[0].modifiers.size(), size_t{1});
 }

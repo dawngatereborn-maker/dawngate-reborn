@@ -1459,6 +1459,15 @@ static void TestHostControlLongLines(const std::string& examplesPath) {
   CHECK_STR(Encode(ro), roLine + "\n");
   CHECK(Decode(roLine, m, &err) && std::get<GMSUpdate>(m).shapers.size() == 1 &&
         std::get<GMSUpdate>(m).shapers[0].role == 1);
+  // the perk page it was locked with, left out without one
+  GMSUpdate pg = sh;
+  pg.shapers[0].role = 3;
+  pg.shapers[0].page = 2;
+  const std::string pgLine =
+      "{\"t\":\"reportGMSUpdate\",\"phase\":\"inGame\",\"elapsedMs\":5,\"players\":[7],\"shapers\":[{\"user\":7,"
+      "\"noun\":305419896,\"role\":3,\"page\":2}],\"started\":true}";
+  CHECK_STR(Encode(pg), pgLine + "\n");
+  CHECK(Decode(pgLine, m, &err) && std::get<GMSUpdate>(m).shapers[0].page == 2);
   // HUDWELLS: the wells' locks after the Shapers, before started (proto_test.go pins the same line)
   GMSUpdate wl = sh;
   wl.wells.push_back(WellLock{1, 0});

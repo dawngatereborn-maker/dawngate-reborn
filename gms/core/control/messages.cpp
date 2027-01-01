@@ -148,6 +148,7 @@ struct Encoder {
         Json e = Json::Object();
         e.Set("user", Json::Int(s.user)).Set("noun", Json::Int(s.noun));
         if (s.role != 0) e.Set("role", Json::Int(s.role));
+        if (s.page != 0) e.Set("page", Json::Int(s.page));
         list.Push(std::move(e));
       }
       o.Set("shapers", std::move(list));
@@ -775,6 +776,7 @@ bool Decode(std::string_view line, Message& out, std::string* err) {
           se.Int("user", k.user);
           se.Int("noun", k.noun);
           se.Int("role", k.role);
+          se.Int("page", k.page);
           if (!se.err.empty()) {
             f.err = "shapers: " + se.err;
             break;

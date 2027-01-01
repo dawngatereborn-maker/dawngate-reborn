@@ -910,6 +910,8 @@ bool ShaperSelect::UpdatePerkPage(uint8_t gameplayIndex, uint32_t pageId, uint32
   Player& p = it->second;
   for (PerkPage& pg : p.content.pages) {
     if (pg.id != pageId) continue;
+    // finalized: the page picked with the role counts as it was then (the client's own step is closed from there on)
+    if (p.rec.page == pageId && (p.rec.flags & kRecordRoleLocked)) return false;
     pg.version = version;
     pg.attributes = std::move(attributes);
     pg.modifiers = std::move(modifiers);

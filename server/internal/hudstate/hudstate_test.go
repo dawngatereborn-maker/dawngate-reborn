@@ -6,6 +6,7 @@ package hudstate
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"dawngate/server/internal/uichannel"
 )
@@ -160,5 +161,94 @@ func TestPrefsPortraits(t *testing.T) {
 	ui.h["hud.prefs"](7, json.RawMessage(`{}`))
 	if ui.sent[len(ui.sent)-1].data.(map[string]string)["portraits"] != "top" {
 		t.Fatal("a stored junk value wasn't read as top")
+	}
+}
+
+func TestLoadoutName(t *testing.T) {
+	h, ui := newHub(t)
+	ask := func(user int64) string {
+		t.Helper()
+		if err := ui.h["hud.loadout"](user, json.RawMessage(`{}`)); err != nil {
+			t.Fatal(err)
+		}
+		return ui.sent[len(ui.sent)-1].data.(map[string]string)["name"]
+	}
+	if n := ask(7); n != "" {
+		t.Fatalf("a name without a match: %q", n)
+	}
+	h.UseLoadout(func(user int64) string { return map[int64]string{7: "Standard Duelist"}[user] })
+	if a, b := ask(7), ask(8); a != "Standard Duelist" || b != "" {
+		t.Fatalf("player 7 %q, player 8 %q", a, b)
+	}
+}
+
+func TestFirstSpell(t *testing.T) {
+	h, ui := newHub(t)
+	p := fakePrefs{}
+	h.UsePrefs(p)
+	role := ""
+	h.UseRole(func(int64) string { return role })
+	ask := func() FirstSpell {
+		t.Helper()
+		if err := ui.h["hud.firstspell"](7, json.RawMessage(`{}`)); err != nil {
+			t.Fatal(err)
+		}
+		return ui.sent[len(ui.sent)-1].data.(FirstSpell)
+	}
+	pref := func() string {
+		ui.h["hud.prefs"](7, json.RawMessage(`{}`))
+		return ui.sent[len(ui.sent)-1].data.(map[string]string)["vanquish"]
+	}
+	if role = "Hunter"; pref() != "" || ask() != (FirstSpell{}) {
+		t.Fatal("picked without an answer")
+	}
+	if err := ui.h["hud.prefs.set"](7, json.RawMessage(`{"vanquish":"yes"}`)); err != nil || pref() != "yes" {
+		t.Fatalf("yes not kept: %v %v", err, p)
+	}
+	if ask() != (FirstSpell{Spell: "vanquish"}) {
+		t.Fatal("a Hunter who said yes gets nothing")
+	}
+	if role = ""; ask() != (FirstSpell{Wait: true}) {
+		t.Fatal("an unknown role must wait")
+	}
+	logged := 0
+	h.UseLog(func(string, ...any) { logged++ })
+	for i := 0; i < 9; i++ {
+		ask()
+	}
+	if logged != 1 {
+		t.Fatalf("%d lines logged for a role that stays unknown, want 1", logged)
+	}
+	note := func(arg string) FirstSpell {
+		t.Helper()
+		if err := ui.h["hud.firstspell"](7, json.RawMessage(arg)); err != nil {
+			t.Fatal(err)
+		}
+		return ask()
+	}
+	if note(`{"hunter":true}`) != (FirstSpell{Spell: "vanquish"}) {
+		t.Fatal("an older host: Shaper select's Hunter must count")
+	}
+	if note(`{"hunter":false}`) != (FirstSpell{}) {
+		t.Fatal("an older host: Shaper select's other role must count")
+	}
+	h.noted[7] = notedRole{hunter: true, at: time.Now().Add(-notedFor - time.Second)}
+	if ask() != (FirstSpell{Wait: true}) {
+		t.Fatal("an old note still counts")
+	}
+	note(`{"hunter":true}`)
+	if role = "Gladiator"; ask() != (FirstSpell{}) {
+		t.Fatal("picked for a Gladiator")
+	}
+	if err := ui.h["hud.prefs.set"](7, json.RawMessage(`{"vanquish":"no"}`)); err != nil || pref() != "no" {
+		t.Fatal("no not kept")
+	}
+	if role = "Hunter"; ask() != (FirstSpell{}) {
+		t.Fatal("picked after a no")
+	}
+	for _, bad := range []string{`{"vanquish":"maybe"}`, `{"vanquish":""}`, `{"vanquish":"yes","map":100}`, `[]`} {
+		if ui.h["hud.prefs.set"](7, json.RawMessage(bad)) == nil {
+			t.Fatalf("%s accepted", bad)
+		}
 	}
 }

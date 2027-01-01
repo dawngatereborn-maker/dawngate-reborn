@@ -48,10 +48,14 @@ const settingHudPortraits = "DGHudPortraits"
 // settingHudMapSize is the minimap's size in per cent, written only by hud.prefs.set too.
 const settingHudMapSize = "DGHudMapSize"
 
+// settingHunterVanquish is whether a Hunter starts with Vanquish ("yes" or "no"), written only by hud.prefs.set too.
+const settingHunterVanquish = "DGHunterVanquish"
+
 // ourSetting tells the account settings the server keeps for itself, which the client's settings calls never read or
 // write.
 func ourSetting(key string) bool {
-	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize
+	return key == SettingPreferredRegion || key == settingDraftMusic || key == settingHudPortraits || key == settingHudMapSize ||
+		key == settingHunterVanquish
 }
 
 // The region area's call and event on the UI channel.

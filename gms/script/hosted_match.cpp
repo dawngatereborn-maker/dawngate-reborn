@@ -61,7 +61,8 @@ void HostedMatch::OnShaperPicks(const std::vector<ShaperPick>& picks) {
   for (const ShaperPick& k : picks)
     for (const auto& kv : joined_)
       if (kv.second.index == k.gameplayIndex && k.shaper != 0)
-        control_.SetShaper(kv.second.user, static_cast<int64_t>(k.shaper), 1 + static_cast<int64_t>(k.role));
+        control_.SetShaper(kv.second.user, static_cast<int64_t>(k.shaper), 1 + static_cast<int64_t>(k.role),
+                            static_cast<int64_t>(k.page));
   inner_.OnShaperPicks(picks);
 }
 

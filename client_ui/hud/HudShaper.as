@@ -96,6 +96,8 @@ package {
         private var scoreRef:Object = null;
         private var boardRef:Object = null;
         private var cachedPerkVimMin:Number = -1;
+        private var loadoutName:String = "";   // the locked loadout's, from the server (hud.loadout); "" not known (yet)
+        private var loadoutAsks:int = 0;
         private var cachedItemsSig:String = "";
         private var cachedItemsVimMin:Number = 0;
         private var lastSideCheckAt:int = -100000;
@@ -185,6 +187,11 @@ package {
             cachedItemsSig = "";
             cachedItemsVimMin = 0;
             statCellsPublished = false;
+            loadoutName = ""; // another match, maybe with another loadout
+            loadoutAsks = 0;
+            if (hooked) {
+                askLoadout();
+            }
             addEventListener(Event.ENTER_FRAME, onFrame);
         }
 
@@ -238,6 +245,9 @@ package {
                     removeEventListener(Event.ENTER_FRAME, onFrame);
                 }
                 return;
+            }
+            if (loadoutName == "" && loadoutAsks < 20 && frames % 180 == 90) {
+                askLoadout(); // the match host may not have told the server yet
             }
             if (!HudKit.due(frames, stage, this)) {
                 return;
@@ -312,6 +322,7 @@ package {
                 t2.filters = [new GlowFilter(0x000000, 1, 2, 2, 4, 1)];
                 mc.addChild(t2);
             }
+            hookLoadout();
             listenKeys();
             if (HudKit.str(cfg, "statsClick", "0") == "1" && host["mcIcon"] != null) {
                 (host["mcIcon"] as DisplayObject).addEventListener(MouseEvent.CLICK, function (e:MouseEvent):void {
@@ -1083,6 +1094,46 @@ package {
             return total;
         }
 
+        // ---- the loadout's name ----
+        // The loadout icon's hover is one text, which the game builds from the stats (CooldownIconButton.mRollOverId). The
+        // name goes on a line above it just before the game opens the box, so the box is laid out once, with the name in it.
+        private static const NAME_OPEN:String = "<font color=\"#F5D98E\">", NAME_END:String = "</font><br/>";
+
+        private function hookLoadout():void {
+            var pk:DisplayObject = host["mcPerk"] as DisplayObject;
+            if (pk == null) {
+                return;
+            }
+            pk.addEventListener(MouseEvent.ROLL_OVER, nameLoadout, false, 100, false); // before the game's own (0)
+            HudKit.listen("loadout", askLoadout, {"hud.loadout": function (d:Object):void {
+                loadoutName = d != null && d.name is String ? Str.trim(Str.line(String(d.name))) : "";
+            }});
+        }
+
+        private function askLoadout():void {
+            loadoutAsks++;
+            HudKit.call("hud.loadout", {});
+        }
+
+        private function nameLoadout(e:MouseEvent):void {
+            try {
+                var pk:Object = host["mcPerk"];
+                if (loadoutName == "" || !(pk["mRollOverId"] is String)) {
+                    return;
+                }
+                var t:String = String(pk["mRollOverId"]);
+                if (t != "" && t.indexOf(NAME_OPEN) != 0) {
+                    pk["mRollOverId"] = NAME_OPEN + Str.swap(Str.swap(loadoutName, "&", "&amp;"), "<", "&lt;") + NAME_END + t;
+                }
+            } catch (err:Error) {
+            }
+        }
+
+        // the hover's text without the name we put above it
+        private static function unnamed(t:String):String {
+            return t.indexOf(NAME_OPEN) == 0 ? t.substr(t.indexOf(NAME_END) + NAME_END.length) : t;
+        }
+
         // Spiritstone loadout VimPer5 (attribute 69, paid by wells.cpp PayVim as VimPer5 * 12 per minute)
         private function perkVimMin():Number {
             if (cachedPerkVimMin >= 0) {
@@ -1093,7 +1144,9 @@ package {
                 var td:Object = pk != null && pk["Tooltip"] != null ? pk["Tooltip"]["data"] : null;
                 if (td != null) {
                     var sum:Number = 0;
-                    if (td["leftLines"] is Array) sum += parseVimPerMinLines(td["leftLines"] as Array);
+                    if (td["leftLines"] is Array) sum += parseVimPerMinLines((td["leftLines"] as Array).map(function (v:*, i:int, a:Array):String {
+                        return v != null ? unnamed(String(v)) : "";
+                    }));
                     if (td["rightLines"] is Array) sum += parseVimPerMinLines(td["rightLines"] as Array);
                     cachedPerkVimMin = sum;
                     return sum;

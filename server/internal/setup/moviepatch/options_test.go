@@ -47,7 +47,7 @@ func TestOptionsTags(t *testing.T) {
 	// the same splice as the picker's (whose bytes the Python twin pins); refused twice
 	m := synth()
 	withOurs := sp
-	withOurs.Tags = []byte("OURTAGS")
+	withOurs.Tags, withOurs.More = []byte("OURTAGS"), nil
 	a, err1 := withOurs.PatchMovie(m)
 	b, err2 := PatchMovie(m, []byte("OURTAGS"))
 	if err1 != nil || err2 != nil || !bytes.Equal(a, b) {
@@ -56,6 +56,10 @@ func TestOptionsTags(t *testing.T) {
 	once, err := sp.PatchMovie(m)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(sp.More) != 1 || sp.More[0].CharID != 2001 || !bytes.Contains(once, []byte("DgHunterVanquish")) ||
+		strings.Contains(sp.More[0].Class, "CheckBox") {
+		t.Errorf("the tab lacks the Vanquish check box: %+v", sp.More)
 	}
 	if _, err := sp.PatchMovie(once); err == nil || !strings.Contains(err.Error(), "drag scroll check box already") {
 		t.Errorf("twice: %v", err)

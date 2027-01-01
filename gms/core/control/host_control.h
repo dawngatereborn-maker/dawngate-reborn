@@ -108,7 +108,7 @@ class HostControl {
   // SHOPGUIDES: a player's locked-in Shaper (its default skin Noun's asset id); every reportGMSUpdate from then on
   // carries it, so dgserver knows it from the inGame update on (the in-match shop's guides). 0 forgets it. role: 1 +
   // the role it plays, 0 = not known.
-  void SetShaper(int64_t user, int64_t noun, int64_t role = 0);
+  void SetShaper(int64_t user, int64_t noun, int64_t role = 0, int64_t page = 0);
   // HUDWELLS: every Spirit Well's lock, carried by every reportGMSUpdate from then on; a lock that starts (a capture: a
   // well's seconds go up) sends one at once, so the HUD's well timer starts within a tick instead of up to 5 s late.
   void SetWells(const std::vector<WellLock>& wells, int64_t nowMs);

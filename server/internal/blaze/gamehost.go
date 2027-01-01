@@ -2,6 +2,7 @@ package blaze
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"sync"
@@ -231,8 +232,10 @@ type hostedPlayer struct {
 	ratingRead bool
 	// SHOPGUIDES: the PlayerClass short name of the player's locked-in Shaper ("WarlockKnight"), from the host's
 	// reportGMSUpdate shapers (inGame at the latest); "" before (Server.MatchShaper)
-	shaper string
-	role   int // 1 + the gmshost.Roles index the host reported with it, 0 = not known
+	shaper  string
+	role    int    // 1 + the gmshost.Roles index the host reported with it, 0 = not known
+	page    uint32 // the perk page the host reported with it, 0 = not known
+	loadout string // that page's name as it was then
 }
 
 // startHostedGame is resetDedicatedServer with a match host: reply now, announce the game once the
@@ -899,6 +902,7 @@ func (hg *hostedGame) noteShapers(list []gmshost.ShaperLocked) (news bool) {
 	if len(list) == 0 {
 		return false
 	}
+	names := hg.newPageNames(list)
 	hg.mu.Lock()
 	defer hg.mu.Unlock()
 	for _, k := range list {
@@ -910,10 +914,39 @@ func (hg *hostedGame) noteShapers(list []gmshost.ShaperLocked) (news bool) {
 			if hp.p.ID == k.User {
 				news = news || hp.shaper != class
 				hp.shaper, hp.role = class, k.Role
+				if name, is := names[k.User]; is {
+					hp.page, hp.loadout = uint32(k.Page), name
+				}
 			}
 		}
 	}
 	return news
+}
+
+// newPageNames are the names of the perk pages a report gives for the first time. Kept from then on, so a page renamed
+// during the match keeps its name there. Asked before hg.mu is held: the store has a lock of its own.
+func (hg *hostedGame) newPageNames(list []gmshost.ShaperLocked) map[int64]string {
+	if hg.s.Store == nil {
+		return nil
+	}
+	known := map[int64]uint32{}
+	hg.mu.Lock()
+	for _, hp := range hg.players {
+		known[hp.p.ID] = hp.page
+	}
+	hg.mu.Unlock()
+	names := map[int64]string{}
+	for _, k := range list {
+		if k.Page <= 0 || k.Page > math.MaxUint32 || known[k.User] == uint32(k.Page) {
+			continue
+		}
+		if acct, _, ok := hg.s.Store.PersonaByID(k.User); ok {
+			if p := acct.Page(uint32(k.Page)); p != nil {
+				names[k.User] = p.Name
+			}
+		}
+	}
+	return names
 }
 
 // noteWells forwards a reportGMSUpdate's Spirit Well locks to the match's humans (HUDWELLS: the HUD's well timer,
@@ -983,14 +1016,14 @@ func (hg *hostedGame) noteBoard(b *gmshost.Board) {
 // the hosted game they are in, once its host reported it (SHOPGUIDES; guides.Service.CurrentShaper). False when the
 // user is in no hosted game, has left it, or its Shaper isn't known yet.
 func (s *Server) MatchShaper(user int64) (string, bool) {
-	class, _, ok := s.matchPick(user)
+	class, _, _, ok := s.matchPick(user)
 	return class, ok
 }
 
 // MatchRole is the role user plays in that game, as a guide names it ("Gladiator"; guides.Service.CurrentRole), ""
 // when it isn't known (an older host doesn't report it).
 func (s *Server) MatchRole(user int64) string {
-	_, role, _ := s.matchPick(user)
+	_, role, _, _ := s.matchPick(user)
 	if role < 1 || role > len(gmshost.Roles) {
 		return ""
 	}
@@ -998,7 +1031,13 @@ func (s *Server) MatchRole(user int64) string {
 	return strings.ToUpper(r[:1]) + r[1:]
 }
 
-func (s *Server) matchPick(user int64) (class string, role int, ok bool) {
+// MatchLoadout is the name of the loadout page user locked in for that game, "" when it isn't known.
+func (s *Server) MatchLoadout(user int64) string {
+	_, _, loadout, _ := s.matchPick(user)
+	return loadout
+}
+
+func (s *Server) matchPick(user int64) (class string, role int, loadout string, ok bool) {
 	s.hosted.mu.Lock()
 	games := make([]*hostedGame, 0, len(s.hosted.byID))
 	for _, hg := range s.hosted.byID {
@@ -1009,12 +1048,12 @@ func (s *Server) matchPick(user int64) (class string, role int, ok bool) {
 		hg.mu.Lock()
 		for _, hp := range hg.players {
 			if hp.p.ID == user && !hp.removed && hp.shaper != "" {
-				class, role = hp.shaper, hp.role
+				class, role, loadout = hp.shaper, hp.role, hp.loadout
 				hg.mu.Unlock()
-				return class, role, true
+				return class, role, loadout, true
 			}
 		}
 		hg.mu.Unlock()
 	}
-	return "", 0, false
+	return "", 0, "", false
 }

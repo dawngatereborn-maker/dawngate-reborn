@@ -22,6 +22,9 @@ sorts after every other one:
               (menu_topup.py)
     loadouts  the repo's LoadoutShare (client_ui/hudping, the code bar of the lobby's Loadouts screen) in place of the one
               UI/Scaleform/Battlegrounds/Perks.gfx has
+    select    ShaperSelectLoadout (client_ui/hudping), which UI/Scaleform/Battlegrounds/ShaperSelect.gfx already has: its new
+              code takes the place of the old in the same tag. Its pictures (client_ui/hudping/select) go to
+              UI/Scaleform/Battlegrounds/dg/. And VanquishOption into UI/Scaleform/Options/Options_GameSettings.gfx
     camps     no class: the minimap dots of the buff camps in their buff's color (camp_dots.py)
     keys      KeyBindPage (the Options menu's Key Bindings tab) into UI/Scaleform/Options/Options_KeyBinding.gfx, in place
               of the search field (KeyBindSearch) of release 1.1.8, and its pictures (client_ui/options/keys) to
@@ -55,7 +58,8 @@ SETS = {"profile": (("collection", ("ProfilePage",)),), "guides": (("collection"
         "shop": (("itemshop", ("ShopGuides", "ShopBrowse")),),
         "hud": (("hudbar", ("HudBar", "HudTeam", "HudMap")), ("hudshaper", ("HudShaper", "HudScore")),
                 ("hudscore", ("HudScore",))), "social": (),
-        "menu": (), "loadouts": (), "keys": (("keybinding", ("KeyBindPage",)),), "camps": (), "pings": ()}
+        "menu": (), "loadouts": (), "keys": (("keybinding", ("KeyBindPage",)),), "camps": (), "pings": (),
+        "select": (("options", ("VanquishOption",)),)}
 SETTINGS = {"hudbar": plm.SPECS["hudbar"].extra}  # files of their own that go in with a movie
 # The HUD's frames, flame and stat icons are crops of the old HUD movies' atlases, which a release 1.1.8 copy no longer
 # loads (its HUD is built from CDN/swf/art). A copy of each, from the player's own archives, goes into ours at a path of
@@ -82,6 +86,11 @@ PING_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "HudInfoPing.abc")
 PERKS_MOVIE = "UI/Scaleform/Battlegrounds/Perks.gfx"
 SHARE_TAG = b"loadoutshare"
 SHARE_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "LoadoutShare.abc")
+SELECT_TAG = b"shaperselectloadout"
+SELECT_MOVIE = "UI/Scaleform/Battlegrounds/ShaperSelect.gfx"
+SELECT_ABC = os.path.join(plm.REPO, "client_ui", "hudping", "ShaperSelectLoadout.abc")
+SELECT_ART = os.path.join(plm.REPO, "client_ui", "hudping", "select")
+SELECT_ART_PATH = "UI/Scaleform/Battlegrounds/dg/"
 CHAT_MOVIE = "UI/Scaleform/Global/Chat.gfx"
 # the windows' background: a radial gradient of two blacks, ratio and RGBA each, 30% solid in the middle and 95% at the
 # edge. The new one is 95% everywhere, as the bar with the player's name above it is.
@@ -197,7 +206,7 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         for spec, names in SETS[k]:
             classes.setdefault(spec, []).extend(names)
     textures = {src for src, _ in HUD_TEXTURES} if "hud" in sets else set()
-    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE} | textures,
+    movies = shown(data_dir, {plm.SPECS[k].movie_path for k in classes} | {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE, SELECT_MOVIE} | textures,
                    skip)
     if "profile" in sets and plm.WEB_ROOT_PATH not in movies:
         raise plm.MovieError(f"no archive has {plm.WEB_ROOT_PATH}: ProfilePage would not know the server")
@@ -252,6 +261,16 @@ def build(data_dir, sets, skip=NAME, ping_cuts=None):
         archive, raw = movies[menu_topup.PATH]
         files.append((menu_topup.PATH, menu_topup.hide_plus(raw)))
         notes.append(f"{menu_topup.PATH}: from {archive}, no plus while the server allows no top-up")
+    if "select" in sets:
+        if SELECT_MOVIE not in movies:
+            raise plm.MovieError(f"no archive has {SELECT_MOVIE}")
+        archive, raw = movies[SELECT_MOVIE]
+        with open(SELECT_ABC, "rb") as f:
+            files.append((SELECT_MOVIE, replace_class(raw, SELECT_TAG, f.read())))
+        for name in sorted(n for n in os.listdir(SELECT_ART) if n.endswith(".dds")):
+            with open(os.path.join(SELECT_ART, name), "rb") as f:
+                files.append((SELECT_ART_PATH + name, f.read()))
+        notes.append(f"{SELECT_MOVIE}: from {archive}, with our ShaperSelectLoadout")
     if "camps" in sets:
         found = shown(data_dir, camp_dots.wanted(), skip)
         late = sorted({n for n, _ in found.values() if n.lower() > skip.lower()})
@@ -288,7 +307,7 @@ def main(argv):
     try:
         if a.list:
             for path, (archive, raw) in sorted(shown(a.data, {plm.SPECS[k].movie_path for v in SETS.values() for k, _ in v} |
-                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE}, os.path.basename(out)).items()):
+                                                     {plm.WEB_ROOT_PATH, CHAT_MOVIE, menu_topup.PATH, PERKS_MOVIE, SELECT_MOVIE}, os.path.basename(out)).items()):
                 line = f"{path}: {archive}"
                 if path.endswith(".gfx"):
                     ids, _, _, _ = plm.scan(zlib.decompress(raw[8:]))

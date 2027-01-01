@@ -58,3 +58,54 @@ func TestMatchShaper(t *testing.T) {
 		t.Error("a player who left the game still has its Shaper")
 	}
 }
+
+// The host's report also names the loadout page each human locked in: its name then, kept when the page is renamed during
+// the match, and told to nobody else.
+func TestMatchLoadout(t *testing.T) {
+	c := loadFixtureContent(t)
+	ts := newTCPServer(t, func(s *Server) {
+		s.Content = c
+		s.Policy = Policy{Owned: content.OwnStarter}
+	})
+	addr := attachUI(t, ts)
+	a := ts.client("alpha@example.com")
+	a.reply(0x81F, CmdBGAGetCompleteData, a.send(0x81F, CmdBGAGetCompleteData, nil))
+	ua := uiConnect(t, addr, a)
+	save := func(name string) {
+		t.Helper()
+		ua.call(CallPerkSave, `{"id":1,"name":"`+name+`","shapes":[]}`)
+		ua.event(EventPerkSaved)
+	}
+	save("Standard Duelist")
+	s, id := ts.s, a.id
+	hg := &hostedGame{s: s, game: Game{ID: 4}, players: []*hostedPlayer{{p: Player{ID: id}}, {p: Player{ID: 8}}}}
+	s.hosted.add(hg)
+	noun := int64(0)
+	for _, it := range c.Items {
+		if it.ItemType == content.ItemShaper {
+			noun = int64(content.AssetID(it.Asset))
+			break
+		}
+	}
+	report := func(page int64) { hg.noteShapers([]gmshost.ShaperLocked{{User: id, Noun: noun, Role: 3, Page: page}}) }
+	report(0)
+	if n := s.MatchLoadout(id); n != "" {
+		t.Errorf("an older host, which reports no page: %q", n)
+	}
+	report(99)
+	if n := s.MatchLoadout(id); n != "" {
+		t.Errorf("a page the account doesn't have: %q", n)
+	}
+	report(1)
+	if n := s.MatchLoadout(id); n != "Standard Duelist" {
+		t.Errorf("the locked page: %q", n)
+	}
+	save("Renamed")
+	report(1)
+	if n := s.MatchLoadout(id); n != "Standard Duelist" {
+		t.Errorf("renamed during the match: %q", n)
+	}
+	if n := s.MatchLoadout(8); n != "" {
+		t.Errorf("another player: %q", n)
+	}
+}

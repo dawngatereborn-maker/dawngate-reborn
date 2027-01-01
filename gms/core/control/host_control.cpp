@@ -261,11 +261,11 @@ void HostControl::SetPhase(const std::string& phase, int64_t nowMs) {
   nextBeatMs_ = nowMs + o_.heartbeatMs;
 }
 
-void HostControl::SetShaper(int64_t user, int64_t noun, int64_t role) {
+void HostControl::SetShaper(int64_t user, int64_t noun, int64_t role, int64_t page) {
   if (noun == 0) {
     shapers_.erase(user);
   } else {
-    shapers_[user] = ShaperLocked{user, noun, role};
+    shapers_[user] = ShaperLocked{user, noun, role, page};
   }
 }
 

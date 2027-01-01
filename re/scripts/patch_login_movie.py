@@ -166,7 +166,9 @@ SPECS = {
                              Part("ProfilePage", 2055, 2055, os.path.join(MOVIEPATCH, "profilepage_tags.hex")))),
     "options": Spec("the Options menu's drag scroll check box", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                     "UI/Scaleform/Options/Options_GameSettings.gfx", os.path.join(MOVIEPATCH, "options_tags.hex"),
-                    "DragGrabOption"),
+                    "DragGrabOption",
+                    # "Start with Vanquish as Hunter" (client_ui/options/VanquishOption.as)
+                    more=(Part("VanquishOption", 2001, 2001, os.path.join(MOVIEPATCH, "vanquishoption_tags.hex")),)),
     # the Options menu's Key Bindings tab (client_ui/options/KeyBindPage.as)
     "keybinding": Spec("the Options menu's Key Bindings tab", "game/Data/Options.snap", "game/Data/zz_Options.snap",
                        "UI/Scaleform/Options/Options_KeyBinding.gfx", os.path.join(MOVIEPATCH, "optionskeybinding_tags.hex"),

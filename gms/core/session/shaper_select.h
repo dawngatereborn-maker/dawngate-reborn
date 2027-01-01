@@ -253,7 +253,8 @@ class ShaperSelect {
   void Tick(int64_t serverMs, ISender& out);
   // C0 01 went to this connection: its shaper select is gone; nothing more is sent to it.
   void Close(ConnId conn);
-  // Updates an existing perk page's version, attributes, and modifiers in place during Shaper Select.
+  // Updates an existing perk page's version, attributes, and modifiers in place during Shaper Select. False when the
+  // player has no such page, or has picked it and locked its role: a finalized loadout doesn't change any more.
   bool UpdatePerkPage(uint8_t gameplayIndex, uint32_t pageId, uint32_t version,
                       std::vector<LoadoutAttribute> attributes, std::vector<uint32_t> modifiers);
 

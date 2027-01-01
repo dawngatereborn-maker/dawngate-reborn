@@ -23,6 +23,7 @@ import (
 	"errors"
 	"strconv"
 	"sync"
+	"time"
 
 	"dawngate/server/internal/uichannel"
 )
@@ -96,7 +97,24 @@ type Hub struct {
 	mu    sync.Mutex
 	last  map[int64]map[string]any // user -> event -> body
 	prefs Prefs
+	role  func(user int64) string
+	load  func(user int64) string
+	noted map[int64]notedRole // what Shaper select said last (hud.firstspell {hunter})
+	logf  func(format string, args ...any)
 }
+
+// notedRole is the role a player had picked in Shaper select: Hunter or another one.
+type notedRole struct {
+	hunter bool
+	at     time.Time
+	waits  int // answers "wait" since the last note
+}
+
+// notedFor is how long a noted role counts: from Shaper select to the match's start, a slow load included.
+const notedFor = 20 * time.Minute
+
+// waitsLogged is how many "wait" answers in a row (one each 3 s) are worth a line in the log.
+const waitsLogged = 5
 
 // Prefs keeps a player's HUD settings on the server (the account's settings): the HUD's own Settings rows live in
 // the front end's Options screen, which can't reach the match's HUD movies, so both ask the server.
@@ -116,7 +134,13 @@ const (
 	PrefMap          = "map"
 	SettingMap       = "DGHudMapSize" // the account setting
 	mapMin, mapMax   = 70, 150
-	eventPrefs       = "hud.prefs"
+	// PrefVanquish is whether Vanquish is picked as the first spell when the player starts a match as a Hunter: "" (never
+	// answered: Shaper select asks once), "yes" or "no". hud.prefs.set {vanquish} stores it (Shaper select, Options).
+	PrefVanquish    = "vanquish"
+	SettingVanquish = "DGHunterVanquish" // the account setting
+	eventPrefs      = "hud.prefs"
+	eventFirstSpell = "hud.firstspell"
+	eventLoadout    = "hud.loadout"
 )
 
 // UsePrefs gives the hub its settings store; without one hud.prefs answers the defaults and hud.prefs.set fails.
@@ -124,6 +148,88 @@ func (h *Hub) UsePrefs(p Prefs) {
 	h.mu.Lock()
 	h.prefs = p
 	h.mu.Unlock()
+}
+
+// UseRole gives the hub the role a player plays in their match ("Hunter", "" when it isn't known yet), which
+// hud.firstspell needs.
+func (h *Hub) UseRole(role func(user int64) string) {
+	h.mu.Lock()
+	h.role = role
+	h.mu.Unlock()
+}
+
+// UseLoadout gives the hub the name of the loadout a player locked in for their match ("" when it isn't known), for
+// hud.loadout.
+func (h *Hub) UseLoadout(loadout func(user int64) string) {
+	h.mu.Lock()
+	h.load = loadout
+	h.mu.Unlock()
+}
+
+// UseLog gives the hub the server's log.
+func (h *Hub) UseLog(logf func(format string, args ...any)) {
+	h.mu.Lock()
+	h.logf = logf
+	h.mu.Unlock()
+}
+
+// note keeps the role picked in Shaper select. An older match host reports the Shaper without the role, so this is all
+// the server has then. It only decides what the player's own client picks for them, so their word is enough.
+func (h *Hub) note(user int64, hunter bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := time.Now()
+	for u, n := range h.noted {
+		if now.Sub(n.at) > notedFor {
+			delete(h.noted, u)
+		}
+	}
+	h.noted[user] = notedRole{hunter: hunter, at: now}
+}
+
+// FirstSpell is hud.firstspell's answer: the spell the ability bar picks at the match's start ("vanquish" or ""), or
+// Wait when the player wants it as a Hunter but the match host hasn't reported their role yet.
+type FirstSpell struct {
+	Spell string `json:"spell"`
+	Wait  bool   `json:"wait,omitempty"`
+}
+
+func (h *Hub) firstSpellOf(user int64) FirstSpell {
+	if h.prefsOf(user)[PrefVanquish] != "yes" {
+		return FirstSpell{}
+	}
+	h.mu.Lock()
+	role := h.role
+	h.mu.Unlock()
+	if role == nil {
+		return FirstSpell{}
+	}
+	switch role(user) {
+	case "Hunter":
+		return FirstSpell{Spell: PrefVanquish}
+	case "":
+		return h.firstSpellNoted(user)
+	}
+	return FirstSpell{}
+}
+
+// firstSpellNoted answers by the noted role while the match host hasn't reported one.
+func (h *Hub) firstSpellNoted(user int64) FirstSpell {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	n := h.noted[user]
+	if !n.at.IsZero() && time.Since(n.at) <= notedFor {
+		if n.hunter {
+			return FirstSpell{Spell: PrefVanquish}
+		}
+		return FirstSpell{}
+	}
+	n.waits++
+	h.noted[user] = notedRole{waits: n.waits}
+	if n.waits == waitsLogged && h.logf != nil {
+		h.logf("hud.firstspell: user %d wants Vanquish as a Hunter, but no role is known: not from the match host, not from Shaper select", user)
+	}
+	return FirstSpell{Wait: true}
 }
 
 func (h *Hub) prefsOf(user int64) map[string]string {
@@ -140,11 +246,17 @@ func (h *Hub) prefsOf(user int64) map[string]string {
 			size = strconv.Itoa(n)
 		}
 	}
-	return map[string]string{PrefPortraits: v, PrefMap: size}
+	first := ""
+	if p != nil {
+		if s := p.HudPref(user, SettingVanquish); s == "yes" || s == "no" {
+			first = s
+		}
+	}
+	return map[string]string{PrefPortraits: v, PrefMap: size, PrefVanquish: first}
 }
 
 func New() *Hub {
-	return &Hub{last: map[int64]map[string]any{}}
+	return &Hub{last: map[int64]map[string]any{}, noted: map[int64]notedRole{}}
 }
 
 var errBad = errors.New("bad arguments")
@@ -179,17 +291,31 @@ func (h *Hub) Attach(ui UI) {
 		var a struct {
 			Portraits *string `json:"portraits"`
 			Map       *int    `json:"map"`
+			Vanquish  *string `json:"vanquish"`
 		}
-		if json.Unmarshal(args, &a) != nil || (a.Portraits == nil) == (a.Map == nil) ||
+		if json.Unmarshal(args, &a) != nil {
+			return errBad
+		}
+		given := 0
+		for _, is := range []bool{a.Portraits != nil, a.Map != nil, a.Vanquish != nil} {
+			if is {
+				given++
+			}
+		}
+		if given != 1 ||
+			(a.Vanquish != nil && *a.Vanquish != "yes" && *a.Vanquish != "no") ||
 			(a.Portraits != nil && *a.Portraits != PortraitsTop && *a.Portraits != PortraitsSides) ||
 			(a.Map != nil && (*a.Map < mapMin || *a.Map > mapMax)) {
 			return errBad
 		}
 		key, value := SettingPortraits, ""
-		if a.Portraits != nil {
+		switch {
+		case a.Portraits != nil:
 			value = *a.Portraits
-		} else {
+		case a.Map != nil:
 			key, value = SettingMap, strconv.Itoa(*a.Map)
+		default:
+			key, value = SettingVanquish, *a.Vanquish
 		}
 		h.mu.Lock()
 		p := h.prefs
@@ -201,6 +327,32 @@ func (h *Hub) Attach(ui UI) {
 			return err
 		}
 		ui.Send(user, eventPrefs, h.prefsOf(user))
+		return nil
+	})
+	// {} asks (the ability bar); {hunter: true|false} is Shaper select saying which role is picked, answered the same
+	ui.Handle("hud.firstspell", func(user int64, args json.RawMessage) error {
+		var a struct {
+			Hunter *bool `json:"hunter"`
+		}
+		if json.Unmarshal(args, &a) != nil {
+			return errBad
+		}
+		if a.Hunter != nil {
+			h.note(user, *a.Hunter)
+		}
+		ui.Send(user, eventFirstSpell, h.firstSpellOf(user))
+		return nil
+	})
+	// the name of the player's own loadout, for the hover of the HUD's loadout icon; "" while the match host hasn't said
+	ui.Handle(eventLoadout, func(user int64, _ json.RawMessage) error {
+		h.mu.Lock()
+		load := h.load
+		h.mu.Unlock()
+		name := ""
+		if load != nil {
+			name = load(user)
+		}
+		ui.Send(user, eventLoadout, map[string]string{"name": name})
 		return nil
 	})
 	ui.Handle("hud.allies.report", func(user int64, args json.RawMessage) error {
