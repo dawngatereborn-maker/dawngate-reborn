@@ -790,6 +790,19 @@ package {
             return f != null ? Str.trim(f.text) : "";
         }
 
+        // With an empty slot picked (by a click, or by ShopRefund after a refund) the game buys into that slot at the full
+        // price, without the owned part taken off: it refuses an upgrade the shop shows as affordable, or takes too much.
+        // The game drops the picked slot on a change of its tab, so there and back.
+        private function noSlot():void {
+            try {
+                var now:uint = shop.mcSearchTab.visible ? 3 : shop.mcConsumablesTab.visible ? 2 : 1;
+                ExternalInterface.call("MaxisItemShop.OnTabChanged", now == 1 ? 2 : 1);
+                ExternalInterface.call("MaxisItemShop.OnTabChanged", now);
+            } catch (err:Error) {
+                oops("slot", err);
+            }
+        }
+
         // a click: the game's own calls, as its lists make them
         private function select(k:String, buy:Boolean):Boolean {
             var r:Object = rows[k];
@@ -798,6 +811,9 @@ package {
                 return false;
             }
             own = "";
+            if (price(k).p < int(BASE_COST[k])) {
+                noSlot();
+            }
             var fn:String = it.t == 3 ? "MaxisItemShop.OnConsClicked" : "MaxisItemShop.OnItemClicked";
             var ok:Object = ExternalInterface.call(fn, r.id);
             if (!ok) {
