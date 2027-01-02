@@ -22,14 +22,15 @@ type Event string
 
 const (
 	Queue  Event = "queue"  // the live queue message (and the role ping)
+	Lobby  Event = "lobby"  // the live messages of public custom games (no ping)
 	Result Event = "result" // a finished match's result
 	Server Event = "server" // the server's status: online, going down, back after a crash
 )
 
 // URLs are the configured webhook URLs ("" = none): Default serves the queue and the results unless they have their
-// own; the server's status posts only to its own (operator news, opt-in).
+// own; the server's status and the lobbies post only to their own (opt-in).
 type URLs struct {
-	Default, Queue, Result, Server string
+	Default, Queue, Result, Server, Lobby string
 }
 
 // For is the URL an event posts to ("" = it doesn't post).
@@ -47,6 +48,8 @@ func (u URLs) For(e Event) string {
 		return pick(u.Result)
 	case Server:
 		return strings.TrimSpace(u.Server)
+	case Lobby:
+		return strings.TrimSpace(u.Lobby)
 	}
 	return ""
 }
@@ -70,8 +73,12 @@ type Settings struct {
 	// ResultModes are the modes whose results are posted (ModePvP, ModeCustom, ModePractice).
 	ResultModes []string
 	// ResultStyle is how a result is posted: StyleText (an embed with a row per seat) or StyleImage (a picture of the
-	// scoreboard the server draws, blaze.ResultPosts.Image; the text when it can't). "" counts as StyleText.
+	// scoreboard the server draws, blaze.ResultPosts.Image; the text when it can't) or StyleCard (the picture in the lobby
+	// card's look, posted silently, for matches worth a post: blaze/resultcard.go). "" counts as StyleText.
 	ResultStyle string
+	// LobbyStyle is how a lobby is posted: StyleCard (a picture of both teams, with names and times) or
+	// StyleText (one line). "" counts as StyleCard.
+	LobbyStyle string
 	// AllowLocal accepts http://127.x.x.x webhook URLs (a test aid: a local fake receiver).
 	AllowLocal bool
 }
@@ -87,15 +94,25 @@ func DefaultSettings() Settings {
 const (
 	StyleText  = "text"
 	StyleImage = "image"
+	StyleCard  = "card"
 )
 
-// ParseStyle reads a result style: text or image.
-func ParseStyle(s string) (string, error) {
+// ParseLobbyStyle reads a lobby style: card or text.
+func ParseLobbyStyle(s string) (string, error) {
 	switch v := strings.ToLower(strings.TrimSpace(s)); v {
-	case StyleText, StyleImage:
+	case StyleText, StyleCard:
 		return v, nil
 	}
-	return "", fmt.Errorf("%q: use text or image", strings.TrimSpace(s))
+	return "", fmt.Errorf("%q: use card or text", strings.TrimSpace(s))
+}
+
+// ParseStyle reads a result style: text, image or card.
+func ParseStyle(s string) (string, error) {
+	switch v := strings.ToLower(strings.TrimSpace(s)); v {
+	case StyleText, StyleImage, StyleCard:
+		return v, nil
+	}
+	return "", fmt.Errorf("%q: use text, image or card", strings.TrimSpace(s))
 }
 
 // Style is the result style in effect: ResultStyle, StyleText when empty.
@@ -139,10 +156,11 @@ func ParseModes(s string) ([]string, error) {
 }
 
 // Check validates the settings: each URL (CheckURL; the error names the setting, never the URL), the role id
-// (digits), the durations (0 or more), the result style (text, image or empty).
+// (digits), the durations (0 or more), the result style (text, image, card or empty).
 func (s Settings) Check() error {
 	for _, u := range []struct{ name, url string }{{"discord-webhook", s.URLs.Default}, {"discord-webhook-queue", s.URLs.Queue},
-		{"discord-webhook-result", s.URLs.Result}, {"discord-webhook-server", s.URLs.Server}} {
+		{"discord-webhook-result", s.URLs.Result}, {"discord-webhook-server", s.URLs.Server},
+		{"discord-webhook-lobby", s.URLs.Lobby}} {
 		if strings.TrimSpace(u.url) == "" {
 			continue
 		}
@@ -156,8 +174,10 @@ func (s Settings) Check() error {
 	if s.PingCooldown < 0 || s.PingMinWait < 0 {
 		return errors.New("discord-ping-cooldown and discord-ping-min-wait must be 0 or more")
 	}
-	if s.ResultStyle != "" && s.ResultStyle != StyleText && s.ResultStyle != StyleImage {
-		return fmt.Errorf("discord-result-style: %q: use text or image", s.ResultStyle)
+	if s.ResultStyle != "" {
+		if _, err := ParseStyle(s.ResultStyle); err != nil {
+			return fmt.Errorf("discord-result-style: %v", err)
+		}
 	}
 	return nil
 }
@@ -188,7 +208,7 @@ func Open(s Settings, o Options) (*Hooks, error) {
 	o.AllowLocal = s.AllowLocal
 	hs := &Hooks{Settings: s, byEvent: map[Event]*Hook{}}
 	byURL := map[string]*Hook{}
-	for _, e := range []Event{Queue, Result, Server} {
+	for _, e := range []Event{Queue, Result, Server, Lobby} {
 		u := s.URLs.For(e)
 		if u == "" {
 			continue
@@ -243,14 +263,14 @@ func (hs *Hooks) Describe() string {
 		s = hs.Settings
 	}
 	var parts []string
-	for _, e := range []Event{Queue, Result, Server} {
+	for _, e := range []Event{Queue, Result, Server, Lobby} {
 		h := hs.Hook(e)
 		if h == nil {
 			parts = append(parts, string(e)+" off")
 			continue
 		}
 		note := ""
-		if e == Server {
+		if e == Server || e == Lobby {
 			note = ", only its own webhook"
 		}
 		parts = append(parts, fmt.Sprintf("%s on (%s%s)", e, h.Label(), note))

@@ -543,6 +543,8 @@ type instance struct {
 	gmsUDP    *net.UDPConn     // the GMS address announced in NotifyGameSetup (logged only)
 	hosts     *gmshost.Manager // the match hosts (--gms-dir)
 	ports     []int            // actual ports, in config order
+	// LOBBYPOST, DISCORD2b: ends the open lobby and queue messages in Discord, before the posts' last flush (Run)
+	stopPosts func()
 	// B14: stops the broadcast file's watcher (nil without --broadcast-file)
 	stopWatch func()
 	ui        *uichannel.Server // the game UI's own channel
@@ -1099,7 +1101,12 @@ func start(cfg config) (*instance, error) {
 		describeSessionEnd(cfg, in.stopStatus != nil))
 	log.Logf("stub", "limits (PH6): %s", limitsNote)
 	log.Logf("stub", "match recorder (MATCHREC): %s", recordNote)
-	if in.discord, err = discordhook.Open(cfg.discord, discordhook.Options{Logf: func(f string, a ...any) { log.Logf("stub", f, a...) },
+	hookLog := func(f string, a ...any) { log.Logf("stub", f, a...) }
+	var openPosts *discordhook.OpenPosts // LOBBYPOST, DISCORD2b: what a crash left open
+	if cfg.dataDir != "" {
+		openPosts = discordhook.LoadOpenPosts(filepath.Join(cfg.dataDir, openPostsName), hookLog)
+	}
+	if in.discord, err = discordhook.Open(cfg.discord, discordhook.Options{Logf: hookLog, Open: openPosts,
 		UserAgent: "Dawngate-Reborn-Server/" + version.String()}); err != nil {
 		in.close()
 		log.Close()
@@ -1114,7 +1121,23 @@ func start(cfg config) (*instance, error) {
 		}
 	}
 	bz.SetResultPosts(blaze.ResultPosts{Hook: in.discord.Hook(discordhook.Result), Settings: cfg.discord, Image: draw})
-	bz.SetDiscordQueue(blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord)) // DISCORD2b
+	queue := blaze.NewDiscordQueue(in.discord.Hook(discordhook.Queue), cfg.discord) // DISCORD2b
+	bz.SetDiscordQueue(queue)
+	queue.ClearLeft(openPosts)
+	in.stopPosts = func() { bz.StopDiscordQueue(); bz.StopDiscordLobbies() }
+	lobbies := blaze.NewDiscordLobbies(in.discord.Hook(discordhook.Lobby), cfg.discord)
+	if lobbies != nil && cfg.discord.LobbyStyle != discordhook.StyleText {
+		draw, note := lobbyPicture(cfg, playerIcons(cfg))
+		log.Log("stub", note)
+		result, resultNote := resultCard(cfg.contentFile())
+		if result == nil {
+			log.Log("stub", "discord lobby card: a finished match shows its teams and scores only: "+resultNote)
+		}
+		bz.SetDiscordLobbyCards(lobbies, blaze.LobbyCards{Draw: draw, Result: result},
+			in.discord.Hook(discordhook.Lobby) == in.discord.Hook(discordhook.Result))
+	}
+	bz.SetDiscordLobbies(lobbies)
+	lobbies.ClearLeft(openPosts)
 	return in, nil
 }
 
@@ -1848,6 +1871,7 @@ func Run(args []string, h Hooks) int {
 	}
 	status.online()
 	waitForStop(*seconds, h.Stop)
+	in.stopPosts()
 	status.down(in.discord, in.matches(), discordFlush)
 	in.stop()
 	return 0
