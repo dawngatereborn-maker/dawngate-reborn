@@ -936,6 +936,12 @@ package {
                 tree = i;
                 midScroll = 0;
                 drawn = "";
+                if (i >= 0) {
+                    own = "";
+                    if (items[sel] == null || items[sel].t > 2 || !pathSet(sel)[BASES[i]]) {
+                        select(BASES[i], false); // the tab's own item comes up, not one that isn't on this page
+                    }
+                }
             };
         }
 
@@ -2061,7 +2067,15 @@ package {
             ic.y = 2;
             s.addChild(ic);
             tagItem(s, k);
-            button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
+            button(s, function ():void {
+                if (query != "" || (tree >= 0 && !pathSet(k)[BASES[tree]])) {
+                    clearSearch(); // the page may not hold it: its own tree does
+                    tree = BASES.indexOf(treeOf(k));
+                    midScroll = 0;
+                    drawn = "";
+                }
+                select(k, false);
+            }, function ():void { select(k, true); });
             hoverTip(s, k, 32, 32);
             return s;
         }
