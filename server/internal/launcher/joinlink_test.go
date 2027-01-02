@@ -161,3 +161,31 @@ func TestFrontJoinLink(t *testing.T) {
 		return strings.Contains(strings.Join(gb.messages(), "\n"), "doesn't exist any more")
 	})
 }
+
+// The launcher's window registers both links itself, so they work after an update before the first Play; not with Join
+// off. The program running from its .old name during an update registers the real one.
+func TestRegisterLinksAtLauncherStart(t *testing.T) {
+	orig := discordRegistry
+	t.Cleanup(func() { discordRegistry = orig })
+	dir := t.TempDir()
+	for ini, want := range map[string]bool{"": true, "discord_join = off\n": false, "discord = off\n": false} {
+		reg := &memRegistry{}
+		discordRegistry = reg
+		os.WriteFile(filepath.Join(dir, ClientConfigName), []byte(ini), 0o600)
+		RegisterLinks(dir)
+		links := 0
+		for k := range reg.v {
+			if strings.Contains(k, `\shell\open\command`) {
+				links++
+			}
+		}
+		if (links == 2) != want || !want && links != 0 {
+			t.Errorf("%q: %d links: %v", ini, links, reg.v)
+		}
+	}
+	for in, want := range map[string]string{`C:\G\Dawngate Reborn.old.exe`: `C:\G\Dawngate Reborn.exe`, `C:\G\Dawngate Reborn.exe`: `C:\G\Dawngate Reborn.exe`} {
+		if got := realProgram(in); got != want {
+			t.Errorf("%s: %s", in, got)
+		}
+	}
+}

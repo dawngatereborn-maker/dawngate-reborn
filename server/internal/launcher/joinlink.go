@@ -128,10 +128,7 @@ func (f *Front) joinLinkLoop() {
 
 // registerJoinLink registers this program for the scheme (under the test hook: in its own key).
 func registerJoinLink(o IO, dc discordConfig) {
-	exe, err := os.Executable()
-	if err == nil {
-		exe, err = filepath.Abs(exe)
-	}
+	exe, err := linkProgram()
 	var changed bool
 	if err == nil {
 		changed, err = registerScheme(discordRegistry, discordLaunchRoot(dc.hook), JoinLinkScheme, "URL:Dawngate Reborn", exe, `"`+exe+`" "%1"`)
