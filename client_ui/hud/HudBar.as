@@ -1787,11 +1787,12 @@ package {
                 return "";
             }
             var c:Array = [0, 0, 0, 0];
-            var next:Array = [];
+            var at:int = nextAt(have);
+            var next:Array = at < 0 ? [] : [levels.charAt(at)];
             for (var l:int = 0; l < levels.length && next.length < 2; l++) {
                 var k:int = SKILLS.indexOf(levels.charAt(l));
                 c[k]++;
-                if (c[k] > have[k]) {
+                if (c[k] > have[k] && l != at) {
                     next.push(levels.charAt(l));
                 }
             }
@@ -1801,15 +1802,12 @@ package {
         private function guideOrder(have:Array):String {
             var c:Array = [0, 0, 0, 0];
             var out:String = "";
-            var nowDone:Boolean = false;
+            var at:int = nextAt(have);
             for (var l:int = 0; l < levels.length; l++) {
                 var k:int = SKILLS.indexOf(levels.charAt(l));
                 c[k]++;
                 var done:Boolean = c[k] <= have[k];
-                var now:Boolean = !done && !nowDone;
-                if (now) {
-                    nowDone = true;
-                }
+                var now:Boolean = l == at;
                 out += "<font color='" + (done ? "#7D8582" : now ? "#FFD24A" : "#D8D8D8") + "'>" +
                     (now ? "[" + levels.charAt(l) + "]" : levels.charAt(l)) + "</font> ";
             }
@@ -2546,7 +2544,7 @@ package {
         // the guide's 18 levels as chips: done ones faint, the next one gold, R gold-rimmed (HUD mock)
         private function chips(have:Array, x:Number, y:Number, sc:Number, n0:int):Number {
             var cnt:Array = [0, 0, 0, 0];
-            var nowDone:Boolean = false;
+            var at:int = nextAt(have);
             var gap:Number = 2 * sc, ch:Number = 15 * sc;
             var cw:Number = ((CARD_W - 36) * sc - 17 * gap) / 18; // all 18 inside the box (16 of padding, 20 of the card's)
             for (var l:int = 0; l < levels.length && l < 18; l++) {
@@ -2557,10 +2555,7 @@ package {
                 }
                 cnt[k]++;
                 var done:Boolean = cnt[k] <= have[k];
-                var now:Boolean = !done && !nowDone;
-                if (now) {
-                    nowDone = true;
-                }
+                var now:Boolean = l == at;
                 var cx:Number = x + l * (cw + gap);
                 var isR:Boolean = ch1 == "R";
                 chipBoxes.push([cx, y, cw, ch, now ? 0xD4A94A : 0x1D2224, now ? 0xF0D58A : isR ? 0x6B5A2A : 0x3C4846, done ? 0.45 : 1]);
@@ -3034,11 +3029,49 @@ package {
             return c.redMultiplier + c.greenMultiplier + c.blueMultiplier + (c.redOffset + c.greenOffset + c.blueOffset) / 255 >= 1.5;
         }
 
-        // which "+" glows: the order's first skill past the ranks you have, or the next one the game will rank now
+        // the game offers the ultimate's "+" only while it can be ranked
+        private function ultNow():Boolean {
+            var lu:Object = host["mcLevelUp"];
+            if (lu == null || !lu.visible || lu.alpha < 0.5) {
+                return false;
+            }
+            var r:Object = lu["mcRank3"];
+            return r != null && r.visible;
+        }
+
+        // the order's next step: the first one past the ranks you have, or the ultimate's as soon as it can be ranked
+        // (also when the ranks don't follow the order), -1 none
+        private function nextAt(have:Array):int {
+            var ult:Boolean = ultNow();
+            var c:Array = [0, 0, 0, 0];
+            var first:int = -1;
+            for (var l:int = 0; l < levels.length; l++) {
+                var k:int = SKILLS.indexOf(levels.charAt(l));
+                if (k < 0) {
+                    continue;
+                }
+                c[k]++;
+                if (c[k] > have[k]) {
+                    if (!ult || k == 3) {
+                        return l;
+                    }
+                    if (first < 0) {
+                        first = l;
+                    }
+                }
+            }
+            return first;
+        }
+
+        // which "+" glows: the ultimate whenever it can be ranked (Decade, 2027-01-01), else the order's first skill past
+        // the ranks you have, or the next one the game will rank now
         private function pickNext(have:Array):int {
             var lu:Object = host["mcLevelUp"];
             if (levels == "" || lu == null || !lu.visible || lu.alpha < 0.5) {
                 return -1;
+            }
+            if (ultNow()) {
+                return 3;
             }
             var c:Array = [0, 0, 0, 0];
             for (var l:int = 0; l < levels.length; l++) {
@@ -3088,17 +3121,15 @@ package {
                 return;
             }
             var key:String = SKILLS.charAt(hoverIdx);
-            var nextLevel:int = -1;
+            var at:int = nextAt(have);
+            var nextLevel:int = at < 0 ? -1 : at + 1;
             var c:Array = [0, 0, 0, 0];
             var order:String = "";
             for (var l:int = 0; l < levels.length; l++) {
                 var k:int = SKILLS.indexOf(levels.charAt(l));
                 c[k]++;
                 var done:Boolean = c[k] <= have[k];
-                var now:Boolean = !done && nextLevel < 0;
-                if (now) {
-                    nextLevel = l + 1;
-                }
+                var now:Boolean = l == at;
                 var col:String = done ? "#7D8582" : now ? "#FFD24A" : k == 3 ? "#FFD86A" : "#D8D8D8";
                 order += "<font color='" + col + "'>" + (now ? "[" + levels.charAt(l) + "]" : levels.charAt(l)) + "</font> ";
             }
