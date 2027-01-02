@@ -856,6 +856,9 @@ package {
             }
             try {
                 midScroll = Math.max(0, Math.min(midScroll, midMax));
+                if (seek != "") {
+                    toSeek();
+                }
                 showUnits();
                 marks();
             } catch (err2:Error) {
@@ -957,7 +960,59 @@ package {
                 toTree(i);
                 midScroll = 0;
                 drawn = "";
+                if (i >= 0) {
+                    own = "";
+                    if (pathHere(sel) == null) {
+                        select(BASES[i], false); // the tab's own item comes up, not one that isn't on this page
+                    }
+                } else {
+                    seek = sel;
+                }
             };
+        }
+
+        // The page follows an item picked outside it (a builds row, a tab): scrolled to where it shows, its family from the
+        // top if that fits. An item the page doesn't hold (a search, a filter, another family) opens its own tree.
+        private var seek:String = "";
+
+        private function toSeek():void {
+            var k:String = seek, at:Object = null, c:Object;
+            seek = "";
+            if (tab != "items" || k == "" || items[k] == null || items[k].t > 2) {
+                return;
+            }
+            for each (c in shownCells) {
+                if (c.k == k && (at == null || c.y < at.y)) {
+                    at = c;
+                }
+            }
+            if (at == null) {
+                clearSearch();
+                filt = -1;
+                grp = "";
+                toTree(BASES.indexOf(treeOf(k)));
+                midScroll = 0;
+                drawn = "";
+                return;
+            }
+            if (fits(at.y, at.h)) {
+                return;
+            }
+            var top:Number = at.y, to:Number = midMax;
+            for each (c in shownCells) {
+                if (c.fam == at.fam && c.y < top) {
+                    top = c.y;
+                }
+            }
+            if (at.y + at.h > top + MID_H) {
+                top = at.y;
+            }
+            for each (var u:Number in units) {
+                if (u <= top + 0.5 && (to > top + 0.5 || u > to)) {
+                    to = u;
+                }
+            }
+            midScroll = Math.min(to, midMax);
         }
 
         // a guide's item opened from the Guides tab: its Basic item's tree, scrolled to the top
@@ -1750,7 +1805,7 @@ package {
             var c:Object = cells[id];
             if (c == null) {
                 var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
-                c = cells[id] = {k: k, s: s, bar: isBar, look: "", mark: "", bg: new Shape(), sl: new Shape(), ol: new Shape(),
+                c = cells[id] = {k: k, fam: family, s: s, bar: isBar, look: "", mark: "", bg: new Shape(), sl: new Shape(), ol: new Shape(),
                     fr: new Shape(), ic: null, nm: txt(12, WHITE), pr: txt(12, WHITE), st: new Shape(),
                     fl: crop(A_FLAME, 9, 16)};
                 c.sl.visible = false;
@@ -2318,7 +2373,11 @@ package {
             say1(s, nameOf(k), 13, KEY, 28, h / 2);
             priceIn(s, k, 13, INFO_W - 6, h / 2, ShopKit.RIGHT);
             tagItem(s, k);
-            button(s, function ():void { pick(k); }, function ():void { select(k, true); });
+            button(s, function ():void {
+                pick(k);
+                seek = k;
+                drawn = "";
+            }, function ():void { select(k, true); });
             s.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void { over.visible = true; });
             s.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void { over.visible = false; });
             hoverTip(s, k, INFO_W, h);
