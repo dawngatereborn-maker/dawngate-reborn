@@ -209,6 +209,7 @@ package {
         private static const DATA_PROVIDERS:Array = ["TierBasicData", "TierAdvData", "TierLegendData", "ConsumableData"];
         private static const LISTS:Array = ["mcTier1List", "mcTier2List", "mcTier3List"];
         private static const INV:Array = ["mcInv0", "mcInv1", "mcInv2", "mcInv3", "mcInv4", "mcInv5"];
+        private static const HOLDS:Array = ["mcInv0", "mcInv1", "mcInv2", "mcInv3", "mcInv4", "mcInv5", "mcCons0", "mcCons1"];
         private static const SEARCH_BOX:String = "__dgShopSearch";
         private static const BUS:String = "__dgShopBus";
         // the used part of the shop's atlas (ItemShopUI_I12.dds from 344,768), cut out by add_live_classes.py
@@ -371,10 +372,14 @@ package {
             info = new MovieClip();
             info.name = "mcInvInfo"; // the ping code reads mRollOverId only under such a name (an owned item)
             info.mouseChildren = false;
+            infoBig = new Sprite();
+            infoBig.mouseChildren = false;
+            noHit(infoBig); // the mouse goes on to info
             infoRows = new Sprite();
-            info.x = infoRows.x = SIDE_X;
-            info.y = infoRows.y = INFO_Y;
+            info.x = infoBig.x = infoRows.x = SIDE_X;
+            info.y = infoBig.y = infoRows.y = INFO_Y;
             layer.addChild(info);
+            layer.addChild(infoBig);
             layer.addChild(infoRows);
             // Preload the shop atlas right at match start so UI chrome is decoded before first open
             withAtlas(function (bd:BitmapData):void {});
@@ -722,7 +727,7 @@ package {
         // key -> how many the player holds (the six item slots and the two consumable slots)
         private function held():Object {
             var h:Object = {};
-            for each (var n:String in INV.concat(["mcCons0", "mcCons1"])) {
+            for each (var n:String in HOLDS) {
                 try {
                     var s:Object = shop[n];
                     var ic:String = s != null && s.mcIcon != null ? String(s.mcIcon.Resource) : "";
@@ -754,7 +759,7 @@ package {
         // what is held (not the vim: that changes every second and would redraw everything)
         private function heldSignature():String {
             var s:String = "";
-            for each (var n:String in INV.concat(["mcCons0", "mcCons1"])) {
+            for each (var n:String in HOLDS) {
                 try {
                     s += "|" + String(shop[n].mcIcon.Resource);
                 } catch (err:Error) {
@@ -1931,6 +1936,10 @@ package {
             a.x = x;
             a.y = y;
             p.addChild(a);
+            artRim(p, x, y, size, rgb);
+        }
+
+        private static function artRim(p:Sprite, x:Number, y:Number, size:Number, rgb:uint):void {
             var r:Shape = new Shape();
             var t:Number = size / 14 + (rgb == 0 ? 0.2 : 0.6); // (a little over it: its edge is soft)
             rim(r.graphics, x - t, y - t, size + 2 * t, size + 2 * t, t, rgb);
@@ -2259,6 +2268,7 @@ package {
         private static const PANEL:uint = 0x1B181A; // the stone behind the panel
         private static const INFO_Y:Number = 166, INFO_W:Number = 246, INFO_H:Number = 402;
         private var info:MovieClip = null;
+        private var infoBig:Sprite = null; // the large picture, over info: info's own children didn't show it in the client
         private var infoRows:Sprite = null;
         private var infoDrawn:String = "";
         private var itemText:Object = {}; // key -> {s: stats, v: passives and actives}, as the game gives them
@@ -2268,6 +2278,7 @@ package {
                 if (infoDrawn != "-") {
                     infoDrawn = "-";
                     clear(info);
+                    clear(infoBig);
                     clear(infoRows);
                     info.mAssetId = info.mRollOverId = "";
                 }
@@ -2283,8 +2294,16 @@ package {
             from.sort(function (a:String, b:String):int { return items[a].ord - items[b].ord; });
             var into:Array = k == "" ? [] : items[k].into;
             var sig:String = k + "/" + (k == "" ? next + "/" + (next != "" ? nx.author : "") : "") + "/" + (bus.inSell === true);
-            for each (var r:String in (k == "" ? [next] : [k].concat(from, into))) {
-                if (r != "") {
+            // Lists are joined by hand: the client's concat puts a second list in as one entry, and its name was no item
+            var all:Array = [k == "" ? next : k], r:String;
+            for each (r in from) {
+                all.push(r);
+            }
+            for each (r in into) {
+                all.push(r);
+            }
+            for each (r in all) {
+                if (items[r] != null) {
                     var p:Object = price(r);
                     sig += "/" + p.p + (p.ok ? "" : "!") + (rows[r] != null ? "" : "?");
                 }
@@ -2300,8 +2319,9 @@ package {
             try {
                 for (var i:int = 0; i < 5; i++) {
                     clear(info);
+                    clear(infoBig);
                     clear(infoRows);
-                    iconGen++; // the pictures just taken off can be used again
+                    artWait = [];
                     var end:Number = k == "" ? infoNone(next, next != "" ? String(nx.author) : "") :
                         infoItem(k, from, into, 1 - i * 0.07);
                     if (end <= INFO_H) {
@@ -2314,6 +2334,44 @@ package {
             } catch (err:Error) {
                 oops("info " + k, err);
             }
+            var used:Object = {};
+            for each (var w:Object in artWait) { // last and one by one: a picture that fails leaves the texts standing
+                try {
+                    var id:String = w.k + "/" + w.size;
+                    used[id] = int(used[id]) + 1;
+                    var a:Sprite = infoArt(w.k, w.size, id + "/" + used[id]);
+                    a.x = w.x;
+                    a.y = w.y;
+                    w.p.addChildAt(a, w.at);
+                } catch (err2:Error) {
+                    oops("info picture " + w.k, err2);
+                }
+            }
+            artWait = [];
+        }
+
+        // The panel's pictures are kept for the whole match like the tiles' (loaded at the same size, then scaled), not
+        // taken from the pool: a pooled one left its old place at every redraw and could stay away.
+        private var artWait:Array = []; // the pictures this drawing of the panel wants: {p, at, k, x, y, size}
+        private var infoArts:Object = {};
+
+        private function infoArt(k:String, size:Number, id:String):Sprite {
+            var a:Sprite = infoArts[id];
+            if (a == null) {
+                a = art(k, PIC, true);
+                a.scaleX = a.scaleY = size / PIC;
+                noHit(a);
+                if (rows[k] != null) { // (the game may give an item's row late: nothing to keep yet)
+                    infoArts[id] = a;
+                }
+            }
+            return a;
+        }
+
+        // a picture in the panel, its rim under one of the panel's colour; drawInfo puts it in
+        private function panelArt(p:Sprite, k:String, x:Number, y:Number, size:Number):void {
+            artWait.push({p: p, at: p.numChildren, k: k, x: x, y: y, size: size});
+            artRim(p, x, y, size, PANEL);
         }
 
         private function infoNone(next:String, author:String):Number {
@@ -2334,11 +2392,11 @@ package {
 
         private function infoItem(k:String, from:Array, into:Array, z:Number):Number {
             var it:Object = items[k];
-            addArt(info, k, 3, 3, 62, PANEL);
+            panelArt(infoBig, k, 3, 3, 62);
             var pic:Shape = new Shape();
             rim(pic.graphics, 2, 2, 64, 64, 1, 0);
             rim(pic.graphics, 0, 0, 68, 68, 2, TIER_LINE[it.t]);
-            info.addChild(pic);
+            infoBig.addChild(pic);
             say1(info, nameOf(k), 20, it.t == 2 ? 0xB974FF : TIER_LINE[it.t], 82, 14.1);
             say1(info, it.t < 3 ? String(TIER_NAME[it.t]) : "Consumable", 12.5, FAINT, 82, 34.5);
             priceIn(info, k, 15, 82, 54.9, ShopKit.LEFT);
@@ -2385,7 +2443,7 @@ package {
             box(over.graphics, 0, 0, INFO_W, h, 0xFFFFFF, 0.06);
             over.visible = false;
             s.addChild(over);
-            addArt(s, k, 0, (h - 20) / 2, 20, PANEL);
+            panelArt(s, k, 0, (h - 20) / 2, 20);
             say1(s, nameOf(k), 13, KEY, 28, h / 2);
             priceIn(s, k, 13, INFO_W - 6, h / 2, ShopKit.RIGHT);
             tagItem(s, k);
@@ -2723,6 +2781,13 @@ package {
             removeEventListener(Event.ENTER_FRAME, onFrame);
             hideTip();
             releaseIcons();
+            for each (var a:Sprite in infoArts) {
+                try {
+                    Loader(Sprite(a.getChildAt(0)).getChildAt(0)).unloadAndStop();
+                } catch (err:Error) {
+                }
+            }
+            infoArts = {};
         }
 
         private function onBack(e:Event):void {
