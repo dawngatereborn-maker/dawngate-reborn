@@ -412,6 +412,11 @@ package {
             foeTimes = ["", "", "", "", ""];
             foeUrls = ["", "", "", "", ""];
             foeTimesAt = -100000;
+            rowCache = {};
+            foeSeen = {};
+            foeNames = {};
+            nameTries = {};
+            foeBlind = false;
             enemies = host["mcEnemy0"] != null;
             watched = host["mcObservedEnemy0"] != null;
             prefix = enemies ? "mcEnemy" : watched ? "mcObservedEnemy" : "mcTeamMate";
@@ -1577,6 +1582,9 @@ package {
         private var rowLogged:Object = {};
         private var rowCache:Object = {};  // side+i -> {nm, lvl}: the last real scoreboard row
         private var foeSeen:Object = {};   // name -> {hp, res, hasRes, at}
+        private var foeNames:Object = {};  // Shaper name -> the player's, from the bars over the heads (learnName)
+        private var nameTries:Object = {}; // player -> {n, at}: how often the game was asked for their Shaper
+        private var foeBlind:Boolean = false; // a bar whose player the game can't name a Shaper for (a bot)
 
         private function barFrac(full:DisplayObject, empty:DisplayObject):Number {
             if (full == null || empty == null || empty.width < 1) {
@@ -1637,6 +1645,82 @@ package {
             shQ = null;
         }
 
+        // Which Shaper the player of a bar over a head plays. The scoreboard's rows have both, but hold placeholders until
+        // Tab is first pressed, and the portraits stood without health until then. The game tells it for every player of
+        // the match, as the chat shows it. Only names on bars our side sees are asked for
+        private function learnName(nm:String):void {
+            var id:String = nm.toLowerCase();
+            var t:Object = nameTries[id];
+            if (t == null) {
+                t = nameTries[id] = {n: 0, at: -100000};
+            }
+            if (t.n >= NAME_ASKS || getTimer() - t.at < 1000) {
+                return;
+            }
+            t.at = getTimer();
+            t.n++;
+            var s:String = "";
+            try {
+                s = shaperBy(ExternalInterface.call("MaxisChat.GetUserDataByName", nm));
+            } catch (err:Error) {
+                HudKit.fail("team.learnName", err);
+            }
+            for each (var known:String in HudKit.SHAPER_NAMES) {
+                if (known.toLowerCase() == s) {
+                    t.n = NAME_ASKS;
+                    foeNames[s] = nm;
+                    return;
+                }
+            }
+            if (t.n >= NAME_ASKS) {
+                foeBlind = true;
+            }
+        }
+
+        private static const NAME_ASKS:int = 3;
+
+        private static function shaperBy(user:Object):String {
+            if (user == null || !(user.m_id is String) || user.m_id == "") {
+                return "";
+            }
+            return Str.trim(String(ExternalInterface.call("MaxisChat.GetShaperNameForPlayerId", user.m_id))).toLowerCase();
+        }
+
+        private var ours:Object = {}; // the Shapers of our own side, read once a second
+        private var oursAt:int = -100000;
+
+        private function readOurs():void {
+            if (getTimer() - oursAt < 1000) {
+                return;
+            }
+            oursAt = getTimer();
+            ours = {};
+            try {
+                ours[shaperBy(ExternalInterface.call("MaxisChat.GetLocalUser"))] = true;
+            } catch (err:Error) {
+                HudKit.fail("team.readOurs", err);
+            }
+            for each (var c:MovieClip in clips) {
+                var btn:Object = c != null ? c["mcIcon"] : null;
+                var n:Object = HudKit.SHAPER_NAMES[HudKit.classOf(HudKit.iconUrl(btn != null ? btn["mcIcon"] : null)).toLowerCase()];
+                if (n != null) {
+                    ours[String(n).toLowerCase()] = true;
+                }
+            }
+        }
+
+        // the Shaper's name for a portrait's class, "" if one of our own side plays the same one: the bars over two heads
+        // can't be told apart by it
+        private function foeShaper(cls:String):String {
+            var s:String = HudKit.SHAPER_NAMES[cls];
+            if (s == null) {
+                return "";
+            }
+            readOurs();
+            s = s.toLowerCase();
+            return ours[s] === true ? "" : s;
+        }
+
         private function readShaperBars():void {
             shWanted = true; // barsLook() keeps shBars
             for each (var b:DisplayObjectContainer in shBars) {
@@ -1659,6 +1743,7 @@ package {
                         + " vis=" + b.visible + " frame=" + (o["mcFrame"] != null ? o["mcFrame"].currentFrame : "-"));
                 }
                 if (nm != "" && b.visible && !isNaN(hp)) {
+                    learnName(nm);
                     var was:Object = foeSeen[nm.toLowerCase()];
                     foeSeen[nm.toLowerCase()] = {hp: hp, res: res, hasRes: hasRes, at: getTimer(),
                         lvl: Str.keep(HudKit.textIn(o["txtLevel"]), Str.DIGITS),
@@ -1766,15 +1851,20 @@ package {
             }
             // the rows have no names before the first Tab: until then a death and the respawn are kept by Shaper
             var cls:String = HudKit.classOf(String(cell.url)).toLowerCase();
+            var sh:String = nm == "" && cls != "" ? foeShaper(cls) : "";
+            if (sh != "" && foeNames[sh] != null) {
+                nm = foeNames[sh];
+            }
             var id:String = nm != "" ? nm.toLowerCase() : cls != "" ? "#" + cls : "";
             var seen:Object = id != "" ? foeSeen[id] : null;
             if (seen == null && nm != "" && foeSeen["#" + cls] != null) {
                 seen = foeSeen[id] = foeSeen["#" + cls];
             }
             // build 26 (Decade: Tab should show each enemy's first health and resource; after that nothing changes while
-            // they are in the fog). Before an enemy was ever seen, a named row (Tab) shows full bars, as every Shaper
-            // starts the match. After that the last seen values stay until our side sees them again
-            if (seen == null && nm != "") {
+            // they are in the fog), since 2027-01-01 without Tab ("you shouldn't have to tab"). Before an enemy was ever
+            // seen they show full bars, as every Shaper starts the match. After that the last seen values stay until our
+            // side sees them again. With bots, whose bars can't be matched by name, it still waits for Tab
+            if (seen == null && (nm != "" || sh != "" && !foeBlind)) {
                 seen = {hp: 1, res: 1, hasRes: true, lvl: "", at: -99999, start: true};
             }
             // Decade (2026-12-25 test match: "the death of a shaper still showed their last hp bar ... And it didn't
