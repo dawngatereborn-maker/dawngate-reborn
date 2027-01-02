@@ -255,6 +255,7 @@ package {
 
         private function hook():void {
             host = parent;
+            unswap();
             var mc:MovieClip = host as MovieClip;
             for each (var sp:Array in SPOTS) {
                 // the portrait and the items fitted on their icon (the button's bounds take in the old frame: the
@@ -333,7 +334,16 @@ package {
             }
         }
 
+        // "Swap Minimap corner" (Options) mirrors the game's own Shaper panel: every clip gets another x, inside our holders
+        // too, so the portrait stood on the abilities and the loadout and role were gone (live, 2027-01-02). Our plate is
+        // centred either way, so the panel always stays unmirrored. The game sets this once at match start and when the
+        // options are saved; the setter does nothing while it is false already.
+        private function unswap():void {
+            host["SwapCorners"] = false;
+        }
+
         private function layout():void {
+            unswap();
             for each (var pn:String in ["mcIcon", "mcLevel", "mcLevelShadow", "mcItem0", "mcXpEmpty", "mcShopBtn"]) {
                 HudKit.probe("shaper." + pn, host[pn] as DisplayObject);
             }

@@ -212,6 +212,9 @@ package {
                 names.splice(3, 0, RECALL);
             } else {
                 recall = HudKit.group(host, [RECALL]);
+                if (recall != null) {
+                    follow(recall);
+                }
             }
             for each (var n:String in names) {
                 var g:Object = HudKit.group(host, [n]);
@@ -222,6 +225,7 @@ package {
                     // centred on the icon it really draws: its bounds took in hidden states and hit areas (build 9:
                     // the icons sat unevenly in the band)
                     g.ra = HudKit.seen(host[n] as DisplayObject, g.holder);
+                    follow(g);
                     buttons.push(g);
                 }
             }
@@ -239,6 +243,16 @@ package {
             HudKit.noHit(art);
             art.mouseEnabled = false;
             bg.addChild(art);
+        }
+
+        // The game moves its buttons sideways when it draws the panel with the map in the other corner (Options, "Swap
+        // Minimap corner"), also inside our holders: what fit() maps moves along
+        private static function follow(g:Object):void {
+            var x:Number = (g.anchor as DisplayObject).x;
+            if (!isNaN(g.anchorX)) {
+                g.ra.x += x - g.anchorX;
+            }
+            g.anchorX = x;
         }
 
         // The engine takes the map's clicks itself (Minimap.OnMouseDown does nothing): it holds the pointer's place on
@@ -650,6 +664,7 @@ package {
                 var x:Number = spanL + gap + i * (bw + gap);
                 // every icon in the same BTN_BOX square, centred on the art's button strip: its middle
                 // is BTN_MID units under the frame's top (measured in a 1.1.8 match: y 1049.5 for a top at 1034)
+                follow(shown[i]);
                 HudKit.fit(shown[i], new Rectangle(x + (bw - BTN_BOX * s) * 0.5, outer.y + (BTN_MID - BTN_BOX * 0.5) * s,
                     BTN_BOX * s, BTN_BOX * s));
             }
@@ -685,6 +700,7 @@ package {
             }
             if (recall != null) {
                 var pl:Rectangle = HudKit.plate(stage, barS);
+                follow(recall);
                 HudKit.fit(recall, HudKit.at(pl, barS, RECALL_SPOT[0], RECALL_SPOT[1], RECALL_SPOT[2], RECALL_SPOT[3]));
             }
         }
