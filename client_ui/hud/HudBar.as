@@ -151,11 +151,12 @@ package {
         private static const RANK_BACK_MS:int = 3000;            // a rank lower for this long is really gone, not a late update
         // The Shaper's own lines for a rank-up (Play_PC_<class>_VO_<q w e ult>_levelup_<rank>) and for a new level
         // (..._VO_levelup): in the game's voice banks, but nothing in the 2014 game asks for them. Only these Shapers
-        // have them; settings "levelVoices" 0 turns them off.
+        // have them. A new level speaks (settings "levelVoices" 0: not); a rank-up keeps the game's own sound alone,
+        // settings "rankVoices" 1 adds its line.
         private static const VOICED:Array = ["Alpha", "BloodMage", "Creature", "Dancer", "DeepOne", "Doll", "Druid",
             "Enforcer", "Golem", "Gunman", "HuTank", "KingOfMasks", "LoreMaster", "Outlaw", "Planeswalker", "Raider",
             "Savage", "SkyCaptain", "SnowQueen", "Weaver"];
-        private static const LEVEL_WAIT_MS:int = 1500; // the level's line waits: a skill ranked by then has its own
+        private static const LEVEL_WAIT_MS:int = 500;  // the level's line starts just after the game's level-up sound
         private static const VOICE_GAP_MS:int = 3500;  // no second line over the first
 
         private var cfg:Object = null;
@@ -1357,7 +1358,7 @@ package {
             }
         }
 
-        // A new level: the Shaper's line for it, unless a skill is ranked first. A jump of several is a rejoined match.
+        // A new level, or two at once: the Shaper's line for it. A longer jump is a rejoined match.
         private function levelBeat(now:int):void {
             if (HudKit.spectating(parent)) {
                 voiceLevel = 0;
@@ -1367,7 +1368,7 @@ package {
             var panel:Object = myPanel();
             var lvl:int = panel != null ? int(Str.keep(HudKit.textIn(panel["mcLevel"]), Str.DIGITS)) : 0;
             if (lvl > 0) {
-                if (voiceLevel > 0 && lvl == voiceLevel + 1) {
+                if (voiceLevel > 0 && lvl > voiceLevel && lvl <= voiceLevel + 2) {
                     levelAt = now;
                 }
                 voiceLevel = lvl;
@@ -1396,8 +1397,9 @@ package {
         }
 
         private function rankUp(i:int, k:int, now:int):void {
-            levelAt = -1;
-            speakLine(["q", "w", "e", "ult"][i] + "_levelup_0" + (k + 1), now);
+            if (HudKit.str(cfg, "rankVoices", "0") == "1") {
+                speakLine(["q", "w", "e", "ult"][i] + "_levelup_0" + (k + 1), now);
+            }
             var snd:String = HudKit.str(cfg, "rankSound", RANK_SOUND);
             if (snd != "0" && snd != "") {
                 try {
