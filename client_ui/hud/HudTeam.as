@@ -726,12 +726,12 @@ package {
             // Lay out ally portraits FIRST so allyFw/allyFh/allyFx/allyFy reflect THIS frame's exact HUD scale
             // before enemy portraits (foeRow) are positioned — zero 1-tick size/Y flicker between the two rows.
             if (sides) {
-                var spw:Number = pw * ALLY_K, sph:Number = ph * ALLY_K;
+                var spw:Number = pw * ALLY_K, sph:Number = ph * ALLY_K, edge:Number = windowEdge();
                 for (var j:int = 0; j < count; j++) {
                     var mj:Object = mates[j];
                     var yj:Number = y0 + j * (sph + 3 * s);
                     // build 22 (Decade: the left column did not sit on the edge): flush, the frame's own margin taken off
-                    var xj:Number = enemies ? W - spw : watched ? W - spw + sideOff : -sideOff;
+                    var xj:Number = enemies ? W - spw - edge : watched ? W - spw + sideOff - edge : edge - sideOff;
                     if (j == 0) {
                         sideX0 = watched ? xj + spw : xj; // the column's outer edge
                     }
@@ -1029,6 +1029,23 @@ package {
             var sw:Number = allyFw * tb[2], sh:Number = allyFh * tb[3];
             // build 18: the bars' drawn part started 4 of 50 px right of the slot (their bounds hold a margin)
             HudKit.fit(m.bars, new Rectangle(sx - sw * BAR_LEAD, sy, sw * (1 + BAR_LEAD), sh), true);
+        }
+
+        // In a window the game draws its own frame along the picture's edges (WindowBorder, never in full screen), unscaled.
+        // The side columns stand inside it: they lay half over it until 2027-01-02
+        private static const WINDOW_EDGE:Number = 6;
+        private var edgeNow:Number = 0, edgeAt:int = -100000;
+
+        private function windowEdge():Number {
+            if (getTimer() - edgeAt >= 1000) {
+                edgeAt = getTimer();
+                try {
+                    edgeNow = ExternalInterface.call("MaxisWindowBorder.IsWindowedMode") === true ? WINDOW_EDGE : 0;
+                } catch (err:Error) {
+                    edgeNow = 0;
+                }
+            }
+            return edgeNow;
         }
 
         // ---- ult seconds ----
