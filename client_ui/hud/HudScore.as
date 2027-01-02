@@ -81,7 +81,11 @@ package {
         // build 11: "0ms 35fps" touched the box's slanted right end, so the text keeps clear of its last 6%
         private static const NET_BOX:Array = [0.75, 0.1, 0.19, 0.65];
         private static const NET_FULL_W:Number = 412;    // mcRightSide.mcBg2, unfolded
-        private static const KDA_LIFT:Number = 4;
+        // K/D/A and creeps: the middle of the strip's inner box and the size of those fields' font, both in the strip's own
+        // units (measured on live pictures at 2560x1440 and 1280x720; the font is from HUD_001)
+        private static const KDA_MID:Number = 15.3;
+        private static const KDA_FONT:Number = 17;
+        private static const KDA_ASCENT:Number = 16.5;   // only if the client gives no line metrics
         private static const NET_HIDE:Array = ["mcPing", "mcPingLabel", "mcFPS", "mcFPSLabel", "mcPackets", "mcPacketsLabel"];
 
         private var cfg:Object = null;
@@ -242,16 +246,18 @@ package {
                 netText.filters = [new GlowFilter(0x000000, 1, 2, 2, 3, 1)];
                 rs.addChild(netText);
             }
-            // K/D/A and creeps: each number centred on the strip's band (they sat on its bottom edge)
-            if (rs != null && rs["mcBg2"] != null) {
-                var band:Rectangle = (rs["mcBg2"] as DisplayObject).getBounds(rs);
-                // build 11 (1440): the numbers ran y 15-31 in a box that ends at 33, about 5 px low: the art's bounds
-                // take in its bottom shadow, so the middle is KDA_LIFT screen pixels higher
-                var ky:Number = Math.max(0.01, rs.transform.concatenatedMatrix.d);
+            // K/D/A and creeps: the drawn digits centred in the strip's box, as fitClock does it for the time (same font).
+            // Until 2027-01-02 they were lifted by screen pixels from the field's text height: about 2 units too high at
+            // 1440, more in a small window, where they touched the box's top edge
+            if (rs != null) {
                 for each (var kn:String in ["mcKills", "mcDeaths", "mcAssists", "mcCreeps"]) {
                     var kt:TextField = rs[kn] as TextField;
                     if (kt != null) {
-                        kt.y = Math.round(band.y + (band.height - kt.textHeight) * 0.5 - 2 - KDA_LIFT / ky);
+                        var asc:Number = kt.numLines > 0 ? kt.getLineMetrics(0).ascent : NaN;
+                        if (!(asc > KDA_FONT * 0.6 && asc < KDA_FONT * 1.4)) {
+                            asc = KDA_ASCENT;
+                        }
+                        kt.y = Math.round((KDA_MID + KDA_FONT * 0.36 - 2 - asc) * 4) / 4;
                     }
                 }
             }
@@ -495,7 +501,7 @@ package {
                 }
             }
             var ping:String = digits(rs["mcPing"]), fps:String = digits(rs["mcFPS"]);
-            var line:String = (ping != "" ? ping + "ms" : "") + (ping != "" && fps != "" ? "  " : "") + (fps != "" ? fps + "fps" : "");
+            var line:String = (ping != "" ? ping + "ms" : "") + (ping != "" && fps != "" ? " " : "") + (fps != "" ? fps + "fps" : "");
             var bg:DisplayObject = rs["mcBg2"] as DisplayObject;
             var b:Rectangle = bg.getBounds(rs);
             if (b.width < NET_FULL_W * 0.75) {
@@ -509,7 +515,8 @@ package {
             }
             netKey = key;
             var bw:Number = b.width * NET_BOX[2], bh:Number = b.height * NET_BOX[3];
-            // the biggest size that fits the box with a margin (it ran out of the box in a 1.1.8 match)
+            // the biggest size that fits the box with a margin (it ran out of the box in a 1.1.8 match). The box's ends are
+            // slanted, so a line as tall as this one has 12 units less than the box is wide
             var f:flash.text.TextFormat = netText.defaultTextFormat;
             netText.width = bw;
             for (var size:int = Math.max(8, Math.round(bh * 0.5)); size >= 7; size--) {
@@ -517,7 +524,7 @@ package {
                 netText.defaultTextFormat = f;
                 HudKit.setText(netText, line);
                 netText.setTextFormat(f);
-                if (netText.textWidth <= bw - 8 && netText.textHeight <= bh) {
+                if (netText.textWidth <= bw - 12 && netText.textHeight <= bh) {
                     break;
                 }
             }
