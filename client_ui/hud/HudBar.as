@@ -541,17 +541,16 @@ package {
                 if (board == null || board.stage == null || !board.visible) {
                     return;
                 }
-                if (frames % 6 != 3 && boardKey != "") {
-                    return; // every 6th frame, at once the first time
+                // a place we didn't set (first look, or the game placed it again) is the game's own, made for scale 1.
+                // Looked at every frame: the game's place would show the grown board right of and below the middle
+                var moved:Boolean = isNaN(boardSetX) || Math.abs(board.x - boardSetX) > 1 || Math.abs(board.y - boardSetY) > 1;
+                if (!moved && boardKey != "" && frames % 6 != 3) {
+                    return;
                 }
-                // a place we didn't set (first look, or the game placed it again) is the game's own
-                if (isNaN(boardSetX) || Math.abs(board.x - boardSetX) > 1 || Math.abs(board.y - boardSetY) > 1) {
-                    // whoever placed it placed it for scale 1 (it doesn't know ours)
-                    boardBaseX = board.x;
-                    boardBaseY = board.y;
-                    boardKey = "";
-                }
-                var lb:Rectangle = board.getBounds(board); // its own units: the same at every scale
+                // the board's own frame, in its units (the same at every scale). Not the board's whole extent: unused
+                // rows wait below the frame
+                var frame:DisplayObject = (board as Object)["mcBounds"] as DisplayObject;
+                var lb:Rectangle = frame != null ? frame.getBounds(board) : board.getBounds(board);
                 if (lb.width < 50 || lb.height < 50) {
                     return;
                 }
@@ -559,13 +558,32 @@ package {
                 var k:Number = Math.max(1, HudKit.scale(stage, cfg));
                 k = Math.min(k, W * 0.92 / lb.width, H * 0.82 / lb.height);
                 k = Math.max(1, Math.round(k * 100) / 100);
-                var key:String = k + "|" + Math.round(boardBaseX) + "|" + Math.round(boardBaseY) + "|" + W + "x" + H;
-                if (key == boardKey) {
+                var key:String = k + "|" + W + "x" + H;
+                if (!moved && key == boardKey) {
                     return;
+                }
+                if (moved) {
+                    boardBaseX = board.x;
+                    boardBaseY = board.y;
+                }
+                // setting the scale makes the game place the board again at its next draw: only for a new scale, and
+                // that draw at once. Until 2027-01-01 every correction set it again, so the board never stood centred
+                var real:Number = (frame != null ? frame : board).getBounds(board.parent).width / lb.width;
+                if (Math.abs(real - k) > 0.01) {
+                    board.scaleX = board.scaleY = k;
+                    try {
+                        var x0:Number = board.x, y0:Number = board.y;
+                        (board as Object)["validateNow"]();
+                        if (Math.abs(board.x - x0) > 1 || Math.abs(board.y - y0) > 1) {
+                            boardBaseX = board.x;
+                            boardBaseY = board.y;
+                        }
+                    } catch (eV:Error) {
+                        // placed again at the next frame's look
+                    }
                 }
                 boardKey = key;
                 var cx:Number = lb.x + lb.width * 0.5, cy:Number = lb.y + lb.height * 0.5;
-                board.scaleX = board.scaleY = k;
                 board.x = Math.round(boardBaseX - cx * (k - 1));
                 board.y = Math.round(boardBaseY - cy * (k - 1));
                 boardSetX = board.x;
