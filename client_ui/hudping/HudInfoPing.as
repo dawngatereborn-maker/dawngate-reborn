@@ -3965,10 +3965,9 @@ package {
                 var cm:Object = getChatManager();
                 if (cm != null) {
                     var clip:DisplayObjectContainer = cm.hasOwnProperty("GetClip") ? (cm["GetClip"]() as DisplayObjectContainer) : null;
-                    var ig:DisplayObject = getProp(cm, "m_inGameChat") as DisplayObject;
-                    if (ig == null && clip != null) ig = clip.getChildByName("m_inGameChat");
-                    clampChatWindowToStage(ig, sw, sh, true, cm);
-
+                    // Never the match chat: its frame art reaches 76 px past its left edge (chat movie, clip 397), so it always
+                    // counts as off the screen, and was pushed right by that much at a match's end and stayed there. What
+                    // once did carry it away were wrappers inside wrappers; those are gone (unwrapOrphanedChatWraps)
                     var pg:DisplayObject = getProp(cm, "m_postGameChat") as DisplayObject;
                     if (pg == null && clip != null) pg = clip.getChildByName("m_postGameChat");
                     clampChatWindowToStage(pg, sw, sh, false, cm);
