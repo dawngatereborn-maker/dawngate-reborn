@@ -3914,10 +3914,8 @@ package {
                 return;
             }
             try {
-                if (Math.abs(win.scaleX - 1.0) > 0.005 || Math.abs(win.scaleY - 1.0) > 0.005) {
-                    win.scaleX = 1.0;
-                    win.scaleY = 1.0;
-                }
+                // The window's own scale is the game's: it enlarges the whole chat movie with the screen's height and
+                // gives the window the inverse. Setting 1 here made the chat grow at match end on large screens.
                 var b:Rectangle = win.getBounds(stageRef);
                 if (b == null || b.width < 20 || b.height < 20) {
                     return;
