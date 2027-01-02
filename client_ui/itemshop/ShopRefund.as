@@ -31,6 +31,8 @@
 // the out-of-reach banner shows, also while the shop is closed (the game doesn't update the shop's movie then, so the
 // class asks for the banner itself through the shop's own tab call, REFUND5), and when the shop opens after being
 // closed for KEEP_CLOSED_MS or more without the class having seen an answer to that question. After a refund the slot is selected again, so the shop shows the item that came back.
+// With the shop's Undo button (G15) the match host says which slots' sales are refunds now (ShopGuides puts it on the
+// shop's bus): a badge then also needs the host's word, so it goes when a fight ends the refund.
 // A purchase's price is the one the purchase layout showed for the item (every purchase of the shop's own UI), else
 // the gold drop, which income in the same frames can make a little short.
 //
@@ -554,7 +556,14 @@ package {
         // the slot's newest entry if the slot is still what that purchase left
         private function honoured(i:int):Object {
             var e:Object = newest(i);
-            return e != null && last[i] != null && key(last[i]) == e.after ? e : null;
+            return e != null && last[i] != null && key(last[i]) == e.after && hostSays(i) ? e : null;
+        }
+
+        // the match host's word on the slot's refund; true while it says nothing (no Undo button, no connection)
+        private function hostSays(i:int):Boolean {
+            var b:Object = (shop as DisplayObjectContainer).getChildByName("__dgShopBus");
+            var m:int = b != null && b["undoSlots"] is Number ? int(b["undoSlots"]) : -1;
+            return m < 0 || (m >> int(slotNo(i)) & 1) == 1;
         }
 
         private function clearAll(why:String):void {
@@ -961,8 +970,8 @@ package {
             var tb:Object = back(e);
             var want:String = tb != null ? itemPriced(LINE_TIP_BACK, TIP_BACK_EN, itemName(tb.id), String(e.cost)) :
                               priced(LINE_TIP, TIP_EN, String(e.cost));
-            if (tipApplied[i] == want && tip.data != null && tip.data.rightLines is Array &&
-                (tip.data.rightLines as Array).indexOf(want) >= 0) {
+            if (tipApplied[i] == want && tip.data != null && tip.data.leftLines is Array &&
+                (tip.data.leftLines as Array).indexOf(want) >= 0) {
                 return;
             }
             var id:String = s.mRollOverId is String ? String(s.mRollOverId) : "";

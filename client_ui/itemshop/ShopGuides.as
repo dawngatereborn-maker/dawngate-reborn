@@ -14,7 +14,10 @@
 //    and "Use" labels) and the bottom bar: the selected item (or, on Guides, the guide's next buy), its price and
 //    what is missing, and Purchase / Sell / Buy next, which make the game's own calls (OnBuySellClicked);
 //  - the vim box: one flame (the shop atlas's own; the game's flame shape beside the number is hidden) left of the
-//    number, in the old HUD's box (#1D160C to #0C0905, 1 px gold rim #D4A94A, number #F4E9CF).
+//    number, in the old HUD's box (#1D160C to #0C0905, 1 px gold rim #D4A94A, number #F4E9CF);
+//  - Undo, under the bar's button, and its line ("Sold Pain for 1400 vim"): the newest purchase or sale of this visit,
+//    one a press (G15). The match host keeps the steps and decides; hud.undo says what is newest, shop.undo {seq} asks
+//    for it. A match without it (an older host, the setting off) or no connection: no button.
 // The Guides tab:
 //  - left, the guides for the Shaper played: the pinned one first, then the player's own, favourites and the top
 //    public ones (the server's guides.match), and the game's own Recommended build as the "Original" guide (read from
@@ -29,7 +32,8 @@
 //
 // The server (Amom's answers): the UI channel (opendawngate.ServerChannel) is opened only when there is something
 // to say. The guides are fetched once, at the first shop open of the match (guides.match), and kept; a vote, pin,
-// import or code request opens the channel again and closes it LINGER_MS after the last answer. guides.match names the
+// import or code request opens the channel again and closes it LINGER_MS after the last answer. With the Undo button it
+// stays open while the shop is. guides.match names the
 // Shaper the client can tell, without the match host: the Recommended build's RecommendedItemBuild_<PlayerClass>
 // (shaperHint), else the Shaper the chat names for the local player (MaxisChat.GetShaperNameForPlayerId, a display
 // name mapped to its PlayerClass); the server's own (the match host's report) wins when it has one.
@@ -77,6 +81,7 @@ package {
 
     public class ShopGuides extends MovieClip {
         private static const LINGER_MS:int = 3000;   // the channel stays this long after the last answer
+        private static const PRESS_MS:int = 500;     // after a press Undo rests, and after a refund Sell: no double click
         private static const GIVE_UP_MS:int = 20000;  // a fetch without an answer: closed, tried again later
         private static const MAX_GUIDES:int = 12;
         private static const MAX_SECTIONS:int = 12;
@@ -161,6 +166,11 @@ package {
         private var cur:String = "";              // the shown guide's id
         private var voted:Object = {};
         private var counted:Object = {}; // guide id -> the part of voted that the server's total already holds
+        private var undo:Object = null;      // hud.undo's newest step; null: not known now
+        private var undoOn:Boolean = false;  // this match has the Undo button
+        private var undoRest:int = 0;        // no press before this time
+        private var refundedAt:int = -PRESS_MS;
+        private var undoBar:Sprite = null, undoDrawn:String = "";
         private var tabNow:String = "";
         private var opened:Boolean = false;
         private var wasVisible:Boolean = false;
@@ -188,7 +198,13 @@ package {
                 for each (var c:Array in q) {
                     channel.call(String(c[0]), c[1]);
                 }
+                askUndo();
                 linger();
+            });
+            channel.on("hud.undo", function (d:Object):void {
+                undoOn = d != null && d.on === true && watched == "";
+                undo = undoOn ? {seq: Number(d.seq), kind: int(d.kind), item: key(clip(String(d.item), 64)),
+                    vim: int(d.vim), can: d.can === true, slots: int(d.slots)} : null;
             });
             channel.on("guides.match", onMatch);
             channel.on("guides.saved", function (d:Object):void {
@@ -385,6 +401,8 @@ package {
             addChild(ul);
             bar = new Sprite();
             addChild(bar);
+            undoBar = new Sprite();
+            addChild(undoBar);
             buildPlate();
             tip = new Sprite();
             noHit(tip);
@@ -430,10 +448,22 @@ package {
             wasVisible = vis;
             showSpells(vis && String(bus.tab) == "guides");
             var now:int = getTimer();
+            if (vis && watched == "" && (justOpened || undoOn)) {
+                if (justOpened) {
+                    undo = null; // from the last visit
+                    askUndo(); // not connected yet: the hello asks
+                }
+                openChannel();
+                linger();
+            }
             if (channelUp && pending.length == 0 && now > lingerUntil) {
                 channelUp = false;
                 channel.close();
             }
+            if (!channel.isOpen) {
+                undo = null;
+            }
+            bus.undoSlots = undo != null ? undo.slots : -1; // ShopRefund: the slots whose sale is a refund
             if (channelUp && pending.length > 0 && now - openedAt > GIVE_UP_MS) {
                 pending = [];
                 fetching = false;
@@ -500,6 +530,7 @@ package {
             }
             drawBar(); // cheap when unchanged (sig check); runs every frame so Sell/Refund switches without delay
             if (justOpened || frames % 3 == 0 || barDrawn == "") {
+                drawUndo();
                 placeVim();
                 if (t == "guides") {
                     refreshUpPrices();
@@ -1009,6 +1040,12 @@ package {
                 var oorNow:Boolean = shop.mcOOR != null && shop.mcOOR.visible == true;
                 ok = !oorNow && btn != null && btn.enabled == true;
                 act = function ():void {
+                    if (getTimer() - refundedAt < PRESS_MS) {
+                        return; // a refund's double click: the button has become Sell for the item that came back
+                    }
+                    if (inRefund) {
+                        refundedAt = getTimer();
+                    }
                     try {
                         ExternalInterface.call("Global.OnInteractEvent", shop.mcPurchaseBtn.mIeRelease);
                     } catch (err:Error) {
@@ -1114,23 +1151,71 @@ package {
             }
             if (label != "") {
                 // Purchase, Buy next, Sell and Refund: one place, one look
-                var b:Sprite = new Sprite();
-                b.x = 908;
-                b.y = 658;
-                ring(b.graphics, 0, 0, 92, 36, 1, 0x3F8F86); // (not under the gradient: the button is see-through when off)
-                var m:Matrix = new Matrix();
-                m.createGradientBox(90, 34, Math.PI / 2, 1, 1);
-                b.graphics.beginGradientFill(GradientType.LINEAR, [0x1F4A46, 0x122624], [1, 1], [0, 255], m);
-                b.graphics.drawRect(1, 1, 90, 34);
-                b.graphics.endFill();
-                var bl:TextField = txt(14, KEY);
-                ShopKit.put(bl, label, 14, KEY, 46, 18, ShopKit.CENTER);
-                b.addChild(bl);
-                b.alpha = ok ? 1 : 0.4;
-                if (ok && act != null) {
-                    button(b, act);
-                }
-                bar.addChild(b);
+                bar.addChild(barButton(label, 658, 0x3F8F86, 0x1F4A46, 0x122624, ok ? act : null));
+            }
+        }
+
+        // the bar's button look; no action: see-through and off
+        private static function barButton(label:String, y:Number, rim:uint, top:uint, low:uint, act:Function):Sprite {
+            var b:Sprite = new Sprite();
+            b.x = 908;
+            b.y = y;
+            ring(b.graphics, 0, 0, 92, 36, 1, rim); // (not under the gradient: the button is see-through when off)
+            var m:Matrix = new Matrix();
+            m.createGradientBox(90, 34, Math.PI / 2, 1, 1);
+            b.graphics.beginGradientFill(GradientType.LINEAR, [top, low], [1, 1], [0, 255], m);
+            b.graphics.drawRect(1, 1, 90, 34);
+            b.graphics.endFill();
+            var bl:TextField = txt(14, KEY);
+            ShopKit.put(bl, label, 14, KEY, 46, 18, ShopKit.CENTER);
+            b.addChild(bl);
+            b.alpha = act != null ? 1 : 0.4;
+            if (act != null) {
+                button(b, act);
+            }
+            return b;
+        }
+
+        // ---- Undo ----
+
+        private function askUndo():void {
+            if (watched == "") {
+                channel.call("hud.subscribe", {panel: "undo"});
+            }
+        }
+
+        private function pressUndo():void {
+            if (undo != null && channel.call("shop.undo", {seq: undo.seq})) {
+                undoRest = getTimer() + PRESS_MS;
+            }
+        }
+
+        private function drawUndo():void {
+            var away:Boolean = shop.mcOOR != null && shop.mcOOR.visible == true;
+            var step:Boolean = undo != null && undo.kind > 0 && !away;
+            var ok:Boolean = step && undo.can && getTimer() >= undoRest;
+            var line:String = "";
+            if (step && bus.items != null) {
+                var known:Boolean = bus.row(undo.item) != null || bus.items[undo.item] != null;
+                line = (undo.kind == 1 ? "Bought " : "Sold ") + (known ? clip(nameOf(undo.item), 28) : "an item") + " for " +
+                    undo.vim + " vim";
+            } else if (undo != null) {
+                line = "Nothing to undo";
+            }
+            var sig:String = undoOn ? [step, ok, line].join("|") : "";
+            if (sig == undoDrawn) {
+                return;
+            }
+            undoDrawn = sig;
+            clear(undoBar);
+            if (!undoOn) {
+                return;
+            }
+            undoBar.addChild(barButton("Undo", 710, 0x5A5A5C, 0x2E2E31, 0x161618, ok ? pressUndo : null));
+            if (line != "") {
+                var t:TextField = txt(12.5, step ? BODY : DIM);
+                ShopKit.put(t, line, 12.5, step ? BODY : DIM, 894, 728, ShopKit.RIGHT);
+                undoBar.addChild(t);
             }
         }
 
@@ -2160,17 +2245,20 @@ package {
                 linger();
                 return;
             }
-            pending.push([method, args]);
-            if (!channelUp) {
-                var me:String = localName();
-                if (me == "") {
-                    return;
-                }
-                channelUp = true;
+            if (pending.length == 0) {
                 openedAt = getTimer();
+            }
+            pending.push([method, args]);
+            openChannel();
+            linger();
+        }
+
+        private function openChannel():void {
+            var me:String = channelUp ? "" : localName();
+            if (me != "") {
+                channelUp = true;
                 channel.open(me);
             }
-            linger();
         }
 
         private function linger():void {
@@ -2314,6 +2402,8 @@ package {
             channelUp = false;
             pending = [];
             fetching = false;
+            undo = null;
+            undoOn = false;
         }
 
         private function onBack(e:Event):void {
