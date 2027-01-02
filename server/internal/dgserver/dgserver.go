@@ -732,7 +732,15 @@ func start(cfg config) (*instance, error) {
 	bz.Store, bz.Content, bz.Policy = st, cont, cfg.policy
 	wireGuides(cfg, bz, ui, st, cont, log) // SHOPGUIDES: guides.go
 	in.hud = hudstate.New()                // HUD rework phase 2: hud.allies relay now; hud.enemies/hud.wells need dgsim
+	in.hud.UseShop(hudstate.Shop{Undo: bz.UndoShopStep, Step: func(user int64) hudstate.Undo { // G15
+		step, ok := bz.ShopStep(user)
+		if !ok {
+			return hudstate.Undo{}
+		}
+		return hudUndo(step)
+	}})
 	in.hud.Attach(ui)
+	bz.HudUndo = func(user int64, step gmshost.UndoStep) { in.hud.SendUndo(user, hudUndo(step)) }
 	in.hud.UsePrefs(hudPrefs{st})       // the HUD's Settings rows (team portraits top or sides), in the account's settings
 	bz.HudWells = hudWells(in.hud, log) // HUDWELLS: the match host's well locks -> hud.wells
 	bz.Hosts = in.hosts                 // nil without --gms-dir: B8's announced GMS port
@@ -2098,6 +2106,11 @@ func hudWells(h *hudstate.Hub, log *logging.Log) func([]int64, []gmshost.WellLoc
 			log.Logf("hud", "hud.wells not sent: %v", err)
 		}
 	}
+}
+
+// hudUndo is a match host's shop step as the shop's Undo button gets it (hud.undo), G15.
+func hudUndo(s gmshost.UndoStep) hudstate.Undo {
+	return hudstate.Undo{On: true, Seq: s.Seq, Kind: s.Kind, Item: s.Item, Vim: s.Vim, Can: s.Can, Slots: s.Slots}
 }
 
 // hudPrefs keeps the HUD's settings in the account's settings (hudstate.Prefs).

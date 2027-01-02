@@ -41,6 +41,9 @@ type Server struct {
 	// HudWells (HUDWELLS, optional): a hosted game's Spirit Well locks for its human players (the UI channel's user
 	// ids), sent on a change; dgserver wires it to hudstate.Hub.Publish (hud.wells).
 	HudWells func(users []int64, wells []gmshost.WellLock)
+	// HudUndo (G15, optional): a player's newest shop step, for the shop's Undo button, sent to that player alone on a
+	// change; dgserver wires it to hudstate.Hub.SendUndo (hud.undo).
+	HudUndo func(user int64, step gmshost.UndoStep)
 
 	Host    string             // the address we hand out (dgserver --public-host, A5): ping site, telemetry, GMS; see ClientAddr
 	QosPort int    // the QoS ping site's port

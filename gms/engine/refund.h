@@ -9,10 +9,16 @@
 //   for Decay or Strife over Might: Might's kill count back (TryUndo).
 // commands.cpp answers the request success 0 (no client repeats a sale on its copy); the AA delta brings the slot and
 // the gold. [host] item_undo (1; 0 = every sale is a plain one), item_undo_log_limit (400).
+//
+// G15, the shop's Undo button ([host] shop_undo, 0; needs item_undo): plain sales are steps too, the newest step of all
+// slots is undone on request (commands.cpp RequestUndo), and a hit between two enemy Shapers ends both histories. The undo
+// of a sale is LabsPlayer_PurchaseItem at cost 0 into the slot, the build path, and the sale's gold taken back; a few
+// ticks later (kKeptDelayMs, so the item's Activate has run) what it had gathered comes back (gms::refund::KeptItem).
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include "core/commands/refund.h"
 
@@ -20,6 +26,8 @@ namespace refund {
 
 void Configure(bool enabled, int logLimit);
 bool Enabled();
+void ConfigureShop(bool enabled);
+bool ShopEnabled();
 
 // The server player's 11 slots (asset id, count, the build path's two asset pointers). Server simulator bound; false
 // on an exception.
@@ -40,9 +48,38 @@ bool TryUndo(void* sim, void* player, void* object, unsigned index, void* asset,
 // 1001).
 constexpr int kHandBackKey = 1002;
 
-// After a transaction the binary carried out (type 1-5), with the inventories around it; `cost` is CheckPurchase's.
-void AfterTransaction(void* player, unsigned index, std::uint8_t type, void* asset, unsigned slot, int cost,
-                      const gms::refund::Inventory& before, const gms::refund::Inventory& after);
+// After a transaction the binary carried out (type 1-5), with the inventories around it; `cost` is CheckPurchase's, `gain`
+// the gold a sale paid, `kept` ReadKept's from before the sale.
+void AfterTransaction(void* player, unsigned index, std::uint8_t type, void* asset, unsigned slot, int cost, float gain,
+                      const gms::refund::Kept& kept, const gms::refund::Inventory& before,
+                      const gms::refund::Inventory& after);
+
+// G15: what the item in a sale had gathered on `object` (zeros without the button or for any other item).
+gms::refund::Kept ReadKept(void* object, std::uint32_t item);
+
+// G15: the newest step of the player, for the button and its line. kind 0: nothing to undo.
+struct Step {
+  int kind = 0;  // 1 a purchase, 2 a sale
+  std::uint32_t seq = 0;
+  unsigned slot = 0;
+  std::uint32_t item = 0;  // the item bought or sold
+  std::string name;        // "Advanced_Motion.Item"
+  int vim = 0;             // what its undo gives back or takes
+  bool can = false;        // false: the player no longer has the sale's gold
+  bool settled = true;     // false: a sale of the last kSaleSettleMs; its undo waits
+  unsigned refundSlots = 0;  // the slots whose own sale is a refund (bit = slot)
+};
+// False without the button.
+bool Newest(unsigned index, void* player, Step* out);
+
+// G15: undoes the newest step when it is a sale. False: refused (`text` says why) or failed.
+bool TakeSaleBack(void* player, void* object, unsigned index, char* text, std::size_t n);
+
+// G15, every tick for each player: the gathered counts of a returned item, once its passives run.
+void GiveKept(void* sim, unsigned index, void* object);
+
+// G15: a hit between two enemy Shapers (damage.cpp): both players' histories end.
+void OnFight(void* target, int attackerSeat);
 
 // Every tick for each player: alive and out of the shop's reach clears the player's history (logged with `distance`).
 void OnPosition(unsigned index, bool alive, bool inReach, float distance);

@@ -100,6 +100,7 @@ class HostControl {
   // Custom/Practice pause toggles and live Shaper Select perk page updates since the last call.
   std::vector<SetPause> TakePauses();
   std::vector<SetPerk> TakePerks();
+  std::vector<UndoItem> TakeUndos();  // G15
 
   void Ready(int64_t port);
   void PlayerAdded(int64_t user, int64_t index);
@@ -111,6 +112,8 @@ class HostControl {
   // HUDWELLS: every Spirit Well's lock, carried by every reportGMSUpdate from then on; a lock that starts (a capture: a
   // well's seconds go up) sends one at once, so the HUD's well timer starts within a tick instead of up to 5 s late.
   void SetWells(const std::vector<WellLock>& wells, int64_t nowMs);
+  // G15: every player's newest shop step; a change sends a reportGMSUpdate at once.
+  void SetUndo(const std::vector<UndoStep>& undo, int64_t nowMs);
   const std::string& Phase() const { return phase_; }
   const std::vector<int64_t>& Players() const { return players_; }
   void SendPlayerFinish(const PlayerFinish& m);
@@ -162,10 +165,12 @@ class HostControl {
   std::vector<HelloVerdict> verdicts_;
   std::vector<SetPause> pauses_;
   std::vector<SetPerk> perks_;
+  std::vector<UndoItem> undos_;  // G15
   std::string phase_ = kPhaseLoading;
   std::vector<int64_t> players_;
   std::map<int64_t, int64_t> shapers_;  // SHOPGUIDES: user -> locked-in Shaper Noun
   std::vector<WellLock> wells_;         // HUDWELLS
+  std::vector<UndoStep> undo_;          // G15
   int sent_ = 0, received_ = 0, badLines_ = 0, errors_ = 0;
 };
 

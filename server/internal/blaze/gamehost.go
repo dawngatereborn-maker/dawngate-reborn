@@ -132,7 +132,8 @@ func (h *hostedGames) get(id int64) *hostedGame {
 
 // hostedGame is one game and its match host, seen from the Blaze side.
 type hostedGame struct {
-	wells   []gmshost.WellLock // HUDWELLS: the last Spirit Well locks sent (noteWells)
+	wells   []gmshost.WellLock         // HUDWELLS: the last Spirit Well locks sent (noteWells)
+	undo    map[int64]gmshost.UndoStep // G15: each human's newest shop step (noteUndo)
 	s       *Server
 	game    Game
 	mode    string
@@ -584,6 +585,7 @@ func (hg *hostedGame) events() gmshost.Events {
 			hg.mu.Unlock()
 			hg.noteShapers(u.Shapers) // SHOPGUIDES
 			hg.noteWells(u.Wells)     // HUDWELLS
+			hg.noteUndo(u.Undo)       // G15
 			switch u.Phase {
 			case gmshost.PhaseInGame:
 				hg.setState(GameStateInGame)
@@ -921,6 +923,73 @@ func (hg *hostedGame) noteWells(list []gmshost.WellLock) {
 	if changed && len(users) > 0 {
 		send(users, list)
 	}
+}
+
+// noteUndo keeps what each human could undo in the shop (G15) and sends a change to that player alone.
+func (hg *hostedGame) noteUndo(list []gmshost.UndoStep) {
+	var changed []gmshost.UndoStep
+	hg.mu.Lock()
+	for _, u := range list {
+		if old, ok := hg.undo[u.User]; ok && old == u {
+			continue
+		}
+		for _, hp := range hg.players {
+			if hp.p.ID == u.User && u.User != 0 && !hp.removed {
+				if hg.undo == nil {
+					hg.undo = map[int64]gmshost.UndoStep{}
+				}
+				hg.undo[u.User] = u
+				changed = append(changed, u)
+				break
+			}
+		}
+	}
+	hg.mu.Unlock()
+	if send := hg.s.HudUndo; send != nil {
+		for _, u := range changed {
+			send(u.User, u)
+		}
+	}
+}
+
+// undoGame is the running hosted game user plays in whose host reports shop steps (G15), its match and the newest step.
+func (s *Server) undoGame(user int64) (*gmshost.Match, gmshost.UndoStep, bool) {
+	s.hosted.mu.Lock()
+	games := make([]*hostedGame, 0, len(s.hosted.byID))
+	for _, hg := range s.hosted.byID {
+		games = append(games, hg)
+	}
+	s.hosted.mu.Unlock()
+	for _, hg := range games {
+		hg.mu.Lock()
+		step, ok := hg.undo[user]
+		mt := hg.match
+		playing := false
+		for _, hp := range hg.players {
+			playing = playing || (hp.p.ID == user && !hp.removed)
+		}
+		hg.mu.Unlock()
+		if ok && playing && mt != nil {
+			return mt, step, true
+		}
+	}
+	return nil, gmshost.UndoStep{}, false
+}
+
+// ShopStep is the newest shop step of user in the match they play (G15). False: no match, or a host without the button.
+func (s *Server) ShopStep(user int64) (gmshost.UndoStep, bool) {
+	_, step, ok := s.undoGame(user)
+	return step, ok
+}
+
+// UndoShopStep asks user's match host to undo step seq (G15; the host ignores a step that isn't the newest). False when
+// there is nothing to ask.
+func (s *Server) UndoShopStep(user, seq int64) bool {
+	mt, _, ok := s.undoGame(user)
+	if ok {
+		mt.UndoItem(gmshost.UndoItem{User: user, Seq: seq})
+	}
+	return ok
 }
 
 // MatchShaper is the PlayerClass short name of the Shaper user (a Blaze user, as the UI channel names it) plays in

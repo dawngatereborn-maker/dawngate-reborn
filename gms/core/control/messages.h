@@ -196,6 +196,23 @@ struct WellLock {
   int64_t unlockSec = 0;
 };
 
+// G15: one player's newest shop step in a reportGMSUpdate, for the shop's Undo button (gms/engine/refund.h Step): kind 1
+// a purchase (vim comes back), 2 a sale (vim is taken back), 0 nothing to undo; can = false: the vim is already spent.
+// Go: gmshost.UndoStep.
+struct UndoStep {
+  int64_t user = 0;
+  int64_t seq = 0;
+  int64_t kind = 0;
+  std::string item;  // the item asset's name, "Advanced_Motion.Item"
+  int64_t vim = 0;
+  bool can = false;
+  int64_t slots = 0;  // the slots whose own sale is a refund (bit = slot)
+  bool operator==(const UndoStep& o) const {
+    return user == o.user && seq == o.seq && kind == o.kind && item == o.item && vim == o.vim && can == o.can &&
+           slots == o.slots;
+  }
+};
+
 struct GMSUpdate {
   std::string phase;
   int64_t elapsedMs = 0;
@@ -205,6 +222,8 @@ struct GMSUpdate {
   // HUDWELLS: every Spirit Well's lock, in the map's well order, once the wells run (omitted when empty: an older server
   // ignores it). The lock rings are on every client's minimap already, so nothing here is hidden by fog.
   std::vector<WellLock> wells;
+  // G15: every human in the match with [host] shop_undo on (omitted when empty: an older server ignores it)
+  std::vector<UndoStep> undo;
   // CTLLINE (kFeatureStartAck): the host has taken startGame; written last, only when true (Go: omitempty).
   bool started = false;
 };
@@ -316,6 +335,13 @@ struct AbortGame {
 // server -> host: toggle simulation pause and notify all connected clients (players and spectators).
 struct SetPause {
   bool paused = false;
+};
+
+// G15, server -> host: the player pressed the shop's Undo button on step `seq` (UndoStep). dgserver sends it only to a
+// host that reported steps. Go: gmshost.UndoItem.
+struct UndoItem {
+  int64_t user = 0;
+  int64_t seq = 0;
 };
 
 // server -> host: update a player's perk page stats and modifiers in place during Shaper Select.
@@ -454,7 +480,7 @@ struct MatchTimeline {
 using Message = std::variant<Hello, CreateGame, GameReady, AddPlayer, DisconnectPlayer, GMSUpdate, PlayerFinish,
                              FinishGame, GMSError, LogoutGMS, RemovePlayer, AbortGame, PlayerRewards, PlayerKarma,
                              UpdateRoster, StartGame, SetPause, SetPerk, SeatStats, MatchTimeline, VerifyHello,
-                             HelloVerdict>;
+                             HelloVerdict, UndoItem>;
 
 // TypeName returns a message's "t".
 const char* TypeName(const Message& m);

@@ -160,6 +160,17 @@ struct Encoder {
       }
       o.Set("wells", std::move(list));
     }
+    if (!m.undo.empty()) {  // G15 (Go: omitempty)
+      Json list = Json::Array();
+      for (const UndoStep& u : m.undo) {
+        Json e = Json::Object();
+        e.Set("user", Json::Int(u.user)).Set("seq", Json::Int(u.seq)).Set("kind", Json::Int(u.kind));
+        e.Set("item", Json::Str(u.item)).Set("vim", Json::Int(u.vim)).Set("can", Json::Bool(u.can));
+        e.Set("slots", Json::Int(u.slots));
+        list.Push(std::move(e));
+      }
+      o.Set("undo", std::move(list));
+    }
     if (m.started) o.Set("started", Json::Bool(true));  // CTLLINE (Go: omitempty)
   }
   void operator()(const PlayerFinish& m) {
@@ -188,6 +199,7 @@ struct Encoder {
   }
   void operator()(const AbortGame& m) { o.Set("reason", Json::Str(m.reason)); }
   void operator()(const SetPause& m) { o.Set("paused", Json::Bool(m.paused)); }
+  void operator()(const UndoItem& m) { o.Set("user", Json::Int(m.user)).Set("seq", Json::Int(m.seq)); }
   void operator()(const SetPerk& m) {
     o.Set("i", Json::Int(m.index)).Set("p", Json::Int(m.page)).Set("v", Json::Int(m.version));
     o.Set("a", Json::Str(m.attrs)).Set("m", Json::Str(m.mods));
@@ -306,6 +318,7 @@ struct Namer {
   const char* operator()(const StartGame&) { return "startGame"; }
   const char* operator()(const SetPause&) { return "setPause"; }
   const char* operator()(const SetPerk&) { return "setPerk"; }
+  const char* operator()(const UndoItem&) { return "undoItem"; }
   const char* operator()(const SeatStats&) { return "seatStats"; }
   const char* operator()(const MatchTimeline&) { return "matchTimeline"; }
   const char* operator()(const VerifyHello&) { return "verifyHello"; }
@@ -755,6 +768,28 @@ bool Decode(std::string_view line, Message& out, std::string* err) {
         }
       }
     }
+    const Json* undo = f.err.empty() ? o.Find("undo") : nullptr;  // G15: absent or null = none
+    if (undo && !undo->IsNull()) {
+      if (!undo->IsArray()) {
+        f.Bad("undo", "an array");
+      } else {
+        for (const Json& u : undo->Items()) {
+          if (!u.IsObject()) {
+            f.Bad("undo", "an array of objects");
+            break;
+          }
+          Fields ue{u, {}};
+          UndoStep k;
+          ue.Int("user", k.user); ue.Int("seq", k.seq); ue.Int("kind", k.kind); ue.Str("item", k.item);
+          ue.Int("vim", k.vim); ue.Bool("can", k.can); ue.Int("slots", k.slots);
+          if (!ue.err.empty()) {
+            f.err = "undo: " + ue.err;
+            break;
+          }
+          m.undo.push_back(k);
+        }
+      }
+    }
     out = std::move(m);
   } else if (type == "playerFinish") {
     PlayerFinish m;
@@ -785,6 +820,10 @@ bool Decode(std::string_view line, Message& out, std::string* err) {
   } else if (type == "setPause") {
     SetPause m;
     f.Bool("paused", m.paused);
+    out = m;
+  } else if (type == "undoItem") {  // G15
+    UndoItem m;
+    f.Int("user", m.user); f.Int("seq", m.seq);
     out = m;
   } else if (type == "setPerk") {
     SetPerk m;

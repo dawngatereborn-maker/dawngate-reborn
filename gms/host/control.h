@@ -56,6 +56,7 @@ std::vector<dggms::control::HelloVerdict> TakeVerdicts();
 // Pause toggles and live Shaper Select perk page updates since the last call (GmsHostPoll).
 std::vector<dggms::control::SetPause> TakePauses();
 std::vector<dggms::control::SetPerk> TakePerks();
+std::vector<dggms::control::UndoItem> TakeUndos();  // G15
 // SEATAUTH: removePlayer with a kick's reason (PLAYER_KICKED): the session closes the user's connections, and in a started
 // game refuses its later HelloReqs (`bar`; in a custom game's lobby a kicked player may be let in again by a later roster).
 struct Kick {
@@ -75,6 +76,8 @@ void Phase(const char* phase);
 void ShaperLocked(std::int64_t user, std::uint32_t noun);
 // HUDWELLS: every Spirit Well's lock (engine/wells.cpp, once a second), for the HUD's well timer (dgserver hud.wells).
 void WellLocks(const std::vector<dggms::control::WellLock>& wells);
+// G15: every human's newest shop step (gms_host.cpp, every tick; sent on a change).
+void UndoSteps(const std::vector<dggms::control::UndoStep>& undo);
 void PlayerFinish(const dggms::control::PlayerFinish& m);
 // M18 (MSTATS1): the match's statistics before the playerFinish lines (engine/matchstats.cpp, [host] match_stats).
 void SeatStats(const dggms::control::SeatStats& m);

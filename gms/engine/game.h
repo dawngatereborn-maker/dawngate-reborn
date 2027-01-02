@@ -1718,6 +1718,11 @@ constexpr std::uintptr_t kCooldown2Next = 0x18;
 constexpr std::uintptr_t kMapBuckets = 0x04;
 constexpr std::uintptr_t kMapBucketCount = 0x08;
 }  // namespace container
+// G15: what nAbility.ResetAbilityTimer (0x008C3CA0) calls on the object's container: a timer in kCooldowns2 (node {id,
+// +0x08 start, +0x10 end in sim ms}) set to run for `seconds` from now; `send` tells the clients when it changed.
+using ResetAbilityTimerFn = void(__thiscall*)(void* container, std::uint32_t id, float seconds, int send);
+inline ResetAbilityTimerFn ResetAbilityTimer = At<ResetAbilityTimerFn>(0x00903300);
+constexpr unsigned char kResetAbilityTimerBytes[] = {0x83, 0xEC, 0x08, 0xF3, 0x0F, 0x10, 0x44, 0x24, 0x10};
 // MODCAP-live (the 32-modifier cap): the two adds to the container's id lists, thiscall
 // (container, instance id), ret 4. AbilityDataContainer_AddModifierInstance (0x00904CA0; its only caller
 // LabsAbilities_ActivateAbility 0x0090A390) asserts id != 0 (LabsAbilities.cpp 3088), size < 32 (3089) and that the

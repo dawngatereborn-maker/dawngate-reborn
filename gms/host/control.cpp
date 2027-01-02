@@ -219,6 +219,12 @@ std::vector<dggms::control::SetPerk> TakePerks() {
   return g_ctl->TakePerks();
 }
 
+std::vector<dggms::control::UndoItem> TakeUndos() {
+  if (!g_ctl) return std::vector<dggms::control::UndoItem>();
+  Locked lock;
+  return g_ctl->TakeUndos();
+}
+
 std::vector<Kick> TakeKicks() {
   std::vector<Kick> out;
   out.swap(g_kicks);
@@ -254,6 +260,12 @@ void WellLocks(const std::vector<dggms::control::WellLock>& wells) {
   if (!g_ctl) return;
   Locked lock;
   g_ctl->SetWells(wells, NowMs());
+}
+
+void UndoSteps(const std::vector<dggms::control::UndoStep>& undo) {
+  if (!g_ctl) return;
+  Locked lock;
+  g_ctl->SetUndo(undo, NowMs());
 }
 
 void Phase(const char* phase) {

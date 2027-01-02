@@ -875,6 +875,11 @@ func (mt *Match) SetPerk(sp SetPerk) {
 	mt.command(sp)
 }
 
+// UndoItem asks the host to undo a player's newest shop step (G15).
+func (mt *Match) UndoItem(u UndoItem) {
+	mt.command(u)
+}
+
 func (mt *Match) command(msg Message) {
 	select {
 	case mt.cmds <- msg:
@@ -1170,7 +1175,7 @@ func (mt *Match) run() {
 					since = time.Now()
 					setTimer(cfg.ReadyTimeout, fmt.Sprintf("no gameReady within %v", cfg.ReadyTimeout))
 					send(m.gameFor(mt, who))
-				case RemovePlayer, PlayerRewards, SetPause, SetPerk:
+				case RemovePlayer, PlayerRewards, SetPause, SetPerk, UndoItem:
 					send(v)
 				case UpdateRoster: // B15: createGame (not sent yet: before the hello, or a warm host's) carries it then
 					mt.Game.Roster = v.Roster

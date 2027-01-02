@@ -115,6 +115,8 @@ void HostControl::Poll(int64_t nowMs) {
       pauses_.push_back(*sp);
     } else if (auto* sk = std::get_if<SetPerk>(&m)) {
       perks_.push_back(*sk);
+    } else if (auto* un = std::get_if<UndoItem>(&m)) {
+      undos_.push_back(*un);
     } else if (auto* ab = std::get_if<AbortGame>(&m)) {
       if (!abort_) {
         abort_ = true;
@@ -177,6 +179,12 @@ std::vector<SetPerk> HostControl::TakePerks() {
   return out;
 }
 
+std::vector<UndoItem> HostControl::TakeUndos() {
+  std::vector<UndoItem> out;
+  out.swap(undos_);
+  return out;
+}
+
 bool HostControl::SendMsg(const Message& m) {
   if (!client_.Connected()) return false;
   std::string err;
@@ -203,6 +211,7 @@ GMSUpdate HostControl::Update(int64_t nowMs) const {
   u.players = players_;
   for (const auto& kv : shapers_) u.shapers.push_back(ShaperLocked{kv.first, kv.second});  // SHOPGUIDES
   u.wells = wells_;                                                                          // HUDWELLS
+  u.undo = undo_;                                                                            // G15
   u.started = started_ && AcksStart();  // CTLLINE
   return u;
 }
@@ -213,6 +222,12 @@ void HostControl::SetWells(const std::vector<WellLock>& wells, int64_t nowMs) {
     started = wells[i].unlockSec > wells_[i].unlockSec + 1 || wells[i].team != wells_[i].team;
   wells_ = wells;
   if (started && client_.Connected() && hasGame_) Heartbeat(nowMs);
+}
+
+void HostControl::SetUndo(const std::vector<UndoStep>& undo, int64_t nowMs) {
+  if (undo == undo_) return;
+  undo_ = undo;
+  if (client_.Connected() && hasGame_) Heartbeat(nowMs);
 }
 
 void HostControl::Heartbeat(int64_t nowMs) {

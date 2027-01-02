@@ -70,6 +70,11 @@ func TestEncodeValues(t *testing.T) {
 		{GMSUpdate{Phase: PhaseInGame, ElapsedMs: 5, Players: []int64{7}, Shapers: []ShaperLocked{{User: 7, Noun: 0x12345678}},
 			Wells: []WellLock{{Team: 1}, {Team: 2, UnlockSec: 237}}, Started: true},
 			`{"t":"reportGMSUpdate","phase":"inGame","elapsedMs":5,"players":[7],"shapers":[{"user":7,"noun":305419896}],"wells":[{"team":1,"unlockSec":0},{"team":2,"unlockSec":237}],"started":true}`},
+		// G15: the shop's Undo button and its press (control_tests.cpp pins the same lines)
+		{GMSUpdate{Phase: PhaseInGame, ElapsedMs: 5, Players: []int64{7}, Shapers: []ShaperLocked{{User: 7, Noun: 0x12345678}},
+			Undo: []UndoStep{{User: 7, Seq: 12, Kind: 2, Item: "Legendary_Strife.Item", Vim: 1950, Can: true, Slots: 5}}, Started: true},
+			`{"t":"reportGMSUpdate","phase":"inGame","elapsedMs":5,"players":[7],"shapers":[{"user":7,"noun":305419896}],"undo":[{"user":7,"seq":12,"kind":2,"item":"Legendary_Strife.Item","vim":1950,"can":true,"slots":5}],"started":true}`},
+		{UndoItem{User: 7, Seq: 12}, `{"t":"undoItem","user":7,"seq":12}`},
 		// SEATAUTH: the host's question and the answer
 		{VerifyHello{Addr: "127.0.1.10:50123", User: 2000000001}, `{"t":"verifyHello","addr":"127.0.1.10:50123","user":2000000001}`},
 		{HelloVerdict{Addr: "127.0.1.10:50123", User: 2000000001, OK: true},

@@ -59,6 +59,7 @@ const (
 	TUpdateRoster     = "updateRoster" // B15
 	TStartGame        = "startGame"    // B15
 	TSetPause         = "setPause"     // Custom/Practice match pause toggle
+	TUndoItem         = "undoItem"     // G15: the shop's Undo button
 	TSetPerk          = "setPerk"      // Live Shaper Select perk page update
 	TVerifyHello      = "verifyHello"  // SEATAUTH
 	THelloVerdict     = "helloVerdict" // SEATAUTH
@@ -342,6 +343,10 @@ type GMSUpdate struct {
 	// empty (an older host sends none); dgserver forwards it to the HUD as hud.wells (blaze hostedGame.noteWells).
 	Wells []WellLock `json:"wells,omitempty"`
 
+	// Undo (G15): every human's newest shop step, from a host with the shop's Undo button on. Omitted when empty (an
+	// older host, or the button off).
+	Undo []UndoStep `json:"undo,omitempty"`
+
 	// Started: the host has taken startGame (a host with FeatureStartAck; omitted when false).
 	Started bool `json:"started,omitempty"`
 }
@@ -350,6 +355,17 @@ type GMSUpdate struct {
 type ShaperLocked struct {
 	User int64 `json:"user"`
 	Noun int64 `json:"noun"`
+}
+
+// UndoStep is a player's newest purchase or sale of this shop visit in a reportGMSUpdate (G15, the shop's Undo button).
+type UndoStep struct {
+	User  int64  `json:"user"`
+	Seq   int64  `json:"seq"`   // the step's number; an UndoItem names it
+	Kind  int64  `json:"kind"`  // 0 nothing to undo, 1 a purchase, 2 a sale
+	Item  string `json:"item"`  // the item asset's name, "Advanced_Motion.Item"
+	Vim   int64  `json:"vim"`   // what comes back (1) or is taken back (2)
+	Can   bool   `json:"can"`   // false: a sale whose vim is already spent
+	Slots int64  `json:"slots"` // the slots whose own sale is a refund (bit = slot)
 }
 
 // WellLock is one Spirit Well's lock in a reportGMSUpdate (HUDWELLS): its owner (1 blue, 2 red) and the whole seconds
@@ -607,6 +623,13 @@ type SetPause struct {
 	Paused bool `json:"paused"`
 }
 
+// UndoItem (server -> host): the player pressed the shop's Undo button on step Seq (G15). Only for a host that reported
+// UndoSteps.
+type UndoItem struct {
+	User int64 `json:"user"`
+	Seq  int64 `json:"seq"`
+}
+
 // SetPerk (server -> host) updates a player's perk page stats and modifiers in place during Shaper Select.
 // Fixed JSON field order (i, p, v, a, m) matches dgsim.dll's ControlClient::Take setPerk hook.
 type SetPerk struct {
@@ -735,6 +758,7 @@ func (UpdateRoster) Type() string     { return TUpdateRoster }
 func (StartGame) Type() string        { return TStartGame }
 func (SetPause) Type() string         { return TSetPause }
 func (SetPerk) Type() string          { return TSetPerk }
+func (UndoItem) Type() string         { return TUndoItem }
 func (SeatStats) Type() string        { return TSeatStats }
 func (MatchTimeline) Type() string    { return TMatchTimeline }
 func (VerifyHello) Type() string      { return TVerifyHello }
@@ -783,7 +807,7 @@ var messageTypes = func() map[string]Message {
 	out := map[string]Message{}
 	for _, m := range []Message{Hello{}, CreateGame{}, GameReady{}, AddPlayer{}, DisconnectPlayer{}, GMSUpdate{},
 		PlayerFinish{}, FinishGame{}, GMSError{}, LogoutGMS{}, RemovePlayer{}, AbortGame{}, PlayerRewards{},
-		PlayerKarma{}, UpdateRoster{}, StartGame{}, SetPause{}, SetPerk{}, SeatStats{}, MatchTimeline{}, VerifyHello{}, HelloVerdict{}, AgentHello{}, AgentChallenge{}, AgentAuth{}, AgentReady{}, AgentStatus{}, LaunchHost{}, HostStarted{},
+		PlayerKarma{}, UpdateRoster{}, StartGame{}, SetPause{}, SetPerk{}, UndoItem{}, SeatStats{}, MatchTimeline{}, VerifyHello{}, HelloVerdict{}, AgentHello{}, AgentChallenge{}, AgentAuth{}, AgentReady{}, AgentStatus{}, LaunchHost{}, HostStarted{},
 		HostFailed{}, KillHost{}, HostExited{}} {
 		out[m.Type()] = m
 	}

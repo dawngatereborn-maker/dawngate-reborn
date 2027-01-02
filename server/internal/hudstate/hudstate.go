@@ -7,11 +7,17 @@
 //   - hud.allies {mates: [{slot, left, max}]}: the exact ult cooldowns of your teammates. Amom's HudInfoPing (UIRuntime)
 //     already syncs them over silent team messages; it reports them here with the call hud.allies.report and the
 //     server sends them to the same player's other connections (HudTeam in TeamPanel.gfx has its own).
+//
 //   - hud.enemies {enemies: [{slot, left, max}]}: enemy ult seconds, left -1 when the player's team did NOT see the
 //     cast. Only the match host's dgsim knows fog of war: it decides per team at cast time and the server forwards
 //     its result with Publish. Nothing unseen may ever reach a client.
+//
 //   - hud.wells {wells: [{team, unlock}]}: seconds until each relocked Spirit Well opens (240 s after a capture). The
 //     central server doesn't simulate the match: dgsim reads the wells and the server forwards them with Publish.
+//
+//   - hud.undo {on, seq, kind, item, vim, can, slots}: the player's newest purchase or sale in the shop, for its Undo
+//     button (G15). It is asked from the running match at each subscribe, never kept here, so an old match's step can't
+//     reach the next one. The call shop.undo {seq} undoes it: the player is the channel's own, never an argument.
 //
 // A HUD movie calls hud.subscribe {panel: allies|enemies|wells} at each hello and gets the last state again, so a
 // movie that (re)connects mid-match is right at once. Forget drops a player's state at the match's end.
@@ -59,6 +65,24 @@ type Wells struct {
 	Wells []Well `json:"wells"`
 }
 
+// Undo is the newest shop step: Kind 1 a purchase (Vim comes back), 2 a sale (Vim is taken back), 0 nothing. On false:
+// this match has no Undo button. Slots are the inventory slots whose own sale is a refund (bit = slot).
+type Undo struct {
+	On    bool   `json:"on"`
+	Seq   int64  `json:"seq"`
+	Kind  int64  `json:"kind"`
+	Item  string `json:"item"`
+	Vim   int64  `json:"vim"`
+	Can   bool   `json:"can"`
+	Slots int64  `json:"slots"`
+}
+
+// Shop is the running matches' side of the Undo button (blaze.Server).
+type Shop struct {
+	Step func(user int64) Undo            // On false: no match or no button
+	Undo func(user int64, seq int64) bool // false: nothing to ask
+}
+
 const (
 	maxSlotsAllies  = 4
 	maxSlotsEnemies = 5
@@ -73,6 +97,17 @@ type Hub struct {
 	mu    sync.Mutex
 	last  map[int64]map[string]any // user -> event -> body
 	prefs Prefs
+	shop  Shop
+}
+
+// UseShop gives the hub the matches' shop steps; without it hud.subscribe {panel: undo} answers "no button". Before Attach.
+func (h *Hub) UseShop(s Shop) { h.shop = s }
+
+// SendUndo sends a player's newest shop step to that player.
+func (h *Hub) SendUndo(user int64, u Undo) {
+	if h.ui != nil {
+		h.ui.Send(user, "hud.undo", u)
+	}
 }
 
 // Prefs keeps a player's HUD settings on the server (the account's settings): the HUD's own Settings rows live in
@@ -136,6 +171,14 @@ func (h *Hub) Attach(ui UI) {
 		if json.Unmarshal(args, &a) != nil {
 			return errBad
 		}
+		if a.Panel == "undo" {
+			var u Undo
+			if h.shop.Step != nil {
+				u = h.shop.Step(user)
+			}
+			h.SendUndo(user, u)
+			return nil
+		}
 		ev := map[string]string{"allies": "hud.allies", "enemies": "hud.enemies", "wells": "hud.wells"}[a.Panel]
 		if ev == "" {
 			return errBad
@@ -145,6 +188,18 @@ func (h *Hub) Attach(ui UI) {
 		h.mu.Unlock()
 		if ok {
 			ui.Send(user, ev, body)
+		}
+		return nil
+	})
+	ui.Handle("shop.undo", func(user int64, args json.RawMessage) error {
+		var a struct {
+			Seq int64 `json:"seq"`
+		}
+		if json.Unmarshal(args, &a) != nil || a.Seq <= 0 || a.Seq > 1<<31 {
+			return errBad
+		}
+		if h.shop.Undo == nil || !h.shop.Undo(user, a.Seq) {
+			return errors.New("no match with the Undo button")
 		}
 		return nil
 	})

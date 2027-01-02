@@ -1034,6 +1034,8 @@ bool OnItemTransaction(void* sim, unsigned index, const PlayerInfo& pi, const gm
   const Wallet before = SehWallet(pi.player);
   const Attrs attrsBefore = SehAttrs(pi.object);
   const ShopReach reach = SehShopReach(sim, pi);
+  gms::refund::Kept kept;  // G15: read before the sale ends the item's passives
+  if (track && r.type == gms::kItemSell) kept = refund::ReadKept(pi.object, r.item);
   ItemOutcome o;
   SehItemSwitch(pi.player, r, &o);
   const Wallet after = SehWallet(pi.player);
@@ -1048,7 +1050,8 @@ bool OnItemTransaction(void* sim, unsigned index, const PlayerInfo& pi, const gm
   }
   // REFUND1: a purchase pushes its undo on the slot's history; anything else that changed a slot clears that slot's
   if (track && o.success && refund::ReadInventory(pi.player, &invAfter))
-    refund::AfterTransaction(pi.player, index, r.type, o.asset, o.slot, o.cost, invBefore, invAfter);
+    refund::AfterTransaction(pi.player, index, r.type, o.asset, o.slot, o.cost, after.gold - before.gold, kept,
+                             invBefore, invAfter);
   const unsigned t = r.type <= 5 ? r.type : 0;
   if (o.success) ++g_st.itemsDone[t];
   else ++g_st.itemsRefused[t];
@@ -1088,6 +1091,50 @@ bool OnItemTransaction(void* sim, unsigned index, const PlayerInfo& pi, const gm
   matchrec::OnItemResult(index, source, r, o.slot, o.success, false, before.gold, after.gold);  // MATCHREC
   matchstats::OnItem(index, r.type, r.item, o.success, false);  // MITEMS2: buy (purchase, consume) and sell
   return o.success;
+}
+
+// ---- the shop's Undo button (G15) -----------------------------------------------------------------------------------
+
+std::uint32_t g_undoWanted[kMaxPlayers];  // the step asked for, 0 none
+
+bool SehCanUseShop(void* player) {
+  __try {
+    return CanUseItemShop(player);
+  } __except (SehNote(GetExceptionInformation(), "shop check")) {
+    return false;
+  }
+}
+
+// The newest step undone: a purchase as its slot's own refund (UndoSale, with the sale's checks and shop rules), a sale
+// by refund::TakeSaleBack under the same ones. The AA delta brings the slot and the gold to the clients.
+void ShopUndo(void* sim, unsigned index, const PlayerInfo& pi) {
+  const std::uint32_t want = g_undoWanted[index];
+  refund::Step s;
+  if (!refund::Newest(index, pi.player, &s) || s.seq != want || !s.kind) {
+    g_undoWanted[index] = 0;
+    Log("commands: player %u: undo of step %u: dropped (the newest is %u)", index, want, s.seq);
+    return;
+  }
+  if (!s.settled) return;  // the next tick asks again
+  g_undoWanted[index] = 0;
+  gms::ItemTransactionRequest r;
+  r.type = s.kind == 1 ? gms::kItemSell : gms::kItemPurchase;
+  r.item = s.item;
+  r.slot = static_cast<std::uint8_t>(s.slot);
+  const char* source = "undo button";
+  if (RulesRefused(sim, index, pi, r, source)) return;
+  const float goldBefore = SehWallet(pi.player).gold;
+  bool done = false;
+  if (s.kind == 1) {
+    done = UndoSale(sim, index, pi, r, source);
+  } else {
+    char text[1024] = "the shop is out of reach";
+    if (SehCanUseShop(pi.player)) done = refund::TakeSaleBack(pi.player, pi.object, index, text, sizeof text);
+    Log("commands: undo button player %u: %s: %s", index, s.name.c_str(), text);
+  }
+  if (!done) return;
+  matchrec::OnItemResult(index, source, r, r.slot, true, true, goldBefore, SehWallet(pi.player).gold);
+  matchstats::OnItem(index, r.type, r.item, true, s.kind == 1);  // a sale taken back counts as the item bought again
 }
 
 // ---- emotes and voice lines (D7b) -----------------------------------------------------------------------------------
@@ -1341,6 +1388,10 @@ bool Install(const Options& options) {
       g_opt.itemTransactions = false;
     }
   if (!g_opt.itemTransactions && refund::Enabled()) refund::Configure(false, 0);  // REFUND1: the undo needs them
+  if (refund::ShopEnabled() && !CodeMatches(0x00903300, kResetAbilityTimerBytes, sizeof kResetAbilityTimerBytes)) {
+    Log("commands: AbilityDataContainer's ResetAbilityTimer at 00903300 has other bytes; the Undo button off");
+    refund::ConfigureShop(false);
+  }
   const Check feedbackChecks[] = {
       {0x008F71D0, kSendClientFeedbackEventBytes, sizeof kSendClientFeedbackEventBytes,
        "GameSimulator_SendClientFeedbackEvent"},
@@ -2056,6 +2107,8 @@ void AfterTick(void* sim) {
         const ShopReach r = SehShopReach(sim, pi);
         refund::OnPosition(i, !r.dead, in == 1, r.distance);
       }
+      if (g_undoWanted[i]) ShopUndo(sim, i, pi);  // G15
+      refund::GiveKept(sim, i, pi.object);
       // RULES4a: Shop on Death's pass follows the same test (a death gives it, alive and out of reach takes it)
       if (in >= 0 && shoprules::Current().shop == gms::rules::ShopAccess::kOnDeath &&
           !bots::IsBotIndex(static_cast<int>(i))) {
@@ -2110,6 +2163,15 @@ void TakeEarlyAnswers(std::vector<Answer>* out) {
   g_answers.swap(rest);
 }
 
+bool NewestStep(void* sim, unsigned index, refund::Step* out) {
+  PlayerInfo pi;
+  return refund::ShopEnabled() && SehReadPlayer(sim, index, &pi) && refund::Newest(index, pi.player, out);
+}
+
+void RequestUndo(unsigned index, std::uint32_t seq) {
+  if (index < kMaxPlayers && refund::ShopEnabled()) g_undoWanted[index] = seq;
+}
+
 void FormatStats(char* buf, std::size_t size) {
   std::snprintf(buf, size,
                 "received %u (move %u, stop moving %u, ability %u, stop %u, attack-move %u, ping %u, other %u), queued "
@@ -2133,7 +2195,7 @@ void FormatStats(char* buf, std::size_t size) {
                 g_st.interacts, g_st.takeovers, g_st.moveDeferrals, g_st.attackMoveDeferrals, g_st.decideErrors,
                 g_st.queueLines, g_st.queueLinesDropped);
   // REFUND1: the sales taken as an undo, and the undo history's own counters
-  char undo[384];
+  char undo[512];
   refund::FormatStats(undo, sizeof undo);
   const std::size_t used = std::strlen(buf);
   if (used + 1 < size)

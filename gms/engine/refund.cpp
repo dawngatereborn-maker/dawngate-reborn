@@ -21,6 +21,7 @@ namespace refund {
 namespace {
 
 bool g_enabled = true;
+bool g_shop = false;  // G15: the Undo button
 int g_logLimit = 400;
 unsigned g_logged;
 gms::refund::Ledger g_ledger;
@@ -29,8 +30,19 @@ struct Stats {
   unsigned recorded = 0, notUndoable = 0, undone = 0, failed = 0, stale = 0;
   unsigned clearedLeft = 0, clearedChanged = 0;
   unsigned handedBack = 0, handBackFailed = 0;  // kill counts given back to Might (HandBack)
+  unsigned sales = 0, unsold = 0, clearedFight = 0;  // G15
 };
 Stats g_st;
+
+// G15: a returned item's counts, due once its passives have started
+constexpr unsigned long long kKeptDelayMs = 150;
+struct Due {
+  const gms::refund::KeptItem* item = nullptr;
+  gms::refund::Kept kept;
+  unsigned long long timerEnd = 0;  // Valor: its cooldown's end before the undo (sim ms)
+  unsigned long long atMs = 0;
+};
+Due g_due[gms::refund::kMaxPlayers];
 
 bool LogBudget() {
   ++g_logged;
@@ -115,6 +127,85 @@ bool SehUndo(void* player, void* asset, unsigned slot, void* readd, bool writePa
   }
 }
 
+// G15: the undo of a sale (refund.h). False on an exception.
+bool SehUnsell(void* player, void* asset, unsigned slot, const std::uint32_t* path, float gain, float* goldBefore,
+               float* goldAfter) {
+  __try {
+    *goldBefore = Field<float>(player, player::kAvailableGold);
+    PurchaseItem(player, asset, slot, 0);
+    char* it = static_cast<char*>(player) + player::kItems + slot * player::kItemSize;
+    if (Field<void*>(it, 0) == asset) {  // the item is back: only then its gold goes
+      Field<std::uint32_t>(it, player::kItemPath) = path[0];
+      Field<std::uint32_t>(it, player::kItemPath + 4) = path[1];
+      SetAvailableGold(player, *goldBefore - gain);
+    }
+    *goldAfter = Field<float>(player, player::kAvailableGold);
+    return true;
+  } __except (SehNote(GetExceptionInformation(), "undo of a sale")) {
+    return false;
+  }
+}
+
+float SehGold(void* player) {
+  __try {
+    return Field<float>(player, player::kAvailableGold);
+  } __except (SehNote(GetExceptionInformation(), "gold")) {
+    return 0;
+  }
+}
+
+// G15: an ability timer of the creature (nAbility.ResetAbilityTimer / IsTimerRunning: the container's second map,
+// 0x009031A0: node {id, +8 start, +0x10 end in sim ms}). False: never set.
+bool SehReadTimerEnd(void* object, std::uint32_t id, unsigned long long* end) {
+  __try {
+    char* c = object ? Field<char*>(object, obj::kAbilityData) : nullptr;
+    if (!c) return false;
+    char* map = c + container::kCooldowns2;
+    const unsigned buckets = Field<unsigned>(map, container::kMapBucketCount);
+    if (!buckets) return false;
+    for (char* node = Field<char**>(map, container::kMapBuckets)[id % buckets]; node;
+         node = Field<char*>(node, container::kCooldown2Next)) {
+      if (Field<std::uint32_t>(node, 0) != id) continue;
+      *end = Field<unsigned long long>(node, 0x10);
+      return true;
+    }
+    return false;
+  } __except (SehNote(GetExceptionInformation(), "timer read")) {
+    return false;
+  }
+}
+
+unsigned long long SehNowMs(void* sim) {
+  __try {
+    return GetTimeMs(sim);
+  } __except (SehNote(GetExceptionInformation(), "time")) {
+    return 0;
+  }
+}
+
+// The seat of a player's creature; -1 for anything else.
+int SehPlayerSeat(void* object) {
+  __try {
+    return object && Field<unsigned char>(object, gobj::kPlayerControlled)
+               ? static_cast<int>(Field<unsigned char>(object, gobj::kPlayerIndex))
+               : -1;
+  } __except (SehNote(GetExceptionInformation(), "hit target")) {
+    return -1;
+  }
+}
+
+// Starts it again with the seconds it had left, as the script's ResetAbilityTimer(id, object, seconds, true).
+bool SehSetTimer(void* object, std::uint32_t id, float seconds) {
+  __try {
+    char* c = object ? Field<char*>(object, obj::kAbilityData) : nullptr;
+    if (!c) return false;
+    ResetAbilityTimer(c, id, seconds, 1);
+    return true;
+  } __except (SehNote(GetExceptionInformation(), "timer reset")) {
+    return false;
+  }
+}
+
 // ---- the kill count's hand-back (gms::refund::HandBack) ------------------------------------------------------------
 
 // The creature's live (not ending) modifier instance whose script is `script`: its id, and its stack count in *stacks.
@@ -181,6 +272,60 @@ const char kHandBackChunk[] =
     "end\n"
     "return 'ok'\n";
 
+// G15: Strife's own kills and Might's, as its OnDealtDamage and Activate add them.
+const char kStrifeChunk[] =
+    "local t = %s\n"
+    "if type(t) ~= 'table' then return 'no table' end\n"
+    "if t.killCountMod == nil or t.previousKillCountModCounter == nil or UpdateHealthAndPowerBonuses_Strife == nil then "
+    "return 'not Strife' end\n"
+    "t[%d] = function(p)\n"
+    "  local v = %s\n"
+    "  local n, m = p.dgsimHandBack, p.dgsimHandBack2\n"
+    "  p.dgsimHandBack, p.dgsimHandBack2 = nil, nil\n"
+    "  if p.myObjectID == nil then return false end\n"
+    "  local function give(mod, count)\n"
+    "    if count == nil or count <= 0 then return end\n"
+    "    local id = nModifier.RequestModifier(p.myObjectID, p.myObjectID, mod, p.snapshot, p.rank, kZeroVector, nil)\n"
+    "    nModifier.SetStackCount(id, count)\n"
+    "  end\n"
+    "  give(v.killCountMod, n)\n"
+    "  give(v.previousKillCountModCounter, m)\n"
+    "  UpdateHealthAndPowerBonuses_Strife(p, v)\n"
+    "  return true\n"
+    "end\n"
+    "return 'ok'\n";
+
+// G15: Prosperity's minutes, as its Tick adds them. The Tick that started with the item waits its minute and then counts
+// one more without looking at the maximum again, so a full count is held one short: that minute sets the same full bonus.
+const char kProsperityChunk[] =
+    "local t = %s\n"
+    "if type(t) ~= 'table' then return 'no table' end\n"
+    "if t.stackCountMod == nil or t.healthPerStack == nil or t.maxStacks == nil then return 'not Prosperity' end\n"
+    "t[%d] = function(p)\n"
+    "  local v = %s\n"
+    "  local n = p.dgsimHandBack\n"
+    "  p.dgsimHandBack, p.dgsimHandBack2 = nil, nil\n"
+    "  if n == nil or n <= 0 or p.myObjectID == nil then return false end\n"
+    "  local id = nModifier.RequestModifier(p.myObjectID, p.myObjectID, v.stackCountMod, p.snapshot, p.rank, "
+    "kZeroVector, nil)\n"
+    "  nModifier.SetStackCount(id, n)\n"
+    "  p.currentStackCount = n\n"
+    "  if n >= v.maxStacks then p.currentStackCount = v.maxStacks - 1 end\n"
+    "  if nGameObject.GetHitPoints(p.myObjectID) < nGameObject.GetMaxHitPoints(p.myObjectID) then\n"
+    "    p.healthModID = nAttribute.AddHealthModifierWithoutHealing(p.myObjectID, v.healthPerStack * n, "
+    "nAttributeOp.kAdd)\n"
+    "  else\n"
+    "    p.healthModID = nAttribute.AddAttributeModifier(p.myObjectID, nAttributeType.MaxHealth, v.healthPerStack * n, "
+    "nAttributeOp.kAdd)\n"
+    "  end\n"
+    "  p.armorModID = nAttribute.AddAttributeModifier(p.myObjectID, nAttributeType.PhysicalDamageReduction, "
+    "v.armorPerStack * n, nAttributeOp.kAdd)\n"
+    "  p.mrModID = nAttribute.AddAttributeModifier(p.myObjectID, nAttributeType.MagicalDamageReduction, "
+    "v.mrPerStack * n, nAttributeOp.kAdd)\n"
+    "  return true\n"
+    "end\n"
+    "return 'ok'\n";
+
 void* g_aliasedState;  // the lua_State the alias was made on
 std::string g_aliasedPassive;
 
@@ -207,15 +352,15 @@ void* SehLuaState(void* sim) {
   }
 }
 
-bool AliasHandBack(void* sim, const char* passive, char* why, unsigned cap) {
+bool AliasHandBack(void* sim, const char* passive, char* why, unsigned cap, const char* format = kHandBackChunk) {
   void* L = SehLuaState(sim);
   if (!L) {
     std::snprintf(why, cap, "no lua_State");
     return false;
   }
   if (L == g_aliasedState && g_aliasedPassive == passive) return true;
-  std::string chunk(sizeof kHandBackChunk + 256, '\0');
-  const int len = std::snprintf(&chunk[0], chunk.size(), kHandBackChunk, passive, kHandBackKey, passive);
+  std::string chunk(std::strlen(format) + 257, '\0');
+  const int len = std::snprintf(&chunk[0], chunk.size(), format, passive, kHandBackKey, passive);
   if (len <= 0 || static_cast<std::size_t>(len) >= chunk.size()) {
     std::snprintf(why, cap, "chunk too long");
     return false;
@@ -228,7 +373,7 @@ bool AliasHandBack(void* sim, const char* passive, char* why, unsigned cap) {
 
 // p.dgsimHandBack = count in the instance's private table, then <passive>[kHandBackKey](_PRIVATETHREADTABLE) on its
 // thread. 1 called, 0 the call failed (a Lua error: GearsLua reports it), -1 no thread.
-int SehCallHandBack(void* sim, std::uint32_t instId, const char* passive, int count) {
+int SehCallHandBack(void* sim, std::uint32_t instId, const char* passive, int count, int count2 = 0) {
   __try {
     void* in = GetInstance(instId);
     if (!in || Field<unsigned char>(in, inst::kEndPending)) return -1;
@@ -246,6 +391,11 @@ int SehCallHandBack(void* sim, std::uint32_t instId, const char* passive, int co
     LuaPushString(L, "dgsimHandBack");
     LuaPushNumber(L, static_cast<float>(count));
     LuaSetTable(L, -3);
+    if (count2) {  // G15: Strife's second count
+      LuaPushString(L, "dgsimHandBack2");
+      LuaPushNumber(L, static_cast<float>(count2));
+      LuaSetTable(L, -3);
+    }
     LuaSetTop(L, top);
     GearsLuaArg param = {kGearsArgGlobalTable, "_PRIVATETHREADTABLE", {0, 0}};
     GearsLuaArg result = {kGearsArgBool, reinterpret_cast<const void*>(1), {0, 0}};
@@ -298,6 +448,12 @@ void Configure(bool enabled, int logLimit) {
 }
 
 bool Enabled() { return g_enabled; }
+
+void ConfigureShop(bool enabled) {
+  g_shop = enabled && g_enabled;
+  Log("refund: [host] shop_undo %d (the shop's Undo button: sales and purchases, newest first; a fight ends it)", g_shop);
+}
+bool ShopEnabled() { return g_shop && g_enabled; }
 
 bool Any(unsigned index) { return g_enabled && g_ledger.Any(index); }
 
@@ -370,8 +526,135 @@ bool TryUndo(void* sim, void* player, void* object, unsigned index, void* asset,
   return true;
 }
 
-void AfterTransaction(void* player, unsigned index, std::uint8_t type, void* asset, unsigned slot, int cost,
-                      const Inventory& before, const Inventory& after) {
+gms::refund::Kept ReadKept(void* object, std::uint32_t item) {
+  gms::refund::Kept k;
+  const gms::refund::KeptItem* ki = ShopEnabled() ? gms::refund::FindKept(item) : nullptr;
+  for (int i = 0; ki && i < 2; ++i) {
+    int n = 0;
+    if (ki->stacks[i] && SehFindModifier(object, ki->stacks[i], &n)) k.stacks[i] = gms::refund::KeptCount(*ki, i, n);
+  }
+  return k;
+}
+
+bool Newest(unsigned index, void* player, Step* out) {
+  *out = Step{};
+  if (!ShopEnabled() || index >= static_cast<unsigned>(gms::refund::kMaxPlayers)) return false;
+  Inventory now;
+  if (!g_ledger.Any(index) || !ReadInventory(player, &now)) return true;
+  const Entry* e = g_ledger.Newest(index, now, &out->slot);
+  if (!e) return true;
+  out->kind = e->sale ? 2 : 1;
+  out->seq = e->seq;
+  out->item = e->sale ? e->before.item : e->after.item;
+  out->name = SehName(SehAsset(out->item));
+  out->vim = e->sale ? static_cast<int>(e->gain + 0.5f) : e->cost;
+  out->can = !e->sale || gms::refund::CheckUnsell(*e, now.slot[out->slot], SehGold(player)) ==
+                             gms::refund::UnsellCheck::kOk;
+  out->settled = !e->sale || GetTickCount64() - e->soldMs >= gms::refund::kSaleSettleMs;
+  out->refundSlots = g_ledger.RefundSlots(index);
+  return true;
+}
+
+bool TakeSaleBack(void* player, void* object, unsigned index, char* text, std::size_t n) {
+  std::snprintf(text, n, "nothing to undo");
+  Inventory before;
+  unsigned slot = 0;
+  if (!ShopEnabled() || !ReadInventory(player, &before)) return false;
+  const Entry* found = g_ledger.Newest(index, before, &slot);
+  if (!found || !found->sale) return false;
+  const Entry e = *found;
+  void* asset = SehAsset(e.before.item);
+  const gms::refund::UnsellCheck check = gms::refund::CheckUnsell(e, before.slot[slot], SehGold(player));
+  if (!asset || check != gms::refund::UnsellCheck::kOk) {
+    std::snprintf(text, n, "%s", !asset ? "the item's asset wasn't found"
+                                  : check == gms::refund::UnsellCheck::kShort ? "the sale's gold is already spent"
+                                                                              : "the slot changed");
+    return false;
+  }
+  Due due;
+  due.item = gms::refund::FindKept(e.before.item);
+  due.kept = e.kept;
+  if (due.item && due.item->kind == gms::refund::KeptKind::kTimer &&
+      !SehReadTimerEnd(object, gms::refund::kValorTimer, &due.timerEnd))
+    due.timerEnd = 0;
+  float goldBefore = 0, goldAfter = 0;
+  const bool ran = SehUnsell(player, asset, slot, e.before.path, e.gain, &goldBefore, &goldAfter);
+  Inventory after;
+  const bool read = ReadInventory(player, &after);
+  const bool ok = ran && read && gms::refund::UnsellTookEffect(e, after.slot[slot], goldBefore, goldAfter);
+  if (ok) {
+    g_ledger.Pop(index, slot);
+    ++g_st.unsold;
+    if (due.item) {
+      due.atMs = GetTickCount64() + kKeptDelayMs;
+      g_due[index] = due;
+    }
+  } else {
+    ++g_st.failed;
+    g_ledger.Clear(index, slot);
+  }
+  std::snprintf(text, n, "sale taken back: slot %u: %s -> %s, gold %.1f -> %.1f (the sale paid %.1f)%s", slot,
+                SlotText(before.slot[slot]).c_str(), read ? SlotText(after.slot[slot]).c_str() : "?", goldBefore,
+                goldAfter, e.gain,
+                ok ? "" : !ran ? "; MISMATCH: an exception in the steps" : "; MISMATCH: the slot or the gold differ");
+  return ok;
+}
+
+void GiveKept(void* sim, unsigned index, void* object) {
+  if (index >= static_cast<unsigned>(gms::refund::kMaxPlayers)) return;
+  Due& slot = g_due[index];
+  if (!slot.item || GetTickCount64() < slot.atMs) return;
+  const Due d = slot;
+  slot = Due{};
+  const gms::refund::KeptItem& k = *d.item;
+  if (k.kind == gms::refund::KeptKind::kTimer) {
+    const unsigned long long now = SehNowMs(sim);
+    if (!now || d.timerEnd <= now) return;  // the shield was ready before the sale, or is by now
+    const float left = static_cast<float>(d.timerEnd - now) / 1000.f;
+    const bool set = SehSetTimer(object, gms::refund::kValorTimer, left);
+    Log("refund: player %u: %s: its cooldown goes on, %.1f s left%s", index, k.passive, left, set ? "" : ": FAILED");
+    return;
+  }
+  const int a = d.kept.stacks[0], b = d.kept.stacks[1];
+  if (a <= 0 && b <= 0) return;
+  char why[96] = "";
+  const std::uint32_t inst = SehFindModifier(object, k.passive, nullptr);
+  const char* chunk = k.kind == gms::refund::KeptKind::kStrife       ? kStrifeChunk
+                      : k.kind == gms::refund::KeptKind::kProsperity ? kProsperityChunk
+                                                                     : kHandBackChunk;
+  int rc = -2, gotA = 0, gotB = 0;
+  if (!inst) {
+    std::snprintf(why, sizeof why, "the returned passive has no live instance");
+  } else if (AliasHandBack(sim, k.passive, why, sizeof why, chunk)) {
+    rc = SehCallHandBack(sim, inst, k.passive, a, b);
+    if (!SehFindModifier(object, k.stacks[0], &gotA)) gotA = 0;
+    if (k.stacks[1] && !SehFindModifier(object, k.stacks[1], &gotB)) gotB = 0;
+  }
+  const bool ok = rc == 1 && gotA == a && gotB == b;
+  if (ok) ++g_st.handedBack;
+  else ++g_st.handBackFailed;
+  Log("refund: player %u: %s: its count is back: %d and %d, wanted %d and %d (call %d%s%s)%s", index, k.passive, gotA,
+      gotB, a, b, rc, why[0] ? ", " : "", why, ok ? "" : "; MISMATCH");
+}
+
+void OnFight(void* target, int attackerSeat) {
+  if (!ShopEnabled() || attackerSeat < 0 || attackerSeat >= gms::refund::kMaxPlayers) return;
+  bool any = false;
+  for (unsigned i = 0; i < static_cast<unsigned>(gms::refund::kMaxPlayers) && !any; ++i) any = g_ledger.Any(i);
+  if (!any) return;  // nearly every hit of a match
+  const int victim = SehPlayerSeat(target);
+  if (victim < 0 || victim >= gms::refund::kMaxPlayers) return;
+  for (const int seat : {attackerSeat, victim}) {
+    const int n = g_ledger.ClearPlayer(static_cast<unsigned>(seat));
+    if (!n) continue;
+    g_st.clearedFight += static_cast<unsigned>(n);
+    if (LogBudget()) Log("refund: player %d fights player %d: %d history entr%s cleared", seat,
+                         seat == victim ? attackerSeat : victim, n, n == 1 ? "y" : "ies");
+  }
+}
+
+void AfterTransaction(void* player, unsigned index, std::uint8_t type, void* asset, unsigned slot, int cost, float gain,
+                      const gms::refund::Kept& kept, const Inventory& before, const Inventory& after) {
   (void)player;
   if (!g_enabled || index >= static_cast<unsigned>(gms::refund::kMaxPlayers)) return;
   if (type == gms::kItemPurchase) {
@@ -392,7 +675,21 @@ void AfterTransaction(void* player, unsigned index, std::uint8_t type, void* ass
     }
     return;
   }
-  const int n = g_ledger.OnOtherChange(index, before, after);
+  if (type == gms::kItemSell && ShopEnabled()) {
+    gms::refund::PurchaseFacts f;
+    f.spell = SehIsSpell(asset);
+    f.cheat = !f.spell && SehIsCheat(asset);
+    if (g_ledger.OnSale(index, slot, before, after, gain, f, GetTickCount64(), kept)) {
+      ++g_st.sales;
+      if (LogBudget())
+        Log("refund: player %u slot %u: sale recorded (paid %.1f, counts %d and %d): %s -> %s; history %u", index, slot,
+            gain, kept.stacks[0], kept.stacks[1], SlotText(before.slot[slot]).c_str(),
+            SlotText(after.slot[slot]).c_str(), static_cast<unsigned>(g_ledger.Depth(index, slot)));
+    }
+    return;
+  }
+  int n = g_ledger.OnOtherChange(index, before, after);
+  if (type == gms::kItemUse && ShopEnabled()) n += g_ledger.Clear(index, slot);  // an activatable item stays in its slot
   if (n) {
     g_st.clearedChanged += static_cast<unsigned>(n);
     if (LogBudget())
@@ -414,9 +711,10 @@ void OnPosition(unsigned index, bool alive, bool inReach, float distance) {
 void FormatStats(char* buf, std::size_t size) {
   std::snprintf(buf, size,
                 "undo: recorded %u, not undoable %u, undone %u (failed %u), plain sales after a stale history %u, "
-                "cleared by leaving %u, by a change %u; kill counts handed back %u (failed %u)",
+                "cleared by leaving %u, by a change %u, by a fight %u; sales recorded %u, taken back %u; counts handed back "
+                "%u (failed %u)",
                 g_st.recorded, g_st.notUndoable, g_st.undone, g_st.failed, g_st.stale, g_st.clearedLeft,
-                g_st.clearedChanged, g_st.handedBack, g_st.handBackFailed);
+                g_st.clearedChanged, g_st.clearedFight, g_st.sales, g_st.unsold, g_st.handedBack, g_st.handBackFailed);
 }
 
 }  // namespace refund

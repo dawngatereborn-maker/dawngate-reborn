@@ -1640,6 +1640,25 @@ class ServerMatch final : public gms::IMatch, public gms::check::IWorld {
     botLockMs_ = botLockMs;
   }
   void* Sim() const { return sim_; }
+  // G15: the shop's Undo button: a press from dgserver (the user's own seat), and after every tick what each human could
+  // undo now, for the button (hostctl sends it on a change)
+  void RequestUndo(std::int64_t user, std::int64_t seq) {
+    for (const auto& kv : players_)
+      if (static_cast<std::int64_t>(kv.second.user) == user && !kv.second.spectator && kv.second.index >= 0)
+        cmds::RequestUndo(static_cast<unsigned>(kv.second.index), static_cast<std::uint32_t>(seq));
+  }
+  void ReportUndo() {
+    if (!refund::ShopEnabled() || !hostctl::Active()) return;
+    std::vector<dggms::control::UndoStep> list;
+    for (const auto& kv : players_) {
+      refund::Step s;
+      if (kv.second.spectator || kv.second.index < 0 ||
+          !cmds::NewestStep(sim_, static_cast<unsigned>(kv.second.index), &s))
+        continue;
+      list.push_back({static_cast<std::int64_t>(kv.second.user), s.seq, s.kind, s.name, s.vim, s.can, s.refundSlots});
+    }
+    hostctl::UndoSteps(list);
+  }
   int PicksWritten() const { return picksWritten_; }
   // D8-live: the post-game's timings and rewards ([host] postgame_*, rewards), whether the world is replicated after the
   // end ([host] postgame_replicate), the session clock's zero (C1 02's server ms) and the seed of the rewards' base
@@ -4913,6 +4932,7 @@ bool GmsHostStart(void* sim, void* levelAsset, const char* levelName, unsigned s
     // REFUND1: a sale in the base after a purchase undoes it (refund.h)
     refund::Configure(co.itemTransactions && HostOptionInt("item_undo", 1) != 0,
                       HostOptionInt("item_undo_log_limit", 400));
+    refund::ConfigureShop(HostOptionInt("shop_undo", 0) != 0);  // G15: the shop's Undo button
     // RULES4a: the shop rules' test overrides ("" = startGame's rules)
     char rulesShop[32], rulesPool[32];
     HostOptionString("rules_shop", "", rulesShop, sizeof rulesShop);
@@ -5019,6 +5039,7 @@ void GmsHostPoll() {
       g->session->OnHelloVerdict(v.addr, static_cast<std::uint64_t>(v.user), v.ok);
     for (const auto& k : hostctl::TakeKicks()) g->session->KickUser(static_cast<std::uint64_t>(k.user), k.reason, k.bar);
     for (const auto& sp : hostctl::TakePauses()) cmds::SetPaused(g->match->Sim(), sp.paused);
+    for (const auto& u : hostctl::TakeUndos()) g->match->RequestUndo(u.user, u.seq);  // G15
     for (const auto& sk : hostctl::TakePerks()) {
       const std::vector<std::uint8_t> ab = DecodeHexBytes(sk.attrs);
       const std::vector<std::uint8_t> mb = DecodeHexBytes(sk.mods);
@@ -5107,7 +5128,10 @@ void GmsHostBeforeDelete() {
 void GmsHostFlush() {
   GmsHost* g = g_gms;
   if (!g) return;
-  if (cmds::Installed()) cmds::AfterTick(GetCurrentSim());
+  if (cmds::Installed()) {
+    cmds::AfterTick(GetCurrentSim());
+    g->match->ReportUndo();  // G15
+  }
   g->match->Flush(*g->session);
 }
 

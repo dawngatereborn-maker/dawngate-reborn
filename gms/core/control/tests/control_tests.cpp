@@ -1462,6 +1462,18 @@ static void TestHostControlLongLines(const std::string& examplesPath) {
         std::get<GMSUpdate>(m).wells[1].team == 2 && std::get<GMSUpdate>(m).wells[1].unlockSec == 237);
   CHECK(!Decode("{\"t\":\"reportGMSUpdate\",\"phase\":\"inGame\",\"elapsedMs\":1,\"players\":[],\"wells\":[{\"team\":\"x\"}]}",
                m, &err));
+  // G15: the shop's Undo button after the wells, before started, and the press (proto_test.go pins the same lines)
+  GMSUpdate un = sh;
+  un.undo.push_back(UndoStep{7, 12, 2, "Legendary_Strife.Item", 1950, true, 5});
+  const std::string unLine =
+      "{\"t\":\"reportGMSUpdate\",\"phase\":\"inGame\",\"elapsedMs\":5,\"players\":[7],\"shapers\":[{\"user\":7,"
+      "\"noun\":305419896}],\"undo\":[{\"user\":7,\"seq\":12,\"kind\":2,\"item\":\"Legendary_Strife.Item\",\"vim\":1950,"
+      "\"can\":true,\"slots\":5}],\"started\":true}";
+  CHECK_STR(Encode(un), unLine + "\n");
+  CHECK(Decode(unLine, m, &err) && std::get<GMSUpdate>(m).undo == un.undo);
+  CHECK(!Decode("{\"t\":\"reportGMSUpdate\",\"undo\":[{\"seq\":\"x\"}]}", m, &err));
+  CHECK_STR(Encode(UndoItem{7, 12}), "{\"t\":\"undoItem\",\"user\":7,\"seq\":12}\n");
+  CHECK(Decode("{\"t\":\"undoItem\",\"user\":7,\"seq\":12}", m, &err) && std::get<UndoItem>(m).seq == 12);
   CHECK(Decode("{\"t\":\"reportGMSUpdate\",\"shapers\":null}", m, &err) && std::get<GMSUpdate>(m).shapers.empty());
   CHECK(!Decode("{\"t\":\"reportGMSUpdate\",\"shapers\":[1]}", m, &err));
 

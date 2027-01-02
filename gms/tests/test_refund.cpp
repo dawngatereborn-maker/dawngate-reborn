@@ -254,3 +254,109 @@ GMS_TEST(RefundPlanShapes) {
   back.path[0] = 0;
   CHECK(!UndoTookEffect(deep, back, 100, 1300));
 }
+
+// G15: the shop's Undo button.
+namespace {
+constexpr std::uint32_t kStrifeItem = 0xDD1E0AE9;
+}  // namespace
+
+GMS_TEST(ShopUndoNewestFirst) {
+  Ledger l;
+  Inventory i0;
+  i0.slot[2] = S(kStrifeItem, 1, 0x1000, 0x2000);  // from an earlier visit
+  const Inventory i1 = With(i0, 0, S(kTime, 1));
+  CHECK(l.OnPurchase(3, 0, i0, i1, 420, {}));
+  Kept kept;
+  kept.stacks[0] = 17;
+  const Inventory i2 = With(i1, 2, Slot{});
+  CHECK(l.OnSale(3, 2, i1, i2, 1950, {}, 5000, kept));
+  const Inventory i3 = With(i2, 0, S(kMotion, 1, kTime));
+  CHECK(l.OnPurchase(3, 0, i2, i3, 480, {}));
+
+  unsigned slot = 99;
+  const Entry* e = l.Newest(3, i3, &slot);
+  CHECK(e && !e->sale);
+  CHECK_EQ(slot, 0u);
+  const std::uint32_t first = e->seq;
+  l.Pop(3, 0);  // Motion back to Time
+  e = l.Newest(3, i2, &slot);
+  CHECK(e && e->sale);
+  CHECK_EQ(slot, 2u);
+  CHECK(e->seq != first);  // a second press that still names Motion's step finds another one
+  CHECK_EQ(e->gain, 1950.0f);
+  CHECK_EQ(e->kept.stacks[0], 17);
+  CHECK(SameSlot(e->before, i0.slot[2]));
+  l.Pop(3, 2);
+  e = l.Newest(3, i1, &slot);
+  CHECK(e && !e->sale);
+  CHECK_EQ(e->cost, 420);
+  l.Pop(3, 0);
+  CHECK(l.Newest(3, i0, &slot) == nullptr);
+}
+
+GMS_TEST(ShopUndoSaleNeedsTheGoldAndTheSlot) {
+  Ledger l;
+  Inventory i0;
+  i0.slot[1] = S(kMotion, 1, kTime);
+  const Inventory i1 = With(i0, 1, Slot{});
+  CHECK(l.OnSale(0, 1, i0, i1, 630.5f, {}, 0, {}));
+  unsigned slot = 0;
+  const Entry* e = l.Newest(0, i1, &slot);
+  CHECK(e != nullptr);
+  CHECK(!PlanUndo(*e, i1.slot[1]).valid);  // never carried out as a purchase's undo
+  CHECK(CheckUnsell(*e, i1.slot[1], 630.5f) == UnsellCheck::kOk);
+  CHECK(CheckUnsell(*e, i1.slot[1], 630) == UnsellCheck::kShort);
+  CHECK(CheckUnsell(*e, S(kPower, 1), 9999) == UnsellCheck::kChanged);
+  CHECK(UnsellTookEffect(*e, i0.slot[1], 1000, 369.5f));
+  CHECK(!UnsellTookEffect(*e, i0.slot[1], 1000, 1000));
+  CHECK(!UnsellTookEffect(*e, S(kMotion, 1), 1000, 369.5f));  // the path is missing
+  // a purchase into the freed slot goes on top; the sale is next again once it is undone
+  const Inventory i2 = With(i1, 1, S(kPower, 1));
+  CHECK(l.OnPurchase(0, 1, i1, i2, 380, {}));
+  CHECK_EQ(l.RefundSlots(0), 2u);
+  CHECK(!l.Newest(0, i2, &slot)->sale);
+  l.Pop(0, 1);
+  CHECK_EQ(l.RefundSlots(0), 0u);
+  CHECK(l.Newest(0, i1, &slot)->sale);
+  // the slot changed behind the ledger's back: nothing to undo
+  CHECK(l.Newest(0, i2, &slot) == nullptr);
+  CHECK(!l.Any(0));
+}
+
+GMS_TEST(ShopUndoStackSales) {
+  Ledger l;
+  Inventory i3;
+  i3.slot[9] = S(kPotion, 3);
+  const Inventory i2 = With(i3, 9, S(kPotion, 2)), i1 = With(i3, 9, S(kPotion, 1));
+  CHECK(l.OnSale(0, 9, i3, i2, 20, {}, 0, {}));
+  // selling the next one is a plain sale and keeps the first step
+  CHECK(l.UndoFor(0, 9, kPotion, i2.slot[9]) == nullptr);
+  CHECK_EQ(l.Depth(0, 9), static_cast<std::size_t>(1));
+  CHECK(l.OnSale(0, 9, i2, i1, 20, {}, 0, {}));
+  CHECK_EQ(l.Depth(0, 9), static_cast<std::size_t>(2));
+  // a potion drunk ends them
+  CHECK_EQ(l.OnOtherChange(0, i1, With(i3, 9, Slot{})), 2);
+}
+
+GMS_TEST(ShopUndoNotRecorded) {
+  Ledger l;
+  Inventory i0;
+  i0.slot[6] = S(kBlink, 1);
+  i0.slot[0] = S(kTime, 1);
+  PurchaseFacts spell;
+  spell.spell = true;
+  CHECK(!l.OnSale(0, 6, i0, With(i0, 6, Slot{}), 0, spell, 0, {}));
+  CHECK(!l.OnSale(0, 0, i0, i0, 0, {}, 0, {}));                                           // nothing left the slot
+  CHECK(!l.OnSale(0, 0, i0, With(With(i0, 0, Slot{}), 6, Slot{}), 210, {}, 0, {}));       // two slots changed
+  CHECK(!l.Any(0));
+}
+
+GMS_TEST(ShopUndoKeptItems) {
+  const KeptItem* k = FindKept(kStrifeItem);
+  CHECK(k && k->kind == KeptKind::kStrife && k->stacks[1]);
+  CHECK_EQ(KeptCount(*k, 0, 401), 400);
+  CHECK_EQ(KeptCount(*k, 1, -1), 0);
+  CHECK(FindKept(kItemLegendaryValor)->kind == KeptKind::kTimer);
+  CHECK_EQ(FindKept(kItemLegendaryProsperity)->maxStacks[0], 10);
+  CHECK(FindKept(kTime) == nullptr);
+}

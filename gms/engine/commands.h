@@ -43,6 +43,7 @@
 #include <vector>
 
 #include "core/common/bytes.h"
+#include "refund.h"
 
 namespace cmds {
 
@@ -88,6 +89,13 @@ bool OnClientMessage(void* sim, unsigned index, std::uint8_t wire, const std::ui
 
 // the player's inventory (asset id and count per slot) for the strict check; false without a server player.
 bool ReadInventory(void* sim, unsigned index, std::uint32_t item[11], std::int32_t count[11]);
+
+// G15: the shop's Undo button: the player asks to undo the step `seq` (refund.h Step), carried out in the next
+// AfterTick, or once a sale has settled. A step that is no longer the newest is dropped.
+void RequestUndo(unsigned index, std::uint32_t seq);
+
+// The player's newest step (refund::Newest). False without the button or a server player.
+bool NewestStep(void* sim, unsigned index, refund::Step* out);
 
 // Every server tick after the time step, before the Lua scheduler: TickPlayer and the behavior tree for every player
 // with a creature.
