@@ -798,7 +798,19 @@ package {
                 return false;
             }
             own = "";
-            var ok:Object = ExternalInterface.call(it.t == 3 ? "MaxisItemShop.OnConsClicked" : "MaxisItemShop.OnItemClicked", r.id);
+            var fn:String = it.t == 3 ? "MaxisItemShop.OnConsClicked" : "MaxisItemShop.OnItemClicked";
+            var ok:Object = ExternalInterface.call(fn, r.id);
+            if (!ok) {
+                // The game says no to the item it still holds as its pick once it no longer offers it to buy (after a
+                // purchase, or with an owned item up to sell), and the click did nothing. It takes it again after another
+                for (var o:String in rows) {
+                    if (o != k && items[o] != null && (items[o].t == 3) == (it.t == 3)) {
+                        ExternalInterface.call(fn, rows[o].id);
+                        ok = ExternalInterface.call(fn, r.id);
+                        break;
+                    }
+                }
+            }
             if (ok) {
                 shop.ShowSelectedItem(String(r.assetID), String(r.icon));
                 sel = k;
