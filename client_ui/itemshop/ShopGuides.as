@@ -5,8 +5,9 @@
 // shop's own movie beside ShopRefund, ShopInfoPing and ShopBrowse.
 //
 // The frame (every tab; frame.png coordinates = the movie's):
-//  - the header (y 36-76): "Shop", the tabs Guides | Items | Consumables (Guides first, and the tab the shop opens
-//    on), ShopInfoPing's search box in the design's field, the game's close button;
+//  - the header: "Shop", under it the tabs Guides | Items | Consumables (y 81-120; Guides first, and the tab the shop
+//    opens on) and ShopInfoPing's search box in the design's field (narrower on Items' All page, beside Grid and
+//    Classic, which ShopBrowse draws), the game's close button;
 //  - the game's own Recommended row and its build dropdown, its Items / Consumables tab buttons, its item lists and
 //    Filters column, its purchase strip and warning line are hidden (ShopBrowse draws Items and Consumables);
 //  - the inventory (the game's own six item and two consumable slots, moved into the design's row with its "Items"
@@ -63,7 +64,6 @@ package {
     import flash.net.URLRequest;
     import flash.system.System;
     import flash.text.TextField;
-    import flash.text.TextFieldAutoSize;
     import flash.text.TextFieldType;
     import flash.text.TextFormat;
     import flash.utils.Dictionary;
@@ -71,6 +71,7 @@ package {
     import flash.utils.getQualifiedClassName;
     import flash.utils.getTimer;
     import flash.utils.getTimer;
+    import opendawngate.ShopKit;
     import opendawngate.Str;
     import opendawngate.ServerChannel;
 
@@ -85,13 +86,14 @@ package {
         private static const SEARCH_BOX:String = "__dgShopSearch";
         // the used part of the shop's atlas (ItemShopUI_I12.dds from 344,768), cut out by add_live_classes.py
         private static const ATLAS:String = "UI/Scaleform/HUD/dg/ShopCut.dds";
-        private static const A_TAB:Rectangle = new Rectangle(67, 58, 137, 33);
-        private static const A_TAB_ON:Rectangle = new Rectangle(207, 58, 134, 33);
-        private static const A_FIELD:Rectangle = new Rectangle(482, 58, 148, 33);
+        private static const A_TAB:Rectangle = new Rectangle(67, 57, 138, 34);
+        private static const A_TAB_ON:Rectangle = new Rectangle(206, 57, 136, 41);
+        private static const A_FIELD:Rectangle = new Rectangle(482, 57, 148, 31);
         private static const A_TEAL:Rectangle = new Rectangle(69, 96, 146, 32);
         private static const A_DARK:Rectangle = new Rectangle(368, 96, 149, 32);
         private static const A_FRAME:Rectangle = new Rectangle(67, 1, 56, 56);
         private static const A_VIM:Rectangle = new Rectangle(4, 208, 14, 22);
+        private static const A_FLAME:Rectangle = new Rectangle(7, 212, 9, 16); // the same without its glow
         private static const ROLE_ICON:Object = {hunter: "Role_Jungler", predator: "Role_Roamer", gladiator: "Role_Carry",
             tactician: "Role_Support"}; // UI/Icons/RolesIcons/textures
         // the display name the chat gives a Shaper -> its PlayerClass (AssetData PlayerClass nameLocaleKey)
@@ -131,8 +133,10 @@ package {
         // colours (the shop's and the design's)
         private static const WHITE:uint = 0xFFFFFF, LABEL:uint = 0xF2F2F2, DIM:uint = 0xA79F93, BODY:uint = 0xDDD5C5;
         private static const ACCENT:uint = 0x83F5EA, TEAL:uint = 0x3FB8B0, PRICE:uint = 0xEFE4C4, RED:uint = 0xE0201A;
-        private static const EDGE:uint = 0x5D5640, LINE:uint = 0x3D382E, VOTE:uint = 0x9FE0DA, NAME:uint = 0xEFE4C8;
+        private static const EDGE:uint = 0x5D5640, LINE:uint = 0x3D382E, VOTE:uint = 0x9FE0DA;
+        private static const KEY:uint = 0xECE6DA, VIM_RGB:uint = 0xFFD25E, SHORT_RGB:uint = 0xFF8F7F;
         private static const TIER_RGB:Array = [0x33CC00, 0x0066FF, 0x9933FF, 0xE9B44A];
+        private static const TIER_LINE:Array = [0x33CC00, 0x2F86FF, 0xA950FF, 0xE9B44A];
         private static const PRICE_GLOW:GlowFilter = new GlowFilter(0xFFC85A, 0.45, 4, 4, 1, 2);
         // the frame's bands
         private static const LIST_X:Number = 16, BODY_X:Number = 186, BODY_Y:Number = 166, BODY_W:Number = 552;
@@ -166,6 +170,7 @@ package {
         private var bar:Sprite = null, plate:Sprite = null, flame:DisplayObject = null, tip:Sprite = null;
         private var vimTf:TextField = null; // the vim total as the mock writes it (1,450); the game's own field is hidden
         private var vimArt:Array = null; // the game's own vim box art, hidden
+        private var lineY:Number = 0;
         private var barLine:TextField = null; // the bar's vim line, rewritten in place
         private var upPrices:Array = []; // [{k, pr, p, ok}], refreshed live as vim changes
         private var codeField:TextField = null, statusText:TextField = null;
@@ -295,15 +300,11 @@ package {
             bus = busOf(shop);
             head = new Sprite();
             addChild(head);
-            var title:TextField = txt(19, 0xE8DCB8);
-            title.text = "Shop";
-            title.x = 16;
-            title.y = 43;
-            title.width = 60;
+            var title:TextField = txt(21, 0xE6DCC0);
+            ShopKit.put(title, "Shop", 21, 0xE6DCC0, 14, 57);
             head.addChild(title);
-            searchArt = slice3(A_FIELD, 7, 210, 34);
-            searchArt.x = 361;
-            searchArt.y = 39;
+            searchArt = new Shape();
+            searchArt.y = 81;
             head.addChild(searchArt);
             tabs = new Sprite();
             head.addChild(tabs);
@@ -462,7 +463,7 @@ package {
                             publishNext(preHeld);
                             drawBar();
                             placeVim();
-                            awaySelection(tabNow == "guides" || offTab(tabNow));
+                            awaySelection(tabNow != "cons" || offTab(tabNow));
                         }
                     }
                 }
@@ -482,8 +483,8 @@ package {
                 barDrawn = "";
             }
             view.visible = t == "guides";
-            awaySelection(t == "guides" || offTab(t));
-            if (justOpened || frames % 15 == 0 || drawn == "") {
+            awaySelection(t != "cons" || offTab(t));
+            if (justOpened || frames % 15 == 0 || (drawn == "" && t == "guides")) {
                 if (bus.items != null) {
                     readRec();
                     var g:Object = guide();
@@ -686,16 +687,53 @@ package {
                 if (bg.visible) {
                     bg.visible = false; // our field art instead
                 }
+                placeField();
                 var tf:DisplayObject = box.getChildAt(1);
-                if (tf.x != 369 || tf.y != 45) {
-                    tf.x = 369;
-                    tf.y = 45;
-                    tf.width = 172;
+                if (Math.abs(tf.x - fieldX - 26) > 0.1 || Math.abs(tf.y - 88.3) > 0.1) {
+                    tf.x = fieldX + 26; // after the magnifier
+                    tf.y = 88.3;
+                    tf.width = FIELD_END - 26 - tf.x;
                 }
                 var cl:DisplayObject = box.getChildAt(2);
-                cl.x = 571 - 8 - cl.width;
-                cl.y = 39 + (34 - cl.height) / 2;
+                cl.x = FIELD_END - 8 - cl.width;
+                cl.y = 81 + (35 - cl.height) / 2;
             }
+        }
+
+        // The search field: up to 742, from beside Grid and Classic on Items' All page, from beside the tabs elsewhere.
+        private static const FIELD_END:Number = 742;
+        private var fieldX:Number = 0;
+        private function placeField():void {
+            var x:Number = bus.wide === false ? 522 : 410;
+            if (x == fieldX) {
+                return;
+            }
+            fieldX = x;
+            searchArt.x = x;
+            var g:Graphics = searchArt.graphics;
+            g.clear();
+            withAtlas(function (bd:BitmapData):void {
+                if (x != fieldX) {
+                    return;
+                }
+                g.clear();
+                ShopKit.nine(g, bd, A_FIELD, 4, 4, 4, 4, FIELD_END - x, 35);
+                // the magnifier: a ring, once round outside and back inside, and its handle
+                g.beginFill(0x8FA3A0);
+                g.moveTo(22, 16.5);
+                for (var i:int = 1; i <= 57; i++) {
+                    var a:Number = (i <= 28 ? i : 57 - i) * Math.PI / 14, r:Number = i <= 28 ? 5.5 : 3.5;
+                    g.lineTo(16.5 + r * Math.cos(a), 16.5 + r * Math.sin(a));
+                }
+                g.endFill();
+                g.beginFill(0x8FA3A0);
+                g.moveTo(20.7, 19.3);
+                g.lineTo(25.7, 24.3);
+                g.lineTo(24.3, 25.7);
+                g.lineTo(19.3, 20.7);
+                g.lineTo(20.7, 19.3);
+                g.endFill();
+            });
         }
 
         // the game's pieces the design keeps, in the design's places (once; the game doesn't move them again)
@@ -757,7 +795,7 @@ package {
             }
         }
 
-        // on Guides the side box is "This guide": the game's Current Selection moves out and comes back as it was. Kept per
+        // on Guides the side box is "This guide", on Items ShopBrowse's own: the game's Current Selection moves out and comes back as it was. Kept per
         // frame from where the game last put it, so a select made on Guides (Buy next) that makes the game place it again
         // can't leave it 4000 px off when the tab changes back.
         private var selBase:Object = {}, selPut:Object = {};
@@ -826,25 +864,40 @@ package {
 
         private function drawTabs():void {
             clear(tabs);
-            var x:Number = 76;
-            for each (var t:Array in [["guides", "Guides", 79], ["items", "Items", 70], ["cons", "Consumables", 118]]) {
-                var on:Boolean = tabNow == t[0];
+            var x:Number = 12;
+            for each (var t:Array in [["guides", "Guides"], ["items", "Items"], ["cons", "Consumables"]]) {
                 var b:Sprite = new Sprite();
                 b.x = x;
-                b.y = 39;
-                b.addChild(slice3(on ? A_TAB_ON : A_TAB, 8, Number(t[2]), 34));
-                var l:TextField = txt(14, on ? WHITE : LABEL, Number(t[2]), "center");
-                l.text = String(t[1]);
-                l.y = 8;
+                b.y = 81;
+                b.addChild(tabArt(tabNow == t[0]));
+                var l:TextField = txt(15, KEY);
+                ShopKit.put(l, String(t[1]), 15, tabNow == t[0] ? ACCENT : KEY, 128.66 / 2, 17.5, ShopKit.CENTER);
                 b.addChild(l);
                 button(b, tabPick(String(t[0])));
                 tabs.addChild(b);
-                x += Number(t[2]) + 4;
+                x += 132.66;
             }
         }
 
+        private static function tabArt(on:Boolean):Shape {
+            var s:Shape = new Shape();
+            s.graphics.beginFill(0, 0); // its size until the art is in
+            s.graphics.drawRect(0, 0, 128.66, 35);
+            s.graphics.endFill();
+            withAtlas(function (bd:BitmapData):void {
+                s.graphics.clear();
+                ShopKit.nine(s.graphics, bd, on ? A_TAB_ON : A_TAB, 8, 4, 8, 4, 128.66, on ? 39 : 35);
+            });
+            return s;
+        }
+
         private function tabPick(t:String):Function {
-            return function ():void { setTab(t); };
+            return function ():void {
+                if (t == "items" && tabNow == "items" && bus.home is Function) {
+                    bus.home(); // Items again: back to All
+                }
+                setTab(t);
+            };
         }
 
         // ---- the vim box ----
@@ -867,7 +920,7 @@ package {
             g.beginGradientFill(GradientType.LINEAR, [0x1D160C, 0x0C0905], [1, 1], [0, 255], m);
             g.drawRect(1, 1, 148, 22);
             g.endFill();
-            flame = vim(15);
+            flame = crop(A_FLAME, 13 * 9 / 16, 13);
             plate.addChild(flame);
             var f:TextField = shop.mcAvailGold as TextField;
             var p:DisplayObjectContainer = f.parent;
@@ -875,7 +928,7 @@ package {
         }
 
         // the flame and the number centred together in the box, the flame left of the number; the number is ours (the
-        // game's field stays, see-through, as the game writes it), with thousands commas, sized to the box
+        // game's field stays, hidden, as the game writes it), with thousands commas
         private function placeVim():void {
             var f:TextField = shop.mcAvailGold as TextField;
             if (f == null) {
@@ -883,28 +936,19 @@ package {
             }
             plate.visible = true;
             if (vimTf == null) {
-                var fmt:TextFormat = f.getTextFormat(0, Math.max(1, f.length));
-                vimTf = new TextField();
-                vimTf.embedFonts = f.embedFonts;
-                vimTf.selectable = false;
-                vimTf.autoSize = TextFieldAutoSize.LEFT;
-                vimTf.defaultTextFormat = new TextFormat(fmt.font, 16, 0xF4E9CF);
-                vimTf.filters = [new GlowFilter(0xEECD97, 0.4, 4, 4, 1, 2)];
-                noHit(vimTf);
+                vimTf = txt(17, 0xF4E9CF);
                 plate.addChild(vimTf);
             }
             var n:int = digits(f.text);
             var t:String = n < 0 ? f.text : commas(n);
-            if (vimTf.text != t) {
-                vimTf.text = t;
+            if (vimTf.text == t) {
+                return;
             }
-            var tw:Number = vimTf.textWidth;
-            var fw:Number = vimW(15);
-            var start:Number = (150 - (fw + 6 + tw)) / 2;
-            flame.x = start;
-            flame.y = (24 - 15) / 2;
-            vimTf.x = start + fw + 6 - 2;
-            vimTf.y = Math.round(12 - (vimTf.textHeight + 4) / 2);
+            var fw:Number = 13 * 9 / 16;
+            var w:Number = fw + 5 + ShopKit.put(vimTf, t, 17, 0xF4E9CF, 0, 12);
+            flame.x = (150 - w) / 2;
+            flame.y = 12 - 6.5 - 0.6;
+            vimTf.x += flame.x + fw + 5;
         }
 
         private static function commas(n:int):String {
@@ -1008,11 +1052,11 @@ package {
                     k = "";
                 }
             }
-            bus.barKey = k; // ShopBrowse's "Builds from" and "Builds into" rows belong to the item named here
-            var sig:String = [tabNow, k, head, label, ok, sell, inRefund, line == ""].join("|");
+            var rgb:uint = sell ? BODY : k != "" && !bus.price(k).ok ? SHORT_RGB : VIM_RGB;
+            var sig:String = [tabNow, k, head, label, ok, sell, inRefund, line == "", rgb].join("|");
             if (sig == barDrawn) {
                 if (barLine != null && barLine.text != line) {
-                    barLine.text = line; // only the vim line changed: no new parts
+                    fitted(barLine, line, 13, rgb, k != "" ? 688 : 620, lineY); // only the vim line changed
                 }
                 return;
             }
@@ -1023,7 +1067,7 @@ package {
             if (k == "" && head == "") {
                 return;
             }
-            var x:Number = 682;
+            var x:Number = 688;
             var barItem:MovieClip = null;
             if (k != "") {
                 var it:Object = bus.items[k];
@@ -1035,72 +1079,82 @@ package {
                     barItem.mAssetId = assetOf(k, it);
                 }
                 barItem.graphics.beginFill(0, 0.001);
-                barItem.graphics.drawRect(616, 644, 294, 64);
+                barItem.graphics.drawRect(616, 644, 286, 64);
                 barItem.graphics.endFill();
                 barItem.buttonMode = true;
                 barItem.mouseChildren = false;
                 var fr:Sprite = new Sprite();
-                fr.x = 618;
+                fr.x = 620;
                 fr.y = 649;
-                fr.graphics.beginFill(TIER_RGB[it != null ? it.t : 3]);
-                fr.graphics.drawRect(0, 0, 54, 54);
-                fr.graphics.endFill();
-                fr.graphics.beginFill(0);
-                fr.graphics.drawRect(2, 2, 50, 50);
-                fr.graphics.endFill();
-                var ic:Sprite = iconOf(k, 50);
-                ic.x = ic.y = 2;
+                var ic:Sprite = iconOf(k, 48 * 8 / 7); // its own rim (4 of 64 px) goes under the frame, as in ShopBrowse
+                ic.x = ic.y = 3 - 48 / 14;
                 fr.addChild(ic);
+                var edge:Shape = new Shape();
+                for each (var e:Array in [[-1, 1, 0x13130E], [0, 2, TIER_LINE[it != null ? it.t : 3]], [2, 1, 0]]) {
+                    ring(edge.graphics, e[0], e[0], 54 - 2 * e[0], 54 - 2 * e[0], e[1], uint(e[2]));
+                }
+                fr.addChild(edge);
                 barItem.addChild(fr);
                 bar.addChild(barItem);
             } else {
-                x = 618;
+                x = 620;
             }
             var barDst:DisplayObjectContainer = barItem != null ? barItem : bar;
-            // Keep Purchase, Buy next, Refund, and Sell aligned at the same y position and button design
-            var y:Number = head != "" && line != "" ? 645 : 646;
+            // the name and the vim line, or with a heading over them three closer lines; centred on the picture
+            var three:Boolean = head != "" && k != "" && line != "";
             if (head != "") {
-                var h:TextField = txt(13.5, BODY);
-                h.text = head;
-                h.x = x;
-                h.y = y;
-                h.width = 230;
-                barDst.addChild(h);
-                y += 17;
+                barText(barDst, head, 13, BODY, x, three ? 656.5 : k != "" ? 666.4 : 676);
             }
             if (k != "") {
-                var n:TextField = txt(15, NAME);
-                n.text = clip(nameOf(k), 28);
-                n.x = x;
-                n.y = y;
-                n.width = 230;
-                barDst.addChild(n);
-                y += 19;
+                barText(barDst, clip(nameOf(k), 28), 15, KEY, x, three ? 676 : head != "" ? 686.25 : line != "" ? 666.4 : 676);
             }
             if (line != "") {
-                var l:TextField = txt(13.5, BODY);
-                l.text = line;
-                l.x = x;
-                l.y = y;
-                l.width = 230;
-                barDst.addChild(l);
-                barLine = l;
+                lineY = three ? 695.5 : k == "" && head == "" ? 676 : 686.25;
+                barLine = barText(barDst, line, 13, rgb, x, lineY);
             }
             if (label != "") {
+                // Purchase, Buy next, Sell and Refund: one place, one look
                 var b:Sprite = new Sprite();
-                b.x = 917;
-                b.y = 646;
-                b.addChild(slice3(A_TEAL, 8, 83, 38));
-                var bl:TextField = txt(15, WHITE, 83, "center");
-                bl.text = label;
-                bl.y = 9;
+                b.x = 908;
+                b.y = 658;
+                ring(b.graphics, 0, 0, 92, 36, 1, 0x3F8F86); // (not under the gradient: the button is see-through when off)
+                var m:Matrix = new Matrix();
+                m.createGradientBox(90, 34, Math.PI / 2, 1, 1);
+                b.graphics.beginGradientFill(GradientType.LINEAR, [0x1F4A46, 0x122624], [1, 1], [0, 255], m);
+                b.graphics.drawRect(1, 1, 90, 34);
+                b.graphics.endFill();
+                var bl:TextField = txt(14, KEY);
+                ShopKit.put(bl, label, 14, KEY, 46, 18, ShopKit.CENTER);
                 b.addChild(bl);
-                b.alpha = ok ? 1 : 0.45;
+                b.alpha = ok ? 1 : 0.4;
                 if (ok && act != null) {
                     button(b, act);
                 }
                 bar.addChild(b);
             }
+        }
+
+        // a frame t thick inside the rectangle
+        private static function ring(g:Graphics, x:Number, y:Number, w:Number, h:Number, t:Number, rgb:uint):void {
+            for each (var r:Array in [[x, y, w, t], [x, y + h - t, w, t], [x, y + t, t, h - 2 * t], [x + w - t, y + t, t, h - 2 * t]]) {
+                g.beginFill(rgb);
+                g.drawRect(r[0], r[1], r[2], r[3]);
+                g.endFill();
+            }
+        }
+
+        // a line that would reach the button (x 908) gets smaller letters
+        private static function fitted(t:TextField, s:String, size:Number, rgb:uint, x:Number, y:Number):void {
+            while (ShopKit.put(t, s, size, rgb, x, y) > 900 - x && size > 9) {
+                size -= 0.5;
+            }
+        }
+
+        private static function barText(p:DisplayObjectContainer, s:String, size:Number, rgb:uint, x:Number, y:Number):TextField {
+            var t:TextField = txt(size, rgb);
+            fitted(t, s, size, rgb, x, y);
+            p.addChild(t);
+            return t;
         }
 
         private function priceLine(p:Object):String {
