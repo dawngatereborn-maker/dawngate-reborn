@@ -32,3 +32,9 @@ func PortraitFile(shaper string) string { return shaper + ".png" }
 
 // FontDir is the folder of the copied fonts beside a content file.
 func FontDir(contentFile string) string { return filepath.Join(filepath.Dir(contentFile), "fonts") }
+
+// LobbyArtDir is the operator's own folder beside a content file for the Discord lobby post's picture: header.jpg,
+// two fonts and avatars\<id as 8 hex digits>.png, each optional (scoreboard.LoadLobby). Nothing writes it.
+func LobbyArtDir(contentFile string) string {
+	return filepath.Join(filepath.Dir(contentFile), "lobbyart")
+}

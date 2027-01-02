@@ -169,6 +169,12 @@ func category(id string) (Category, bool) {
 	return Category{}, false
 }
 
+// OptionName is the name of category cat's option id ("Blind pick"), "" for none.
+func OptionName(cat, id string) string {
+	o, _ := option(cat, id)
+	return o.Name
+}
+
 // option returns category cat's option id.
 func option(cat, id string) (Option, bool) {
 	c, ok := category(cat)

@@ -1137,6 +1137,7 @@ func registerCustomGames(s *Server) {
 					"in its lobby; the draft's end starts the game)", gid)
 				r.Fail(ErrInvalidGameStateAction)
 				r.After(tell)
+				r.After(hg.lobbyPostChanged) // LOBBYPOST: they pick now
 				return nil
 			}
 			sg.Rules, sg.FillTeams = rl, fill

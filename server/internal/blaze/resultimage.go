@@ -18,10 +18,12 @@ import (
 const ResultImageName = "scoreboard.png"
 
 // ResultImage is what the picture shows: the rows (resultRows: teams 1 then 2, each in seat order) and the winning
-// team (1 or 2; 0 = no winner).
+// team (1 or 2; 0 = no winner). The card style's picture also has its headline ("Mortal Team won"), the kills and the
+// length ("32 to 20 in 32:10") and how it ended ("The Spirit Guardian fell"; "" unknown).
 type ResultImage struct {
-	Winner int
-	Rows   []ResultRow
+	Winner           int
+	Rows             []ResultRow
+	Title, Line, How string
 }
 
 // postImage draws the picture and posts the image style; without a renderer or when drawing fails it posts the text
