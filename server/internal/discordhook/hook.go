@@ -9,16 +9,19 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 // Defaults of Options.
 const (
 	DefaultQueueSize  = 32
-	DefaultTimeout    = 10 * time.Second
+	DefaultTimeout    = 10 * time.Second // for the connection
+	DefaultAnswerTime = time.Minute      // for the whole request: a slow Discord may still take the message
 	DefaultMaxBackoff = 5 * time.Minute
 )
 
@@ -37,11 +40,15 @@ var ErrClosed = errors.New("the webhook sender has stopped")
 // ErrDropped is the error of a post the full queue had no room for.
 var ErrDropped = errors.New("dropped: the webhook's queue is full")
 
+// ErrUnclear is the error of a post Discord got but never answered: it may be in the channel or not. It isn't sent
+// again, since a webhook can't look for it and the channel would show it twice.
+var ErrUnclear = errors.New("sent, but Discord gave no answer")
+
 // Options tune a Hook; the zero value is the server's.
 type Options struct {
 	// AllowLocal accepts an http:// URL on a loopback IPv4 address (a test aid: a local fake receiver).
 	AllowLocal bool
-	// Client sends the requests (nil: one with 10 s timeouts and no redirects).
+	// Client sends the requests (nil: one with 10 s to connect, a minute for the answer and no redirects).
 	Client *http.Client
 	// QueueSize is the most posts and edits waiting (0: 32); more are dropped and counted.
 	QueueSize int
@@ -108,6 +115,7 @@ type Ref struct {
 	err        error
 	next       *Message // the newest edit not sent yet
 	editQueued bool
+	lost       bool // the post may be in the channel, but its id is unknown: no edit, and no second post
 }
 
 func newRef() *Ref { return &Ref{done: make(chan struct{})} }
@@ -155,6 +163,16 @@ func (r *Ref) finish(id string, err error) {
 	}
 }
 
+// posted is finish for a post's own answer: one that may have arrived but has no id is lost.
+func (r *Ref) posted(id string, err error) {
+	if errors.Is(err, ErrUnclear) || (err == nil && id == "") {
+		r.mu.Lock()
+		r.lost = true
+		r.mu.Unlock()
+	}
+	r.finish(id, err)
+}
+
 // New checks url (CheckURL) and starts the hook's sender.
 func New(url string, o Options) (*Hook, error) {
 	if err := CheckURL(url, o.AllowLocal); err != nil {
@@ -191,8 +209,8 @@ func New(url string, o Options) (*Hook, error) {
 // the token elsewhere).
 func defaultClient() *http.Client {
 	tr := &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: (&net.Dialer{Timeout: DefaultTimeout}).DialContext,
-		TLSHandshakeTimeout: DefaultTimeout, ResponseHeaderTimeout: DefaultTimeout}
-	return &http.Client{Timeout: DefaultTimeout, Transport: tr,
+		TLSHandshakeTimeout: DefaultTimeout, ResponseHeaderTimeout: DefaultAnswerTime}
+	return &http.Client{Timeout: DefaultAnswerTime, Transport: tr,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
@@ -328,14 +346,14 @@ func (h *Hook) do(j *job) {
 			h.logf("discord %s: a post failed: %v", h.label, err)
 		}
 		h.open.set(id, m.Open)
-		j.ref.finish(id, err)
+		j.ref.posted(id, err)
 	case jobEdit:
 		j.ref.mu.Lock()
 		m := j.ref.next
 		j.ref.next, j.ref.editQueued = nil, false
-		id := j.ref.id
+		id, lost := j.ref.id, j.ref.lost
 		j.ref.mu.Unlock()
-		if m == nil {
+		if m == nil || lost {
 			return
 		}
 		*m = m.built()
@@ -356,10 +374,13 @@ func (h *Hook) do(j *job) {
 		nid, err := h.send(http.MethodPost, h.url+"?wait=true", *m)
 		if err != nil {
 			h.logf("discord %s: a post failed: %v", h.label, err)
+			if errors.Is(err, ErrUnclear) {
+				j.ref.posted("", err)
+			}
 			return
 		}
 		h.open.set(nid, m.Open)
-		j.ref.finish(nid, nil)
+		j.ref.posted(nid, nil)
 	case jobDelete:
 		id := j.ref.ID()
 		if id == "" {
@@ -429,7 +450,8 @@ func (h *Hook) send(method, u string, m Message) (string, error) {
 }
 
 // try sends one request, waiting for its turn (rate limit, back-off) and trying again after a 429 (up to 5 times)
-// or a network error or 5xx (up to 3 times); another 4xx is final. It returns the message id of Discord's answer.
+// or a network error or 5xx (up to 3 times); another 4xx is final. A new message that Discord got but didn't answer
+// isn't tried again (ErrUnclear). It returns the message id of Discord's answer.
 func (h *Hook) try(method, u string, m Message) (string, error) {
 	body, ctype, err := EncodeBody(m) // once: every retry sends the same bytes
 	if err != nil {
@@ -474,6 +496,12 @@ func (h *Hook) tryBody(method, u string, body []byte, ctype string) (string, err
 		case errors.As(err, &se) && se.code < 500:
 			h.backOff()
 			return "", err
+		case method == http.MethodPost && (errors.Is(err, ErrUnclear) || errors.As(err, &se) && se.code == http.StatusGatewayTimeout):
+			h.backOff()
+			if se != nil {
+				err = fmt.Errorf("%w (%w)", ErrUnclear, err)
+			}
+			return "", err
 		default:
 			failed++
 			h.backOff()
@@ -513,8 +541,14 @@ func (h *Hook) request(method, u string, body []byte, ctype string) (id string, 
 		req.Header.Set("Content-Type", ctype)
 	}
 	req.Header.Set("User-Agent", h.ua)
+	var sent atomic.Bool // the request went out: without an answer, Discord may have taken it
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		WroteHeaders: func() { sent.Store(true) }}))
 	resp, err := h.cl.Do(req)
 	if err != nil {
+		if sent.Load() {
+			return "", 0, fmt.Errorf("%w (%w)", ErrUnclear, cleanErr(err))
+		}
 		return "", 0, cleanErr(err)
 	}
 	defer resp.Body.Close()
