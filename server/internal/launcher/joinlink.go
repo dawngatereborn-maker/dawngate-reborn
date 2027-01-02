@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"dawngate/server/internal/discord"
 	"dawngate/server/internal/setup"
 )
 
@@ -62,6 +63,40 @@ func LeaveJoinLink(exeDir, link string, now time.Time) error {
 	return leaveJoinCode(setup.Layout{Root: Resolve(exeDir, clientFolder(ccfg, scfg))}, code, now)
 }
 
+// ListenForJoin takes Discord's Join while the launcher's window is open and the game doesn't run yet: Discord starts
+// this program for a Join and holds it for 180 seconds only, and the game's own connection to Discord begins with the
+// game, which is later than that when the player updates or doesn't press Play at once. The secret is left for the
+// front like a link's code. onJoin runs after that. It returns the function that ends it (nil with Discord or Join off).
+func ListenForJoin(exeDir string, logf func(string, ...any), onJoin func()) func() {
+	ccfg, _ := ReadConfig(filepath.Join(exeDir, ClientConfigName))
+	scfg, _ := ReadConfig(filepath.Join(exeDir, ServerConfigName))
+	dc, err := discordSetting("", ccfg, false, discordEnv)
+	if err != nil {
+		return nil
+	}
+	if on, _, err := discordJoinSetting("", ccfg, dc); err != nil || !on {
+		return nil
+	}
+	l := setup.Layout{Root: Resolve(exeDir, clientFolder(ccfg, scfg))}
+	p := discord.New(discord.Options{AppID: dc.appID, Pid: os.Getpid(), Dial: listenDial(dc.pipes), Logf: logf,
+		OnJoin: func(secret string) {
+			if _, err := parseJoinSecret(secret); err != nil {
+				logf("discord: a Join that can't be used: %v", err)
+				return
+			}
+			if err := leaveJoinCode(l, secret, time.Now()); err != nil {
+				logf("discord: the Join wasn't kept: %v", err)
+				return
+			}
+			onJoin()
+		}})
+	return p.Close
+}
+
+// listenDial is discord.DialPipes (the tests replace it).
+var listenDial = discord.DialPipes
+
+// leaveJoinCode leaves a link's code, or a Discord join secret, for the front.
 func leaveJoinCode(l setup.Layout, code string, now time.Time) error {
 	if err := os.MkdirAll(l.Root, 0o755); err != nil {
 		return err
@@ -82,7 +117,7 @@ func leaveJoinCode(l setup.Layout, code string, now time.Time) error {
 	return nil
 }
 
-// takeJoinLink takes the code left in l, and when it was left ("": none, or too old, or not a code).
+// takeJoinLink takes the code or join secret left in l, and when it was left ("": none, too old, or neither).
 func takeJoinLink(l setup.Layout, now time.Time) (string, time.Time) {
 	p := filepath.Join(l.Root, joinLinkFile)
 	st, err := os.Lstat(p)
@@ -90,7 +125,7 @@ func takeJoinLink(l setup.Layout, now time.Time) (string, time.Time) {
 		return "", time.Time{}
 	}
 	var b []byte
-	if st.Size() <= 64 {
+	if st.Size() <= discord.MaxSecret {
 		if b, err = os.ReadFile(p); err != nil {
 			return "", time.Time{} // being replaced: the next look
 		}
@@ -99,7 +134,10 @@ func takeJoinLink(l setup.Layout, now time.Time) (string, time.Time) {
 		return "", time.Time{}
 	}
 	code, age := string(b), now.Sub(st.ModTime())
-	if !validJoinCode(code) || age > joinPendingTTL || age < -time.Minute {
+	if _, err := parseJoinSecret(code); err != nil && !validJoinCode(code) {
+		return "", time.Time{}
+	}
+	if age > joinPendingTTL || age < -time.Minute {
 		return "", time.Time{}
 	}
 	return code, st.ModTime()
@@ -111,7 +149,9 @@ func (f *Front) joinLinkLoop() {
 	tick := time.NewTicker(joinLinkEvery)
 	defer tick.Stop()
 	for {
-		if code, at := takeJoinLink(f.Layout, f.Now()); code != "" {
+		if code, at := takeJoinLink(f.Layout, f.Now()); code != "" && !validJoinCode(code) {
+			f.discordJoinSecret(code, at)
+		} else if code != "" {
 			f.logf("discord join: a Join from a lobby post's link")
 			f.join.mu.Lock()
 			f.join.pending = &pendingJoin{s: joinSecret{Code: code}, link: true, at: at}

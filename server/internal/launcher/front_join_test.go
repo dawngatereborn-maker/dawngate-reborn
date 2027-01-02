@@ -321,8 +321,11 @@ func TestFrontDiscordJoin(t *testing.T) {
 	}
 	waitLog(t, serverLog, "issueJoinCode by", 0)
 
-	// B: the Join before its login: the server added with its key, preselected
-	fb.DiscordJoinSecret(a.JoinSecret)
+	// B: the Join before its login, taken by the launcher's window before the game ran (ListenForJoin): the server added
+	// with its key, preselected
+	if err := leaveJoinCode(lb, a.JoinSecret, time.Now()); err != nil {
+		t.Fatal(err)
+	}
 	deadline := time.Now().Add(5 * time.Second)
 	for fb.preselected() == "" && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)

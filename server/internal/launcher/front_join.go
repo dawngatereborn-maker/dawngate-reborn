@@ -263,7 +263,10 @@ func (f *Front) wakeJoin() {
 
 // DiscordJoinSecret takes a friend's Join from Discord (the app's ACTIVITY_JOIN): kept until the player is logged in
 // on its server.
-func (f *Front) DiscordJoinSecret(secret string) {
+func (f *Front) DiscordJoinSecret(secret string) { f.discordJoinSecret(secret, f.Now()) }
+
+// discordJoinSecret is DiscordJoinSecret for a Join clicked at at (the launcher's window took it before the game ran).
+func (f *Front) discordJoinSecret(secret string, at time.Time) {
 	if !f.DiscordJoin {
 		f.logf("discord join: a Join from Discord, but discord_join is off (ignored)")
 		return
@@ -283,7 +286,7 @@ func (f *Front) DiscordJoinSecret(secret string) {
 	}
 	f.logf("discord join: a Join from Discord for %s (key %s)", net.JoinHostPort(s.Address, strconv.Itoa(s.Port)), s.Pin.Fingerprint())
 	f.join.mu.Lock()
-	f.join.pending = &pendingJoin{s: s, at: f.Now()}
+	f.join.pending = &pendingJoin{s: s, at: at}
 	f.join.mu.Unlock()
 	f.wakeJoin()
 }

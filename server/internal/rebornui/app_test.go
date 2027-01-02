@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -591,5 +592,28 @@ func TestAccountLifecycleOverHTTPS(t *testing.T) {
 	b.verifySavedAccount(context.Background())
 	if b.State().Account != "" || b.savedAccount().Token != "" {
 		t.Fatalf("verifySavedAccount did not clear revoked token: %q %+v", b.State().Account, b.savedAccount())
+	}
+}
+
+// Discord's Join goes to the window while the game doesn't run, and to the game while it does.
+func TestListensForJoinOutsideTheGame(t *testing.T) {
+	b := setupBench(t, "game", true)
+	var on, off atomic.Int32
+	b.listen = func() func() { on.Add(1); return func() { off.Add(1) } }
+	b.listenForJoin(true)
+	b.listenForJoin(true)
+	b.Start()
+	b.idle(phReady)
+	if on.Load() != 1 || off.Load() != 0 {
+		t.Fatalf("before: %d on, %d off", on.Load(), off.Load())
+	}
+	b.Play()
+	b.until("stopped listening", func(s State) bool { return s.Phase == phInGame && off.Load() == 1 })
+	b.put(b.dir, "endgame", "")
+	b.until("listening again", func(State) bool { return on.Load() == 2 })
+	b.idle(phReady)
+	b.listenForJoin(false)
+	if off.Load() != 2 {
+		t.Errorf("after: %d off", off.Load())
 	}
 }

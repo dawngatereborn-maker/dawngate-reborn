@@ -2,6 +2,7 @@ package launcher
 
 import (
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,10 +12,12 @@ import (
 	"time"
 
 	"dawngate/server/internal/blaze"
+	"dawngate/server/internal/discord"
 	"dawngate/server/internal/fire"
 	"dawngate/server/internal/golden"
 	"dawngate/server/internal/setup"
 	"dawngate/server/internal/tdf"
+	"dawngate/server/internal/tunnel"
 )
 
 func TestJoinLink(t *testing.T) {
@@ -187,5 +190,51 @@ func TestRegisterLinksAtLauncherStart(t *testing.T) {
 		if got := realProgram(in); got != want {
 			t.Errorf("%s: %s", in, got)
 		}
+	}
+}
+
+// Discord starts the launcher for a Join and hands the secret over at once: the window keeps it for the game.
+func TestListenForJoin(t *testing.T) {
+	orig := listenDial
+	t.Cleanup(func() { listenDial = orig })
+	secret := joinSecret{Address: "play.example.org", Port: tunnel.DefaultPort, Code: strings.Repeat("c", 22)}.String()
+	listenDial = func([]string) discord.Dialer {
+		return func() (discord.Conn, string, error) {
+			c, app := net.Pipe()
+			go func() { // Discord: READY, the subscription's answer, then a broken Join and a good one
+				buf := make([]byte, 4096)
+				app.Read(buf)
+				discord.WriteFrame(app, discord.OpFrame, map[string]any{"cmd": "DISPATCH", "evt": "READY"})
+				app.Read(buf)
+				discord.WriteFrame(app, discord.OpFrame, map[string]any{"cmd": "SUBSCRIBE", "nonce": "1"})
+				for _, s := range []string{"dg1/nonsense", secret} {
+					discord.WriteFrame(app, discord.OpFrame, map[string]any{"cmd": "DISPATCH", "evt": "ACTIVITY_JOIN", "data": map[string]any{"secret": s}})
+				}
+				io.Copy(io.Discard, app)
+			}()
+			return c, "test", nil
+		}
+	}
+	dir := t.TempDir()
+	joined := make(chan bool, 4)
+	stop := ListenForJoin(dir, t.Logf, func() { joined <- true })
+	if stop == nil {
+		t.Fatal("not listening")
+	}
+	select {
+	case <-joined:
+	case <-time.After(10 * time.Second):
+		t.Fatal("no Join")
+	}
+	stop()
+	if got, _ := takeJoinLink(setup.Layout{Root: filepath.Join(dir, DefaultFolder)}, time.Now()); got != secret || len(joined) != 0 {
+		t.Errorf("kept %q, %d more", got, len(joined))
+	}
+	os.WriteFile(filepath.Join(dir, ClientConfigName), []byte("discord_join = off\n"), 0o600)
+	if ListenForJoin(dir, t.Logf, func() {}) != nil {
+		t.Error("listens with Join off")
+	}
+	if _, err := parseJoinLink(JoinLinkScheme + "://join/" + secret); err == nil {
+		t.Error("a web page's link can hand over a whole secret")
 	}
 }

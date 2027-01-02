@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"dawngate/server/internal/launcher"
 	"dawngate/server/internal/rebornui/appwin"
 )
 
@@ -101,9 +102,12 @@ func Run(ver string) {
 		return
 	}
 	win.open(p, app, filepath.Join(app.dataDir(), "launcher", "webview"))
+	app.listen = func() func() { return launcher.ListenForJoin(dir, logf, win.show) }
+	app.listenForJoin(true)
 	go app.feeds()
 	go app.Start()
 	<-app.done
+	app.listenForJoin(false)
 	win.close()
 	logf("closed")
 }

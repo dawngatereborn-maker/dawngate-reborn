@@ -81,6 +81,24 @@ type App struct {
 	once sync.Once
 
 	net *client
+
+	listen     func() func() // starts taking Discord's Join (launcher.ListenForJoin); nil: never
+	joinMu     sync.Mutex
+	stopListen func()
+}
+
+// listenForJoin takes a friend's Join from Discord while the game doesn't run; the game's own connection to Discord
+// does it then.
+func (a *App) listenForJoin(on bool) {
+	a.joinMu.Lock()
+	defer a.joinMu.Unlock()
+	switch {
+	case on && a.listen != nil && a.stopListen == nil:
+		a.stopListen = a.listen()
+	case !on && a.stopListen != nil:
+		a.stopListen()
+		a.stopListen = nil
+	}
 }
 
 func newApp(dir string, run runner, win window, logf func(string, ...any)) *App {
@@ -315,7 +333,11 @@ func (a *App) Play() error {
 			started = true
 			a.set(func(s *State) { s.Phase, s.Text, s.Detail, s.Pct = phInGame, "Dawngate is running", "", -1 })
 			a.win.gameStarted(pid)
+			a.listenForJoin(false)
 		})
+		if started {
+			a.listenForJoin(true)
+		}
 		switch {
 		case err != nil:
 			a.failed(err.Error())
