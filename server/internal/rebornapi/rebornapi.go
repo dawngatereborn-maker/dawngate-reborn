@@ -93,6 +93,7 @@ type Config struct {
 	Store       *store.Store
 	Status      func() Status
 	Live        func() LiveStatus
+	Join        *Join                     // the join page of the Discord lobby post's button; nil: none
 	Friends     func(userID int64) []byte // the player's friends as JSON, for the launcher; nil: none
 	EndSessions func(userID int64)
 	Logf        func(format string, a ...any)
@@ -198,6 +199,10 @@ func Start(cfg Config) (*Server, error) {
 	mux.HandleFunc("/api/friends", s.handleFriends)
 	mux.HandleFunc("/api/account/password", s.handlePassword)
 
+	if cfg.Join != nil {
+		mux.HandleFunc("/join/", s.handleJoin)
+	}
+
 	s.http = &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -293,19 +298,21 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-func (s *Server) allowAuth(r *http.Request) bool {
-	host := clientIP(r)
+func (s *Server) allowAuth(r *http.Request) bool { return s.allow(clientIP(r), 30) }
+
+// allow counts one request of key and says whether it is within limit a minute.
+func (s *Server) allow(key string, limit int) bool {
 	now := time.Now()
 	cutoff := now.Add(-time.Minute)
 	s.rateMu.Lock()
 	defer s.rateMu.Unlock()
-	ent := s.rates[host]
+	ent := s.rates[key]
 	if ent == nil {
 		if len(s.rates) > 2048 {
 			s.rates = map[string]*rateEntry{}
 		}
 		ent = &rateEntry{}
-		s.rates[host] = ent
+		s.rates[key] = ent
 	}
 	kept := ent.times[:0]
 	for _, t := range ent.times {
@@ -313,7 +320,7 @@ func (s *Server) allowAuth(r *http.Request) bool {
 			kept = append(kept, t)
 		}
 	}
-	if len(kept) >= 30 {
+	if len(kept) >= limit {
 		ent.times = kept
 		return false
 	}

@@ -35,7 +35,7 @@ func TestConfigFiles(t *testing.T) {
 		"web_email": "", "web_proxy": "off", "client_package": "off", "folder": "Dawngate-Data",
 		"zip": "", GameSourcesKey: "", "server_flags": "",
 		"discord_webhook": "", "discord_webhook_queue": "", "discord_webhook_result": "", "discord_webhook_server": "", "discord_webhook_lobby": "", "discord_queue_ping": "",
-		"discord_lobby_style": "card", "discord_ping_cooldown": "15m", "discord_ping_min_wait": "30s", "discord_queue_edit": "on", "discord_names": "on",
+		"discord_lobby_style": "card", "discord_lobby_join": "", "discord_ping_cooldown": "15m", "discord_ping_min_wait": "30s", "discord_queue_edit": "on", "discord_names": "on",
 		"discord_result_modes": "pvp,custom", "discord_result_style": "text", "online_count": "on", "online_count_every": "30s",
 		"chat_rooms": "General, Looking for group, Matchmaking:queue:open", "match_history_names": "on",
 		"match_record": "off", "rating_leaderboard": "on", "show_rating": "on", ServeMapsKey: "on", "issues": "off",

@@ -180,6 +180,36 @@ type joinCode struct {
 	holders []int64
 }
 
+// publicHolder is the holder of a code the server itself gave out for a public lobby (the Discord post's Join button,
+// discordlobby.go): no persona has this id. Such a code lives as long as the lobby is one anyone may join.
+const publicHolder = 0
+
+// held says whether one of a code's holders still counts: a member of the target, or the server.
+func held(holders, members []int64) bool {
+	return slices.ContainsFunc(holders, func(id int64) bool { return id == publicHolder || slices.Contains(members, id) })
+}
+
+// publicJoinCode gives game gid's lobby a code for anyone ("" when it isn't a public custom game with a free seat).
+func (s *Server) publicJoinCode(gid int64) string {
+	t := joinTarget{JoinTargetGame, gid}
+	s.sweepJoinCodes()
+	st, ok := s.joinStateOf(t)
+	if !ok || st.why != JoinOK || st.kind != JoinKindCustomGame {
+		return ""
+	}
+	return s.joins.issue(t, publicHolder, st)
+}
+
+// publicLobby is the game a public code stands for; false for any other code (a member's own code for friends says
+// nothing to a stranger's browser).
+func (s *Server) publicLobby(code string) (int64, bool) {
+	t, holders, ok := s.joins.lookup(code)
+	if !ok || t.kind != JoinTargetGame || !slices.Contains(holders, publicHolder) {
+		return 0, false
+	}
+	return t.id, true
+}
+
 // serverInvite is an invite the server sent in an inviter's name; the joiner's answer to it is dropped.
 type serverInvite struct {
 	joiner, inviter, number, answerType int64
@@ -308,7 +338,7 @@ func (j *joinCodes) issue(target joinTarget, member int64, st joinState) string 
 	j.initLocked()
 	jc := j.byTarget[target]
 	if jc != nil {
-		jc.holders = slices.DeleteFunc(jc.holders, func(id int64) bool { return !slices.Contains(st.members, id) })
+		jc.holders = slices.DeleteFunc(jc.holders, func(id int64) bool { return !held([]int64{id}, st.members) })
 		if len(jc.holders) == 0 {
 			delete(j.byCode, jc.code)
 			jc = nil
@@ -368,7 +398,7 @@ func (s *Server) sweepJoinCodes() {
 		if !live {
 			continue
 		}
-		if !ok || st.final || !slices.ContainsFunc(holders, func(id int64) bool { return slices.Contains(st.members, id) }) {
+		if !ok || st.final || !held(holders, st.members) {
 			s.joins.revoke(t)
 		}
 	}
@@ -544,7 +574,7 @@ func (s *Server) redeemJoinCode(joiner int64, code string) (JoinCodeRedeemed, []
 	out := JoinCodeRedeemed{ID: t.id}
 	st, ok := s.joinStateOf(t)
 	out.Kind = st.kind
-	if !ok || !slices.ContainsFunc(holders, func(id int64) bool { return slices.Contains(st.members, id) }) {
+	if !ok || !held(holders, st.members) {
 		s.joins.revoke(t)
 		out.Reason = JoinGone
 		return out, nil
