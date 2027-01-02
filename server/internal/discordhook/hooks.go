@@ -12,6 +12,7 @@ package discordhook
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -79,6 +80,9 @@ type Settings struct {
 	// LobbyStyle is how a lobby is posted: StyleCard (a picture of both teams, with names and times) or
 	// StyleText (one line). "" counts as StyleCard.
 	LobbyStyle string
+	// LobbyJoin is the public address the join page is under ("https://example.org/reborn-api": the page is
+	// <LobbyJoin>/join/<code>); "" = no Join button.
+	LobbyJoin string
 	// AllowLocal accepts http://127.x.x.x webhook URLs (a test aid: a local fake receiver).
 	AllowLocal bool
 }
@@ -104,6 +108,19 @@ func ParseLobbyStyle(s string) (string, error) {
 		return v, nil
 	}
 	return "", fmt.Errorf("%q: use card or text", strings.TrimSpace(s))
+}
+
+// ParseLobbyJoin checks the join page's address: https, without a query; a slash at its end is dropped.
+func ParseLobbyJoin(s string) (string, error) {
+	s = strings.TrimRight(strings.TrimSpace(s), "/")
+	if s == "" {
+		return "", nil
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || len(s) > 300 {
+		return "", errors.New("use an https address such as https://example.org/reborn-api")
+	}
+	return s, nil
 }
 
 // ParseStyle reads a result style: text, image or card.

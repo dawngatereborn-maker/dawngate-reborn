@@ -1,6 +1,7 @@
 package discordhook
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -85,5 +86,19 @@ func TestDelete(t *testing.T) {
 	rs := rc.requests()
 	if len(rs) != 3 || rs[2].Method != http.MethodDelete || !strings.HasSuffix(rs[2].Path, "/messages/77") || rs[2].Raw != "" {
 		t.Errorf("%+v", rs)
+	}
+}
+
+func TestParseLobbyJoin(t *testing.T) {
+	if v, err := ParseLobbyJoin(" https://example.org/reborn-api/ "); err != nil || v != "https://example.org/reborn-api" {
+		t.Errorf("%q %v", v, err)
+	}
+	for _, bad := range []string{"http://example.org", "example.org", "https://", "https://u:p@example.org", "https://example.org/?a=b", "dawngatereborn://join"} {
+		if _, err := ParseLobbyJoin(bad); err == nil {
+			t.Error(errors.New(bad + " accepted"))
+		}
+	}
+	if _, err := ParseLobbyStyle("image"); err == nil {
+		t.Error("image accepted")
 	}
 }

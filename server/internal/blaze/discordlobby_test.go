@@ -205,6 +205,7 @@ func TestDiscordLobbyCard(t *testing.T) {
 		drawn = append(drawn, p)
 		return []byte("jpeg"), nil
 	}}}
+	r.d.card.code = func(int64) string { return "CODE1" }
 	h := &cardHook{}
 	r.d.hook = h
 	view := func(n int) LobbyView {
@@ -239,6 +240,11 @@ func TestDiscordLobbyCard(t *testing.T) {
 	next := func(v LobbyView) { r.advance(time.Minute); r.set(1, v) }
 	next(view(9))
 	step("nine", `Al\*ce opened a custom game`, "**1 seat left** in the Spirit Team · opened "+opened+how, true)
+	r.d.card.Join = "https://example.org/api" // with the join page: the button instead of the line
+	next(view(8))
+	if m, _ := h.take(); len(m.Buttons) != 1 || m.Buttons[0].URL != "https://example.org/api/join/CODE1" || strings.Contains(m.Embeds[0].Description, how) {
+		t.Errorf("with a join page: %+v", m)
+	}
 	next(view(10))
 	step("full", `Al\*ce opened a custom game`, "The lobby is full · opened "+opened, true)
 	v := view(10)

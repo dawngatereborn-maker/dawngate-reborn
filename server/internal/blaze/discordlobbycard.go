@@ -21,11 +21,13 @@ type LobbyCards struct {
 	Draw func(LobbyPicture) ([]byte, error) // a JPEG; nil: no picture
 	// Result draws the finished match (a JPEG); nil: Draw's teams with their scores stay
 	Result func(ResultImage) ([]byte, error)
+	Join   string // the join page's address (discordhook.Settings.LobbyJoin); "": no button
 	Logf   func(format string, args ...any)
 }
 
 type lobbyCards struct {
 	LobbyCards
+	code func(gid int64) string          // publicJoinCode
 	face func(id int64) (Portrait, bool) // PortraitOf
 }
 
@@ -40,7 +42,7 @@ type LobbyPicture struct {
 	Counts  bool   // the teams' "4/5"
 }
 
-// LobbyFace is a player on the picture. Sub is the line under the name (the Shaper, "Choosing"),
+// LobbyFace is a player on the picture and the join page. Sub is the line under the name (the Shaper, "Choosing"),
 // Class the Shaper's PlayerClass, whose portrait takes the player icon's place, Score "9/4/14".
 type LobbyFace struct {
 	Name              string
@@ -61,6 +63,9 @@ var teamColors = [2]int{0x54A6EC, 0xE5483F}
 
 // TeamNames are the teams as the lobby calls them.
 var TeamNames = [2]string{"Mortal Team", "Spirit Team"}
+
+// joinURL is the join page for code.
+func (c *lobbyCards) joinURL(code string) string { return c.Join + "/join/" + code }
 
 func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (discordhook.Message, string) {
 	c := d.card
@@ -116,7 +121,15 @@ func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (disco
 			e.Description += "\nBots fill the open seats"
 		}
 		if v.Players < v.Capacity {
-			e.Description += "\nJoin it from the custom games list in the game"
+			code := ""
+			if c.Join != "" {
+				code = c.code(gid)
+			}
+			if code != "" {
+				m.Buttons = []discordhook.Button{{Label: "Join lobby", URL: c.joinURL(code)}}
+			} else {
+				e.Description += "\nJoin it from the custom games list in the game"
+			}
 		}
 	default: // closed before a match, or private for now
 		e.Title, e.Color, picture = "Custom game closed", lobbyGray, false
@@ -124,7 +137,7 @@ func (d *DiscordLobbies) cardLocked(gid int64, p *lobbyPost, v LobbyView) (disco
 			e.Description = "Hosted by **" + discordhook.Escape(n) + "**"
 		}
 	}
-	key := fmt.Sprintf("%q %q %+v", e.Title, e.Description, v.Teams)
+	key := fmt.Sprintf("%q %q %+v %+v", e.Title, e.Description, m.Buttons, v.Teams)
 	if !picture {
 		m.Embeds = []discordhook.Embed{e}
 		return m, key
@@ -296,5 +309,43 @@ func (s *Server) SetDiscordLobbyCards(d *DiscordLobbies, c LobbyCards, oneChanne
 		c.Logf = func(f string, a ...any) { s.Log.Logf("blaze", "   "+f, a...) }
 	}
 	d.oneChannel = oneChannel
-	d.card = &lobbyCards{LobbyCards: c, face: s.PortraitOf}
+	d.card = &lobbyCards{LobbyCards: c, code: s.publicJoinCode, face: s.PortraitOf}
+}
+
+// JoinLobby is a lobby as its join page shows it. State: "open", "full", "started" or "closed".
+type JoinLobby struct {
+	State             string
+	Title, Map        string
+	Players, Capacity int
+	TeamCap           int
+	Teams             [2][]LobbyFace
+}
+
+// JoinLobby is the lobby a Join button's code stands for; a code that is no public lobby's (any more) gives "closed".
+func (s *Server) JoinLobby(code string) JoinLobby {
+	d := s.discordLobbies.Load()
+	gid, ok := s.publicLobby(code)
+	if !ok || d == nil || d.card == nil {
+		return JoinLobby{State: "closed"}
+	}
+	hg := s.hosted.get(gid)
+	if hg == nil {
+		return JoinLobby{State: "closed"}
+	}
+	v := hg.lobbyView()
+	p := d.card.picture(v, d.names)
+	j := JoinLobby{State: "open", Title: p.Title, Map: v.Map, Players: v.Players, Capacity: v.Capacity, TeamCap: v.TeamCap, Teams: p.Teams}
+	switch {
+	case v.Over.Done:
+		return JoinLobby{State: "closed"}
+	case v.Private:
+		return JoinLobby{State: "closed"}
+	case v.Started, v.Picking:
+		return JoinLobby{State: "started"}
+	case !v.Open:
+		return JoinLobby{State: "closed"}
+	case v.Players >= v.Capacity:
+		j.State = "full"
+	}
+	return j
 }

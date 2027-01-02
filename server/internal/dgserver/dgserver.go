@@ -911,6 +911,7 @@ func start(cfg config) (*instance, error) {
 			httpSrv.Redirects["/"+web.DownloadPagePath] = in.website.url + site.PageDownload
 		}
 	}
+	icons := playerIcons(cfg) // LOBBYPOST: the card's and the join page's
 	if cfg.rebornAPIPort > 0 {
 		statusFn := websiteStatus(bz, in.hosts)
 		if in.rebornAPI, err = rebornapi.Start(rebornapi.Config{
@@ -927,6 +928,7 @@ func start(cfg config) (*instance, error) {
 					MatchesRunning: st.MatchesRunning,
 				}
 			},
+			Join: joinPage(cfg, bz, icons),
 			Live: func() rebornapi.LiveStatus {
 				st := statusFn()
 				players := bz.OnlineUserNames()
@@ -1127,13 +1129,13 @@ func start(cfg config) (*instance, error) {
 	in.stopPosts = func() { bz.StopDiscordQueue(); bz.StopDiscordLobbies() }
 	lobbies := blaze.NewDiscordLobbies(in.discord.Hook(discordhook.Lobby), cfg.discord)
 	if lobbies != nil && cfg.discord.LobbyStyle != discordhook.StyleText {
-		draw, note := lobbyPicture(cfg, playerIcons(cfg))
+		draw, note := lobbyPicture(cfg, icons)
 		log.Log("stub", note)
 		result, resultNote := resultCard(cfg.contentFile())
 		if result == nil {
 			log.Log("stub", "discord lobby card: a finished match shows its teams and scores only: "+resultNote)
 		}
-		bz.SetDiscordLobbyCards(lobbies, blaze.LobbyCards{Draw: draw, Result: result},
+		bz.SetDiscordLobbyCards(lobbies, blaze.LobbyCards{Draw: draw, Result: result, Join: cfg.discord.LobbyJoin},
 			in.discord.Hook(discordhook.Lobby) == in.discord.Hook(discordhook.Result))
 	}
 	bz.SetDiscordLobbies(lobbies)
