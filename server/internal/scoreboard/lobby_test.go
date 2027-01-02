@@ -136,7 +136,7 @@ func fullResult() Result {
 	b := Result{Title: "Mortal Team won", Line: "32 to 20 in 32:10", How: "The Spirit Guardian fell", Names: [2]string{"Mortal Team", "Spirit Team"}}
 	b.Winner = 1
 	for i := range 10 {
-		b.Rows = append(b.Rows, Row{Team: i/5 + 1, Name: "WWWWWWWWWWWWWWWW", Result: i != 7, Bot: i == 4, Shaper: "Weapon Master", Level: 18,
+		b.Rows = append(b.Rows, Row{Team: i/5 + 1, Name: "WWWWWWWWWWWWWWWW", Result: i != 7, Bot: i == 4, Shaper: "Weapon Master", Role: "Gladiator", Level: 18,
 			Kills: 21, Deaths: 13, Assists: 24, CS: 314, Vim: 24820})
 	}
 	return b
