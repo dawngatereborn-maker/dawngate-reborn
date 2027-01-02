@@ -51,7 +51,7 @@ function show(l){
  const open=l.state=='open',seen=JSON.stringify(l)+stuck;if(seen==last)return;last=seen;
  const h={open:'Joining '+l.title,full:'This lobby is full',started:'This match has started',closed:'This lobby is closed'}[l.state]||'This lobby is closed';
  $('h').textContent=h;
- $('say').textContent=open?(stuck?'You need Dawngate Reborn on this PC, up to date. Install it and log in once, then try again.':pc?'Your game is opening. If it isn\'t running yet, press Play and log in. Then click Yes on the invite.':'Open this page on the PC where you play. This device can\'t start the game.')
+ $('say').textContent=open?(stuck?'You need Dawngate Reborn on this PC, up to date. Install it and log in once, then try again.':pc?'Your game is opening. If it isn\'t running yet, press Play and log in. Then click Yes on the invite. If you don\'t see one, click the mail icon in the game.':'Open this page on the PC where you play. This device can\'t start the game.')
   :l.state=='full'?'This page keeps looking. A free seat shows up here by itself.':'Look for the next one in Discord, or open your own in the game.';
  $('sub').textContent=l.map?l.map+' · '+l.players+' of '+l.capacity+' players':'';
  if(l.state=='open'||l.state=='full')teams(l);else $('teams').hidden=true;
