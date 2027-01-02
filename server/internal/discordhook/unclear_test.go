@@ -3,7 +3,10 @@ package discordhook
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -51,5 +54,31 @@ func TestSlowAnswerPostsOnce(t *testing.T) {
 				t.Errorf("%d requests, want one a lobby", n)
 			}
 		})
+	}
+}
+
+// A connection that breaks while the picture is still going up: Discord can't have the message, so it is tried again.
+func TestBrokenUploadIsSentAgain(t *testing.T) {
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if n.Add(1) == 1 {
+			c, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				c.Close() // most of the body not read
+			}
+			return
+		}
+		io.Copy(io.Discard, r.Body)
+		fmt.Fprint(w, `{"id":"7"}`)
+	}))
+	defer srv.Close()
+	h, err := New(srv.URL+"/api/webhooks/1/token", Options{AllowLocal: true, sleep: (&sleeps{}).sleep})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close(time.Second)
+	ref := h.Post(Message{Content: "lobby", Files: []File{{Name: "a.jpg", Data: make([]byte, 32<<20)}}})
+	if id, err := wait(t, ref); id != "7" || err != nil || n.Load() != 2 {
+		t.Errorf("%q %v after %d requests", id, err, n.Load())
 	}
 }

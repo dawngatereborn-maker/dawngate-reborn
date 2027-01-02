@@ -205,11 +205,13 @@ func New(url string, o Options) (*Hook, error) {
 	return h, nil
 }
 
-// defaultClient times out after 10 s and follows no redirect (a webhook answers directly; a redirect would carry
+// defaultClient has 10 s to connect and a minute for the answer, drops a connection after 30 s without a request (an
+// old one may be dead without a sign: its post would look sent and never be tried again), and follows no redirect (a webhook answers directly; a redirect would carry
 // the token elsewhere).
 func defaultClient() *http.Client {
 	tr := &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: (&net.Dialer{Timeout: DefaultTimeout}).DialContext,
-		TLSHandshakeTimeout: DefaultTimeout, ResponseHeaderTimeout: DefaultAnswerTime}
+		TLSHandshakeTimeout: DefaultTimeout, ResponseHeaderTimeout: DefaultAnswerTime,
+		IdleConnTimeout: 30 * time.Second}
 	return &http.Client{Timeout: DefaultAnswerTime, Transport: tr,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
@@ -541,9 +543,9 @@ func (h *Hook) request(method, u string, body []byte, ctype string) (id string, 
 		req.Header.Set("Content-Type", ctype)
 	}
 	req.Header.Set("User-Agent", h.ua)
-	var sent atomic.Bool // the request went out: without an answer, Discord may have taken it
+	var sent atomic.Bool // all of it went out: without an answer, Discord may have taken it
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
-		WroteHeaders: func() { sent.Store(true) }}))
+		WroteRequest: func(i httptrace.WroteRequestInfo) { sent.Store(i.Err == nil) }}))
 	resp, err := h.cl.Do(req)
 	if err != nil {
 		if sent.Load() {
