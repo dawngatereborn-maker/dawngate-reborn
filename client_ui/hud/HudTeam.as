@@ -306,6 +306,7 @@ package {
                 return;
             }
             if (stage == null) {
+                soloOff(); // the row leaves with its panel
                 if (HudKit.away(this)) {
                     letGo();
                 }
@@ -1201,7 +1202,7 @@ package {
             }
         }
 
-        // does the game fill any portrait of this panel (its IconLoader has a texture)?
+        // the enemies' instance: does the game fill any portrait (its IconLoader has a texture)?
         private function portraitsFilled():Boolean {
             for each (var clip:MovieClip in clips) {
                 var btn:Object = clip != null ? clip["mcIcon"] : null;
@@ -1215,21 +1216,20 @@ package {
 
         // ---- a match without teammates ----
         // The game hides the allies' panel for a player who has no teammates, and our enemy row is on that panel, so a
-        // one against one showed no enemy portraits. The panel is shown there without its empty ally portraits, and
-        // goes with the ability bar when the game puts the HUD away.
+        // one against one showed no enemy portrait. There the row stands beside the panel instead, without its empty
+        // cells, and goes with the ability bar when the game puts the HUD away. The panel itself stays the game's.
         private static const SOLO_MS:int = 3000; // hidden this long beside a visible bar; at a match's start both come in
         private var solo:Boolean = false;
         private var soloSince:int = -1;
-        private var soloHid:Array = []; // the ally clips hidden here
 
         private function soloFrame():void {
-            if (HudKit.spectating(parent) || portraitsFilled()) {
+            if (host.visible || HudKit.spectating(parent)) {
                 soloOff();
                 return;
             }
             var bar:Boolean = HudKit.onScreen(HudKit.barHost);
             if (!solo) {
-                if (host.visible || !bar) {
+                if (!bar || foes == null) {
                     soloSince = -1;
                     return;
                 }
@@ -1241,19 +1241,21 @@ package {
                 }
                 solo = true;
                 layoutAsk++;
-                HudKit.log("HUDPROBE team: no teammates, the panel stays for the enemy row");
+                HudKit.hidesToo(foes);
+                HudKit.log("HUDPROBE team: no teammates, the enemy row stands beside the panel");
             }
-            for each (var c:MovieClip in clips) {
-                if (c != null && c.visible) {
-                    c.visible = false;
-                    if (soloHid.indexOf(c) < 0) {
-                        soloHid.push(c);
-                    }
-                }
+            if (foes == null) {
+                return;
             }
-            if (host.visible != bar) {
-                host.visible = bar;
+            var at:DisplayObject = host;
+            while (at.parent != null && String(at.parent.name).indexOf(HudKit.WRAP) == 0) {
+                at = at.parent; // HudInfoPing's scaling sprite: it is taken away with all it holds
             }
+            if (at.parent != null && foes.parent != at.parent) {
+                at.parent.addChildAt(foes, at.parent.getChildIndex(at) + 1);
+                reseated();
+            }
+            foes.visible = bar;
         }
 
         private function soloOff():void {
@@ -1262,10 +1264,19 @@ package {
                 return;
             }
             solo = false;
-            for each (var c:MovieClip in soloHid) {
-                c.visible = true;
+            layoutAsk++;
+            if (foes != null && foes.parent != host) {
+                host.addChild(foes);
+                reseated();
             }
-            soloHid = [];
+        }
+
+        // at once: foeRow can wait up to two seconds for the scoreboard
+        private function reseated():void {
+            HudKit.pin(foes, new Point(0, 0));
+            for each (var c:Object in foeCells) {
+                c.sp.visible = !solo || c.url != "";
+            }
         }
 
         // ---- the enemy row from the scoreboard (allies' instance) ----
@@ -1301,7 +1312,7 @@ package {
                 host.addChild(foes);
                 pingsOn();
             }
-            foes.visible = true;
+            foes.visible = !solo || HudKit.onScreen(HudKit.barHost);
             HudKit.pin(foes, new Point(0, 0));
             if (foeSide == "" || frames % 60 == 0) {
                 foeSide = enemySide();
@@ -1355,7 +1366,7 @@ package {
                 if (url == "" && foeUrls[foeSlots[i]] != null) {
                     url = foeUrls[foeSlots[i]]; // the enemy panel's portrait, kept from when the game last showed it
                 }
-                cell.sp.visible = true;
+                cell.sp.visible = !solo || url != "";
                 shown++;
                 var down:Boolean = rowAt.down != null;
                 var x:Number = down ? rowAt.x0 : rowAt.x0 + i * (rowAt.pw + rowAt.gap), pw:Number = rowAt.pw, ph:Number = rowAt.ph;

@@ -46,6 +46,7 @@ package {
     import flash.display.Shape;
     import flash.display.Sprite;
     import flash.events.Event;
+    import flash.events.FocusEvent;
     import flash.events.IOErrorEvent;
     import flash.events.MouseEvent;
     import flash.external.ExternalInterface;
@@ -445,6 +446,10 @@ package {
             checkHover();
             if (shop.visible != true) {
                 wasOpen = false;
+                if (boxFocus && stage != null) {
+                    boxFocus = false; // closed by the game itself, without a press: the keys are the match's again
+                    stage.focus = null;
+                }
                 // Preload all 95 item rows & lightning flag while closed so first shop open has zero blank items
                 if (rowsCount < 80 && frames % 8 == 0) {
                     readRows();
@@ -791,7 +796,9 @@ package {
         // A press on the search's X empties the box and takes the focus off it; the next word needed a click first. The box
         // gets the focus back here, after that press. Only for a real press: clearSearch's own doesn't bubble.
         private var clearHeard:DisplayObject = null;
+        private var boxHeard:DisplayObject = null;
         private var clearedAt:int = -1;
+        private var boxFocus:Boolean = false;
 
         private function keepTyping():void {
             var box:DisplayObjectContainer = shop.getChildByName(SEARCH_BOX) as DisplayObjectContainer;
@@ -803,6 +810,11 @@ package {
                 clearHeard.addEventListener(MouseEvent.MOUSE_DOWN, function (e:MouseEvent):void {
                     clearedAt = e.bubbles ? getTimer() : -1;
                 }, false, 10, false); // before the box's own, which ends the event
+            }
+            if (boxHeard != box.getChildAt(1)) {
+                boxHeard = box.getChildAt(1);
+                boxHeard.addEventListener(FocusEvent.FOCUS_IN, function (e:Event):void { boxFocus = true; }, false, 0, false);
+                boxHeard.addEventListener(FocusEvent.FOCUS_OUT, function (e:Event):void { boxFocus = false; }, false, 0, false);
             }
             if (clearedAt >= 0) {
                 var late:Boolean = getTimer() - clearedAt > 500; // the shop was closed in between

@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -100,7 +101,17 @@ func (m *memRegistry) Set(path, name, value string) error {
 // as each start of the game does: after an update of the launcher they work before the first Play. Quietly nothing
 // with Discord or Join off in its ini.
 func RegisterLinks(exeDir string) {
-	ini, _ := ReadConfig(filepath.Join(exeDir, ClientConfigName))
+	var ini Config
+	for _, name := range append([]string{ClientConfigName}, LegacyClientConfigNames...) { // a start of the game renames an old one
+		c, err := ReadConfig(filepath.Join(exeDir, name))
+		if err == nil {
+			ini = c
+			break
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return // unreadable: it may say off
+		}
+	}
 	dc, err := discordSetting("", ini, false, discordEnv)
 	if err != nil {
 		return

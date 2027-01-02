@@ -424,7 +424,7 @@ package {
             drawSide(s);
             HudKit.pin(sideBtn, new Point(pl.x + 2 * s, pl.y - 33 * s));
             if (pinTip != null && pinTip.visible) {
-                HudKit.pin(pinTip, new Point(pl.x + 2 * s, pl.y - 20 * s - pinTip.height)); // build 27: above the plate
+                HudKit.pin(pinTip, new Point(pl.x + (open && flip ? HudKit.PLATE_W + 3 : 2) * s, pl.y - 20 * s - pinTip.height)); // build 27: above the plate
             }
             if (sideTip != null && sideTip.visible) {
                 HudKit.pin(sideTip, new Point(pl.x + 20 * s, pl.y - 20 * s - sideTip.height));

@@ -408,7 +408,7 @@ package opendawngate {
 
         // ---- groups ----
 
-        private static const WRAP:String = "__dgHudWrap_"; // the names of HudInfoPing's scaling sprites
+        public static const WRAP:String = "__dgHudWrap_"; // the names of HudInfoPing's scaling sprites
 
         // Gathers the named clips of host (all children of the first one's parent) into a holder Sprite of ours, at the
         // first one's depth, keeping where they are. From then on only the holder is moved and scaled: the game keeps
@@ -1569,6 +1569,11 @@ package opendawngate {
                 return;
             }
             showPanels();
+        }
+
+        // a part of ours that stands outside its panel hides with the panels
+        public static function hidesToo(d:DisplayObject):void {
+            panels[d] = true;
         }
 
         // every panel we hid gets its alpha back (each class also calls this when it starts again)

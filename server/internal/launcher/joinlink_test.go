@@ -183,6 +183,16 @@ func TestRegisterLinksAtLauncherStart(t *testing.T) {
 			t.Errorf("%q: %d links: %v", ini, links, reg.v)
 		}
 	}
+	os.Remove(filepath.Join(dir, ClientConfigName))
+	for text, what := range map[string]string{"discord_join = off\n": "an old file's off", "not a setting\n": "an unreadable file"} {
+		reg := &memRegistry{}
+		discordRegistry = reg
+		os.WriteFile(filepath.Join(dir, LegacyClientConfigNames[1]), []byte(text), 0o600)
+		RegisterLinks(dir)
+		if len(reg.v) != 0 {
+			t.Errorf("%s: %v", what, reg.v)
+		}
+	}
 	for in, want := range map[string]string{`C:\G\Dawngate Reborn.old.exe`: `C:\G\Dawngate Reborn.exe`, `C:\G\Dawngate Reborn.exe`: `C:\G\Dawngate Reborn.exe`} {
 		if got := realProgram(in); got != want {
 			t.Errorf("%s: %s", in, got)

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"dawngate/server/internal/launcher"
 	"dawngate/server/internal/rebornui/appwin"
 )
 
@@ -91,6 +92,7 @@ func Run(ver string) {
 		return
 	}
 	dir := filepath.Dir(exe)
+	launcher.RegisterLinks(dir) // only the copy whose window opens: a second one just shows the first
 	logf := openLog(dir)
 	logf("Dawngate Reborn %s in %s", version, dir)
 	win := &shell{logf: logf}

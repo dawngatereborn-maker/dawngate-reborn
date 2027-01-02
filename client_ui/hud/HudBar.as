@@ -221,6 +221,7 @@ package {
         private var fxBurst:MovieClip = null;
         private var fxAt:int = -1;         // when it started, -1: none running
         private var voiceLevel:int = 0;    // the Shaper's level at the last look, 0: not read yet
+        private var levelFrom:int = 0;     // when this match's first level was read
         private var levelAt:int = -1;      // when a level came whose line still waits, -1: none
         private var voiceAt:int = -100000; // when the last of these lines started
         // guide
@@ -1374,7 +1375,11 @@ package {
             var panel:Object = myPanel();
             var lvl:int = panel != null ? int(Str.keep(HudKit.textIn(panel["mcLevel"]), Str.DIGITS)) : 0;
             if (lvl > 0) {
-                if (voiceLevel > 0 && lvl > voiceLevel && lvl <= voiceLevel + 2) {
+                if (voiceLevel == 0) {
+                    levelFrom = now;
+                }
+                // (a rejoined match can show 1 before the real level)
+                if (voiceLevel > 0 && now - levelFrom >= RANK_SETTLE_MS && lvl > voiceLevel && lvl <= voiceLevel + 2) {
                     levelAt = now;
                 }
                 voiceLevel = lvl;
