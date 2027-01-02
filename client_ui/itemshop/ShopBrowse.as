@@ -496,7 +496,7 @@ package {
                     classicPick(sel);
                 }
             }
-            var sig:String = [t, tree, view, filt, grp, query, sel, own, cpB, cpA, heldSig, nx != null ? nx.k + nx.author : "",
+            var sig:String = [t, tree, view, filt, grp, query, sel, barItem(), own, cpB, cpA, heldSig, nx != null ? nx.k + nx.author : "",
                 rowsCount, railOpen.join("")].join("/");
             if (sig != drawn) {
                 drawn = sig;
@@ -778,7 +778,19 @@ package {
                 return false;
             }
             own = "";
-            var ok:Object = ExternalInterface.call(it.t == 3 ? "MaxisItemShop.OnConsClicked" : "MaxisItemShop.OnItemClicked", r.id);
+            var fn:String = it.t == 3 ? "MaxisItemShop.OnConsClicked" : "MaxisItemShop.OnItemClicked";
+            var ok:Object = ExternalInterface.call(fn, r.id);
+            if (!ok) {
+                // The game says no to the item it still holds as its pick once it no longer offers it to buy (after a
+                // purchase, or with an owned item up to sell), and the click did nothing. It takes it again after another
+                for (var o:String in rows) {
+                    if (o != k && items[o] != null && (items[o].t == 3) == (it.t == 3)) {
+                        ExternalInterface.call(fn, rows[o].id);
+                        ok = ExternalInterface.call(fn, r.id);
+                        break;
+                    }
+                }
+            }
             if (ok) {
                 shop.ShowSelectedItem(String(r.assetID), String(r.icon));
                 sel = k;
@@ -1998,11 +2010,13 @@ package {
         // a row ("+N" past that). The item's text in the info panel never reaches here.
         private static const BAR_X:Number = 682, BAR_Y:Number = 686, BAR_ROW:Number = 34, BAR_ICONS_X:Number = 776;
         private static const BAR_PER:int = 6;
+        private var chipsKey:String = ""; // the item the rows were drawn for
         private function barChips():Sprite {
             var box:Sprite = new Sprite();
             box.x = BAR_X;
             box.y = BAR_Y;
-            var it:Object = sel != "" ? items[sel] : null;
+            chipsKey = barItem();
+            var it:Object = items[chipsKey];
             if (it == null || tab != "items" || it.t >= 3) {
                 return box;
             }
@@ -2052,20 +2066,17 @@ package {
             return s;
         }
 
-        // the bar's rows belong to the selected item: hidden while the bar shows another one (an owned item to sell)
+        // the item the bottom bar names (ShopGuides.drawBar), an owned one up to sell included
+        private function barItem():String {
+            return bus.barKey is String ? String(bus.barKey) : sel;
+        }
+
+        // the bar changes every frame, the rows with the next draw: hidden in between
         private function barFollows():void {
             if (chipsBar == null) {
                 return;
             }
-            var on:Boolean = sel != "" && tab == "items" && (bus == null || bus.inSell !== true);
-            try {
-                var tg:Object = shop.mcPurchaseTarget;
-                if (on && tg != null && tg.visible == true && tg.mcIcon != null) {
-                    var k:String = keyOfIcon(String(tg.mcIcon.Resource));
-                    on = k == "" || k == sel;
-                }
-            } catch (err:Error) {
-            }
+            var on:Boolean = chipsKey == barItem();
             if (chipsBar.visible != on) {
                 chipsBar.visible = on;
             }

@@ -1008,6 +1008,7 @@ package {
                     k = "";
                 }
             }
+            bus.barKey = k; // ShopBrowse's "Builds from" and "Builds into" rows belong to the item named here
             var sig:String = [tabNow, k, head, label, ok, sell, inRefund, line == ""].join("|");
             if (sig == barDrawn) {
                 if (barLine != null && barLine.text != line) {
