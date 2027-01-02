@@ -1185,7 +1185,7 @@ package {
         }
 
         private function pressUndo():void {
-            if (undo != null && channel.call("shop.undo", {seq: undo.seq})) {
+            if (undo != null && getTimer() >= undoRest && channel.call("shop.undo", {seq: undo.seq})) {
                 undoRest = getTimer() + PRESS_MS;
             }
         }
