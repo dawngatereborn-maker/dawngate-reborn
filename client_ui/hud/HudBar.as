@@ -149,13 +149,17 @@ package {
         private static const RANK_SOUND:String = "Play_DG_skill_rank_up"; // the game's "level up" (ping_voices.py)
         private static const RANK_SETTLE_MS:int = 1500;          // the ranks a match starts (or is rejoined) with are no rank-up
         private static const RANK_BACK_MS:int = 3000;            // a rank lower for this long is really gone, not a late update
-        // The Shaper's own lines for a rank-up (Play_PC_<class>_VO_<q w e ult>_levelup_<rank>) and for a new level
-        // (..._VO_levelup): in the game's voice banks, but nothing in the 2014 game asks for them. Only these Shapers
-        // have them. A new level speaks (settings "levelVoices" 0: not); a rank-up keeps the game's own sound alone,
-        // settings "rankVoices" 1 adds its line.
-        private static const VOICED:Array = ["Alpha", "BloodMage", "Creature", "Dancer", "DeepOne", "Doll", "Druid",
-            "Enforcer", "Golem", "Gunman", "HuTank", "KingOfMasks", "LoreMaster", "Outlaw", "Planeswalker", "Raider",
-            "Savage", "SkyCaptain", "SnowQueen", "Weaver"];
+        // The Shaper's own lines for a new level (Play_PC_<class>_VO_levelup) and for a rank-up
+        // (..._VO_<q w e ult>_levelup_<rank>): in the game's voice banks, but nothing in the 2014 game asks for them. The
+        // Shapers of LEVEL_ONLY have no such lines; ping_voices.py gives them one for a new level. A new level speaks
+        // (settings "levelVoices" 0: not); a rank-up keeps the game's own sound alone, settings "rankVoices" 1 adds its
+        // line. Lower case: the folder of a portrait differs (Outlaw, oUTLAW).
+        private static const VOICED:Array = ["alpha", "bloodmage", "creature", "dancer", "deepone", "doll", "druid",
+            "enforcer", "golem", "gunman", "hutank", "kingofmasks", "loremaster", "outlaw", "planeswalker", "raider",
+            "savage", "skycaptain", "snowqueen", "weaver"];
+        private static const LEVEL_ONLY:Array = ["artificer", "artist", "desecrator", "dreamer", "guardian", "highhuntress",
+            "merchantprincess", "otter", "penitent", "sculptor", "shadowassassin", "shepherd", "survivor", "tidalqueen",
+            "warden", "warlockknight"];
         private static const LEVEL_WAIT_MS:int = 500;  // the level's line starts just after the game's level-up sound
         private static const VOICE_GAP_MS:int = 3500;  // no second line over the first
 
@@ -1380,12 +1384,15 @@ package {
         }
 
         private function speakLine(line:String, now:int):void {
-            var c:String = myClass();
-            if (!HudKit.on(cfg, "levelVoices") || now - voiceAt < VOICE_GAP_MS || VOICED.indexOf(c) < 0 ||
-                c == "LoreMaster" && line == "levelup") { // Zalgus has no line for a level
+            var c:String = myClass().toLowerCase();
+            if (c == "salousthepenitent") {
+                c = "penitent"; // his folder; his sounds have his class
+            }
+            if (!HudKit.on(cfg, "levelVoices") || now - voiceAt < VOICE_GAP_MS ||
+                VOICED.indexOf(c) < 0 && (line != "levelup" || LEVEL_ONLY.indexOf(c) < 0)) {
                 return;
             }
-            if (c == "Creature" && line.charAt(0) == "e") {
+            if (c == "creature" && line.charAt(0) == "e") {
                 line += "_flat"; // Vex's own E lines belong to a place in the world, silent from here (ping_voices.py)
             }
             voiceAt = now;

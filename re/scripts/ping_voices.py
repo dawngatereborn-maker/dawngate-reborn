@@ -15,7 +15,8 @@ A ping can get lines of our own on top: a folder with <class>_<ping>.wav or <cla
 HighHuntress_Ping_omw_story.wav (16 bit, mono, 22050 Hz, as the game's own uncompressed lines). Those sounds go into the
 bank itself. The folder stays out of the repository too; without it the pings have the lines of the table alone.
 
-The bank also holds the sound of a skill that is ranked up, RANK_EVENT, which the HUD bar plays (HudBar.as, RANK_SOUND).
+The bank also holds the lines for a new level of the Shapers without one of their own (Play_PC_<Shaper>_VO_levelup), made
+the same way, and the sound of a skill that is ranked up, RANK_EVENT, which the HUD bar plays (HudBar.as, RANK_SOUND).
 The game's own event for it, Play_In_Game_level_up, belongs to a place in the world and is silent when the HUD plays it.
 Ours plays the same recording, which stays in In_Game.bnk, without a place.
 
@@ -139,6 +140,91 @@ VOICES = (
     ("Creature", "e_levelup_03_flat", 0x3BB3C363, ((0x40001, 961896825, 0xADB23A20, 936192, 24285),)),
     ("Creature", "e_levelup_04_flat", 0x3BB3C363, ((0x40001, 360519716, 0xADB23A20, 960480, 29307),)),
     ("Creature", "e_levelup_05_flat", 0x3BB3C363, ((0x40001, 98987621, 0xADB23A20, 989792, 39946),)),
+    # not pings either: a line for a new level, for the Shapers whose voice bank has none (HudBar.as, levelBeat). Lines they
+    # say at other times, picked by ear
+    ("TidalQueen", "levelup", 0x38E46762, (  # Amarynth
+        (0x40001, 745064621, 0x3860BE17, 186944, 21548),  # The power of a storm!
+        (0x40001, 686948735, 0x3860BE17, 154192, 19794),  # I feel a gale within
+        (0x40001, 583623412, 0x3860BE17, 280768, 23449),  # Our tide rises
+    )),
+    ("Warden", "levelup", 0x33E1831E, (  # Cerulean
+        (0x40001, 250309120, 0xF3BC2840, 206448, 22411),  # I'm at a million per cent
+        (0x40001, 113180964, 0xF3BC2840, 2131104, 29513),  # Whoa, that's what I'm talking about!
+        (0x40001, 966728156, 0xF3BC2840, 176624, 17666),  # Oh yeah
+    )),
+    ("Desecrator", "levelup", 0x2420E608, (  # Desecrator
+        (0x40001, 992933826, 0xE4145543, 227872, 21526),  # A delicious power
+        (0x40001, 377989364, 0xE4145543, 3584016, 21782),  # This outcome pleases me
+        (0x40001, 139854821, 0xE4145543, 3120320, 29653),  # There is more flesh to reap
+    )),
+    ("Dreamer", "levelup", 0x32090689, (  # Dibs
+        (0x40001, 590838852, 0xA2D3B135, 182080, 28501),  # Wow! That feels great!
+        (0x40001, 816057581, 0xA2D3B135, 210592, 32729),  # I feel like I'm full of stars!
+        (0x40001, 4171288, 0xA2D3B135, 243328, 21670),  # Now I'm invincible, I bet!
+    )),
+    ("Survivor", "levelup", 0x147582CD, (  # Freia
+        (0x40001, 623970282, 0x74E07E36, 188800, 23783),  # Good. I needed that
+        (0x40001, 410664897, 0x74E07E36, 228112, 15207),  # I want more
+    )),
+    ("Shepherd", "levelup", 0x0A67DC2B, (  # Kel
+        (0x40001, 782253598, 0x2B7A3D97, 144880, 23569),  # Huh, I feel stronger
+        (0x40001, 1014080010, 0x2B7A3D97, 168464, 24337),  # Like a spring wind
+        (0x40001, 879903647, 0x2B7A3D97, 192816, 19683),  # The colors just get brighter?
+    )),
+    ("ShadowAssassin", "levelup", 0x2565B9B3, (  # Kindra
+        (0x40001, 834163701, 0x0C733362, 163328, 33096),  # Ah surprisingly strong
+        (0x40001, 841350056, 0x0C733362, 1932544, 31340),  # I believe I want more
+        (0x40001, 325939769, 0x0C733362, 4019760, 18558),  # Enthralling
+    )),
+    ("MerchantPrincess", "levelup", 0x06A4EC20, (  # Mikella
+        (0x40001, 431640534, 0x3F180C92, 3379392, 26378),  # I expected nothing less, of course
+        (0x40001, 87096037, 0x3F180C92, 1769040, 16317),  # None can best me
+        (0x40001, 884564554, 0x3F180C92, 200384, 15600),  # Remarkable
+    )),
+    ("Otter", "levelup", 0x15E1F1EB, (  # Moya
+        (0x40001, 695419493, 0x57B134CD, 255744, 33595),  # Whoa, I could get used to this
+        (0x40001, 979444060, 0x57B134CD, 189792, 33151),  # Hmm, that's better than a strong cup of something!
+        (0x40001, 263845914, 0x57B134CD, 222944, 32795),  # If I could bottle this, I'd make a mint
+    )),
+    ("HighHuntress", "levelup", 0x156F7456, (  # Nissa
+        (0x40001, 432409949, 0xCD458785, 135984, 12051),  # A great blessing
+        (0x40001, 202808283, 0xCD458785, 1922784, 31912),  # Witness my feat, spirits of the sky
+    )),
+    ("Artificer", "levelup", 0x310F0331, (  # Petrus
+        (0x40001, 377273414, 0xF76169F2, 260240, 34906),  # Gracious and unexpected power
+        (0x40001, 433255200, 0xF76169F2, 295152, 24702),  # Very nice indeed
+        (0x40001, 322682090, 0xF76169F2, 2176, 23889),  # That's how we progress
+    )),
+    ("Guardian", "levelup", 0x37138A20, (  # Raina
+        (0x40001, 176171295, 0x6CA969B2, 190768, 20688),  # That's better than the description
+        (0x40001, 888023928, 0x6CA969B2, 3112832, 33477),  # Well fought, colleagues. I've learned from this
+        (0x40001, 491480003, 0x6CA969B2, 327904, 21555),  # Excellent. Keep that up
+    )),
+    ("Sculptor", "levelup", 0x35436CC9, (  # Renzo
+        (0x40001, 841138446, 0x7BE16F17, 1772992, 20790),  # Renzo is inspired
+        (0x40001, 432022931, 0x7BE16F17, 1793792, 22202),  # Ready for greatness
+        (0x40001, 641172250, 0x7BE16F17, 1816000, 23770),  # Prepare for genius
+    )),
+    ("Penitent", "levelup", 0x10B4F0E3, (  # Salous
+        (0x40001, 208532268, 0xD98D55EC, 288128, 22459),  # Blessing of the spirits
+        (0x40001, 292205599, 0xD98D55EC, 226032, 32726),  # This will aid our efforts
+        (0x40001, 406961448, 0xD98D55EC, 258768, 29353),  # The odds tilt in our favour
+    )),
+    ("WarlockKnight", "levelup", 0x28A85B03, (  # Voluc
+        (0x40001, 15426992, 0xAB030B5A, 215488, 22167),  # Such power they hold!
+        (0x40001, 146773292, 0xAB030B5A, 237664, 23537),  # I must use this wisely
+        (0x40001, 486561853, 0xAB030B5A, 194880, 20606),  # A great blessing
+    )),
+    ("LoreMaster", "levelup", 0x353D3C21, (  # Zalgus
+        (0x40001, 1022600115, 0x550E52E7, 4382272, 34800),  # New pages are written every day
+        (0x40001, 856537497, 0x550E52E7, 4256016, 16325),  # Knowledge is power!
+        (0x40001, 59432423, 0x550E52E7, 964272, 38061),  # Truth is oft revealed by starlight
+    )),
+    ("Artist", "levelup", 0x0F4378D4, (  # Zeri
+        (0x40001, 185284371, 0x5B1AC776, 2711744, 35138),  # I make this look good!
+        (0x40001, 369446621, 0x5B1AC776, 2746896, 33233),  # Damn, I am brilliant, right? Right?
+        (0x40001, 986613582, 0x5B1AC776, 247904, 21409),  # Oh, that's nice!
+    )),
 )
 
 # the skill rank-up: its recording, and the settings that play it without a place as a part of Play_In_Game_player_level_up
