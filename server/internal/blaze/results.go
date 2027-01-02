@@ -130,20 +130,33 @@ func (hg *hostedGame) postResult(f gmshost.FinishGame, rec historyRecord, matchI
 			resultHow(r.Reason, r.WinnerTeam, r.Kills, r.KillsKnown, r.Bindings))
 	}
 	hg.s.recent.add(x)
+	hg.endLobbyPost(r, rec, names, hg.sendResult(r, rec, names))
+}
+
+// sendResult posts r when its mode posts; it returns the post (nil: none, or the image style's, which is drawn first).
+func (hg *hostedGame) sendResult(r matchResult, rec historyRecord, names map[int64]string) *discordhook.Ref {
 	rp := hg.s.results.Load()
 	if rp == nil || rp.Hook == nil {
-		return
+		return nil
 	}
 	_, postMode := resultKind(hg.mode, hg.game.descriptors())
 	if !rp.Settings.PostsResults(postMode) {
 		hg.s.Log.Logf("blaze", "   game %d: result not posted to Discord (%s results are off)", hg.game.ID, postMode)
-		return
+		return nil
+	}
+	card := rp.Settings.Style() == discordhook.StyleCard // resultcard.go
+	if card {
+		if why := resultSkipped(r, hg.isPrivate()); why != "" {
+			hg.s.Log.Logf("blaze", "   game %d: result not posted to Discord (%s)", hg.game.ID, why)
+			return nil
+		}
 	}
 	players, bots := len(r.Players), r.Bots
 	if names != nil { // the rows: every seat the match record has (DISCORD4a)
 		r.Rows = resultRows(rec.Seats, names, rp.Settings.Names, hg.s.Content, hg.s.itemTitles())
 		players, bots = 0, [2]int{}
-		for _, row := range r.Rows {
+		for i, row := range r.Rows {
+			r.Rows[i].Left = row.Left && !card // the card singles nobody out
 			if row.Bot {
 				bots[row.Team-1]++
 			} else {
@@ -152,13 +165,16 @@ func (hg *hostedGame) postResult(f gmshost.FinishGame, rec historyRecord, matchI
 		}
 	}
 	msg := resultMessage(r, rp.Settings.Names, hg.s.Content)
-	if rp.Settings.Style() == discordhook.StyleImage && r.Rows != nil { // DISCORD4b: drawn off the finish path
+	if card {
+		msg = hg.cardMessage(rp, r, msg)
+	} else if rp.Settings.Style() == discordhook.StyleImage && r.Rows != nil { // DISCORD4b: drawn off the finish path
 		go hg.postImage(rp, r, msg, players, bots)
-		return
+		return nil
 	}
-	rp.Hook.Post(msg)
+	ref := rp.Hook.Post(msg)
 	hg.s.Log.Logf("blaze", "   game %d: result posted to Discord (%d players, %d+%d bots)", hg.game.ID, players,
 		bots[0], bots[1])
+	return ref
 }
 
 // resultLocked takes the result from the roster and the host's playerFinish lines (hg.mu held). The players are
