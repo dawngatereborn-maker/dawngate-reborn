@@ -53,7 +53,7 @@ func resultCard(contentFile string) (func(blaze.ResultImage) ([]byte, error), st
 func scoreboardOf(img blaze.ResultImage) scoreboard.Board {
 	b := scoreboard.Board{Winner: img.Winner, Rows: make([]scoreboard.Row, 0, len(img.Rows))}
 	for _, r := range img.Rows {
-		row := scoreboard.Row{Team: r.Team, Name: r.Name, Bot: r.Bot, Left: r.Left, Result: r.Result, Shaper: r.Shaper,
+		row := scoreboard.Row{Team: r.Team, Name: r.Name, Bot: r.Bot, Left: r.Left, Result: r.Result, Shaper: r.Shaper, Role: r.Role,
 			Portrait: r.Portrait, Level: r.Level, Kills: r.Kills, Deaths: r.Deaths, Assists: r.Assists, CS: r.CS,
 			Vim: r.Vim}
 		for i := 0; i < min(blaze.ResultSlots, scoreboard.Slots); i++ {

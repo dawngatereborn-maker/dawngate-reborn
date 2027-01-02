@@ -29,10 +29,11 @@ const (
 	resFace   = 72
 	resItem   = 44
 	resEdge   = 20
+	resName   = 112 // where the names begin
 )
 
 // resNumbers are the right ends of K/D/A, CS and vim.
-var resNumbers = [3]int{464, 532, 624}
+var resNumbers = [3]int{478, 544, 636}
 
 // ResultHeight is the picture's height for the rows of each team.
 func ResultHeight(team1, team2 int) int {
@@ -122,16 +123,21 @@ func (l *LobbyRenderer) resultRow(img *image.RGBA, panel image.Rectangle, y int,
 	case who == "":
 		who = "Player"
 	}
-	const nameX, nameW = 112, 204
-	if row.Shaper == "" {
-		r.text(img, name, nameX, baseline(name, y, resRow), r.fit(name, who, nameW), c)
+	nameW := r.nameRoom(kda, row)
+	if row.played() == "" {
+		r.text(img, name, resName, baseline(name, y, resRow), r.fit(name, who, nameW), c)
 	} else {
-		r.text(img, name, nameX, y+38, r.fit(name, who, nameW), c)
-		r.text(img, sub, nameX, y+68, r.fit(sub, row.Shaper, nameW), muted)
+		r.text(img, name, resName, y+38, r.fit(name, who, nameW), c)
+		for size := 25.0; size >= 17 && r.measure(sub, row.played()) > nameW; size-- { // the longest Shaper and role
+			if f, err := newFace(r.textF, r.fbText, size); err == nil {
+				sub = f
+			}
+		}
+		r.text(img, sub, resName, y+68, r.fit(sub, row.played(), nameW), muted)
 	}
-	numbers := [3]string{"–", "–", "–"}
+	numbers := [3]string{row.kda(), "–", "–"}
 	if row.Result {
-		numbers = [3]string{fmt.Sprintf("%d/%d/%d", row.Kills, row.Deaths, row.Assists), strconv.FormatInt(row.CS, 10),
+		numbers = [3]string{row.kda(), strconv.FormatInt(row.CS, 10),
 			fmt.Sprintf("%.1fk", float64(row.Vim)/1000)}
 	}
 	for i, s := range numbers {
@@ -149,6 +155,26 @@ func (l *LobbyRenderer) resultRow(img *image.RGBA, panel image.Rectangle, y int,
 		r.picture(img, image.Rect(x, y+20, x+resItem, y+20+resItem), r.art("i", r.iconDir, file, resItem))
 		x += resItem + 4
 	}
+}
+
+// played is "Voluc · Gladiator", or what of it is known.
+func (r Row) played() string {
+	if r.Shaper == "" || r.Role == "" {
+		return r.Shaper + r.Role
+	}
+	return r.Shaper + " · " + r.Role
+}
+
+func (r Row) kda() string {
+	if !r.Result {
+		return "–"
+	}
+	return fmt.Sprintf("%d/%d/%d", r.Kills, r.Deaths, r.Assists)
+}
+
+// nameRoom is the width a row has for its name, before its K/D/A.
+func (r *Renderer) nameRoom(kda face, row Row) int {
+	return resNumbers[0] - r.measure(kda, row.kda()) - 14 - resName
 }
 
 // picture draws pic in rc; nil: an empty box.

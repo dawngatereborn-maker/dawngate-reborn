@@ -9,6 +9,7 @@ import (
 
 	"dawngate/server/internal/content"
 	"dawngate/server/internal/discordhook"
+	"dawngate/server/internal/progress"
 	"dawngate/server/internal/store"
 )
 
@@ -37,6 +38,7 @@ type ResultRow struct {
 	// Shaper is the shaper's name (its content title, "Ember"); "" when unknown. Portrait is its PlayerClass
 	// ("PC_Alpha"), the portrait's file name in content.PortraitDir without ".png" (the image style); "" when unknown.
 	Shaper, Portrait       string
+	Role                   string // "Gladiator"; "" when the host reported none
 	Level                  int64
 	Kills, Deaths, Assists int64
 	CS, Vim                int64                   // creeps, gold
@@ -66,7 +68,7 @@ func resultRows(seats []store.MatchSeat, names map[int64]string, showNames bool,
 				continue
 			}
 			r := ResultRow{Team: team, Seat: st.Seat, Bot: st.Bot, Left: st.Left && !st.Bot, Result: len(st.Stats) > 0,
-				Shaper: shaperTitle(st.Noun, c), Portrait: shaperClass(st.Noun, c), Level: st.Level, Kills: st.Kills, Deaths: st.Deaths, Assists: st.Assists,
+				Shaper: shaperTitle(st.Noun, c), Portrait: shaperClass(st.Noun, c), Role: roleName(st.Role), Level: st.Level, Kills: st.Kills, Deaths: st.Deaths, Assists: st.Assists,
 				CS: st.CS, Vim: st.Gold}
 			if showNames && !st.Bot {
 				r.Name = names[st.PersonaID]
@@ -76,6 +78,14 @@ func resultRows(seats []store.MatchSeat, names map[int64]string, showNames bool,
 		}
 	}
 	return rows
+}
+
+// roleName is a seat's role (1 + the role's index) as the game writes it, "" for none.
+func roleName(role int) string {
+	if role < progress.RoleGladiator || role > progress.RolePredator {
+		return ""
+	}
+	return capitalize(progress.RoleNames[role])
 }
 
 // resultItems are a stored inventory's first ResultSlots slots with their names (false: no inventory, or one that
