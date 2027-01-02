@@ -2,6 +2,7 @@ package launcher
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -95,13 +96,43 @@ func (m *memRegistry) Set(path, name, value string) error {
 	return nil
 }
 
-// registerLaunch registers this program for Discord's launch of the game (a player's start: the user's classes;
-// the test hook: its own key) and says so when something was written.
-func registerLaunch(o IO, dc discordConfig) {
+// RegisterLinks registers the program in exeDir for Discord's Join and the lobby posts' links when the launcher opens,
+// as each start of the game does: after an update of the launcher they work before the first Play. Quietly nothing
+// with Discord or Join off in its ini.
+func RegisterLinks(exeDir string) {
+	ini, _ := ReadConfig(filepath.Join(exeDir, ClientConfigName))
+	dc, err := discordSetting("", ini, false, discordEnv)
+	if err != nil {
+		return
+	}
+	if on, _, err := discordJoinSetting("", ini, dc); err != nil || !on {
+		return
+	}
+	registerLaunch(IO{Out: io.Discard}, dc)
+	registerJoinLink(IO{Out: io.Discard}, dc)
+}
+
+// linkProgram is the program a link starts: this one. While the launcher updates itself it runs from its .old name,
+// which the next update deletes: then the program of the real name beside it.
+func linkProgram() (string, error) {
 	exe, err := os.Executable()
 	if err == nil {
 		exe, err = filepath.Abs(exe)
 	}
+	return realProgram(exe), err
+}
+
+func realProgram(exe string) string {
+	if n := len(exe) - len(".old.exe"); n > 0 && strings.EqualFold(exe[n:], ".old.exe") {
+		return exe[:n] + ".exe"
+	}
+	return exe
+}
+
+// registerLaunch registers this program for Discord's launch of the game (a player's start: the user's classes;
+// the test hook: its own key) and says so when something was written.
+func registerLaunch(o IO, dc discordConfig) {
+	exe, err := linkProgram()
 	if err != nil {
 		fmt.Fprintf(o.Out, "  discord  Discord can't start Start-Client for a Join: %v\n", err)
 		return

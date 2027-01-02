@@ -32,7 +32,7 @@ func main() {
 			_ = launcher.LeaveJoinLink(filepath.Dir(exe), args[0], time.Now())
 		}
 		if !launcher.ClientRunning() { // a running game takes it by itself
-			rebornui.Run(version.String())
+			openLauncher()
 		}
 		return
 	}
@@ -49,5 +49,12 @@ func main() {
 			slices.Contains(args, "-non-interactive"))))
 	}
 	// Normal double-click with no arguments: open the integrated Dawngate Reborn GUI launcher.
+	openLauncher()
+}
+
+func openLauncher() {
+	if exe, err := os.Executable(); err == nil {
+		launcher.RegisterLinks(filepath.Dir(exe))
+	}
 	rebornui.Run(version.String())
 }
