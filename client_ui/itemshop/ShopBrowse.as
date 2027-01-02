@@ -801,7 +801,8 @@ package {
         private function noSlot():void {
             try {
                 var now:uint = shop.mcSearchTab.visible ? 3 : shop.mcConsumablesTab.visible ? 2 : 1;
-                ExternalInterface.call("MaxisItemShop.OnTabChanged", now == 1 ? 2 : 1);
+                var other:uint = now == 1 ? 2 : 1; // typed: the game drops the call without a word if it gets an int
+                ExternalInterface.call("MaxisItemShop.OnTabChanged", other);
                 ExternalInterface.call("MaxisItemShop.OnTabChanged", now);
             } catch (err:Error) {
                 oops("slot", err);
