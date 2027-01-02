@@ -352,6 +352,8 @@ func (f *Front) Start() error {
 		f.Presence.mu.Unlock()
 		f.wg.Add(1)
 		go f.joinLoop()
+		f.wg.Add(1)
+		go f.joinLinkLoop()
 	}
 	f.logf("the server picker's front on %s: redirector %d, Blaze %d, QoS %d (TCP and UDP), HTTP %d, telemetry %d, UI channel %d; %d server(s) in %s",
 		f.TunnelIP, f.Ports.Redirector, f.Ports.Blaze, f.Ports.QoS, f.Ports.HTTP, f.Ports.Telemetry, f.Ports.UI, len(f.Bookmarks.List()), f.Bookmarks.path)

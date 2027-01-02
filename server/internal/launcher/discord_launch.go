@@ -47,12 +47,17 @@ func registerDiscordLaunch(reg urlRegistry, root, appID, exe string) (bool, erro
 	if appID == "" || strings.Trim(appID, "0123456789") != "" || exe == "" {
 		return false, fmt.Errorf("no application id or program to register")
 	}
-	key := root + `\discord-` + appID
+	return registerScheme(reg, root, "discord-"+appID, "URL:Run game "+appID+" protocol", exe, `"`+exe+`"`)
+}
+
+// registerScheme makes scheme:// links run command; it writes the values that differ and says whether it wrote any.
+func registerScheme(reg urlRegistry, root, scheme, title, exe, command string) (bool, error) {
+	key := root + `\` + scheme
 	want := []struct{ path, name, value string }{
-		{key, "", "URL:Run game " + appID + " protocol"},
+		{key, "", title},
 		{key, "URL Protocol", ""},
 		{key + `\DefaultIcon`, "", exe},
-		{key + `\shell\open\command`, "", `"` + exe + `"`},
+		{key + `\shell\open\command`, "", command},
 	}
 	changed := false
 	for _, w := range want {
