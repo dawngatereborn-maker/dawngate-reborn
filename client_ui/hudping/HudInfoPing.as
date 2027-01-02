@@ -4556,7 +4556,7 @@ package {
         // =========================================================================
         // Live Anchored HUD Scaling (OptionHudScale 0..7 -> 75%..150%)
         // =========================================================================
-        private function resetHudScale():void {
+        private function resetHudScale(chatToo:Boolean = true):void {
             for (var key:String in hudEntries) {
                 var e:Object = hudEntries[key];
                 if (e != null && e.rg != null) {
@@ -4588,7 +4588,9 @@ package {
                 }
             }
             hudEntries = {};
-            unwrapOrphanedChatWraps();
+            if (chatToo) {
+                unwrapOrphanedChatWraps();
+            }
             lastMmX = -1;
             lastMmY = -1;
             lastMmW = -1;
@@ -4677,6 +4679,16 @@ package {
             // is hidden while minimapPanel and scorePanel remain visible, so scaling stays active for spectators!).
             var allHudHidden:Boolean = !isOnScreen(abilityPanel) && !isOnScreen(minimapPanel) && !isOnScreen(scorePanel);
             if (allHudHidden) {
+                // The chat stays on screen, so it keeps its wrapper and with it the size and place it had in the match,
+                // until the game leaves the match chat. Taking the wrapper off here made it jump to its 100 % size
+                var chatEntry:Object = hudEntries["chatWinRef"];
+                if (chatEntry != null && chatEntry.obj == chatWinRef && Math.abs(hudScale - 1.0) >= 0.001 && isInGameChatContext()) {
+                    delete hudEntries["chatWinRef"];
+                    resetHudScale(false);
+                    hudEntries["chatWinRef"] = chatEntry;
+                    scaleHudPanel("chatWinRef", chatWinRef, 0.0, 1.0, false, false, false, sw, sh, hudScale);
+                    return;
+                }
                 resetHudScale();
                 keepChatOnScreen(sw, sh);
                 return;
