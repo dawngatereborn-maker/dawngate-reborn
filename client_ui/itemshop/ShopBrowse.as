@@ -6,17 +6,16 @@
 //
 // The game's own item lists, filter column and Recommended row stay in the movie but are hidden (ShopGuides hides
 // them every frame); this class draws in their place, in the frame's bands (frame.png coordinates = the movie's):
-//  - the item tree tabs (y 80-118): All, then one tab per base item in the game's Basic order (Life, Resilience,
-//    Will, Power, Time, Hunger), each with the base item's own icon and a bar in its group's colour;
-//  - FILTER BY STAT (left, x 16-172): All items, then Offense / Utility / Defense, each with "All <group>" and the
-//    shop's 12 filter stats (dgitems.json's filter tags); a pick dims what doesn't match;
-//  - the centre (186,166 552x434): on All, Grid (every item in Basic / Advanced / Legendary bands, the game's
-//    order) or Classic (the live shop's three columns: a Basic narrows Advanced to its upgrades, an Advanced shows its
-//    Legendaries, with the path lines); on a tree tab, the base item, its Advanced items and, beside each, a framed
-//    tray of the Legendaries it builds into; a search shows every match as cards;
-//  - Current selection (right): the game's own item tooltip (mcSelToolTip, scaled down to fit when it is long),
-//    then Builds from / Builds into chips and the pinned guide's next buy (ShopGuides tells it).
-// Consumables: the same cards in one grid, no filter column.
+//  - the second row of tabs (y 120-158): All, then one tab per Basic item in the game's order (Life, Resilience, Will,
+//    Power, Time, Hunger), each with the item's own picture;
+//  - Filter by stat (left, x 16-174): All items, then Offense / Utility / Defense, each with "All <group>" and the
+//    shop's filter stats (dgitems.json's filter tags); on All a pick lists what matches, on a family tab it lights up;
+//  - the centre (187,167 549x434): on All, Grid (the six families one under the other: the Basic item as the header, a
+//    row for each Advanced item with its Legendaries beside it) or Classic (the 2014 shop's three columns and its own
+//    filter column); on a family tab, its tree from the top down; a search shows every match by tier;
+//  - Current selection (right): the item under the mouse, else the picked one: price, stats and passives as the game
+//    tells them for its tooltips, then Builds from and Builds into; with neither, the pinned guide's next buy.
+// Consumables: cards in one grid, no filter column, the game's own panel in Current selection.
 //
 // Every click is the game's: MaxisItemShop.OnItemClicked / OnConsClicked with the shop's own row id, then
 // ShowSelectedItem, so the tooltip, the purchase strip and the price are the game's. A double click buys
@@ -50,8 +49,8 @@ package {
     import flash.events.IOErrorEvent;
     import flash.events.MouseEvent;
     import flash.external.ExternalInterface;
-    import flash.filters.ColorMatrixFilter;
     import flash.filters.GlowFilter;
+    import flash.geom.ColorTransform;
     import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.Rectangle;
@@ -60,7 +59,7 @@ package {
     import flash.text.TextFormat;
     import flash.utils.Dictionary;
     import flash.utils.getDefinitionByName;
-    import flash.utils.getQualifiedClassName;
+    import opendawngate.ShopKit;
     import opendawngate.Str;
 
     public class ShopBrowse extends MovieClip {
@@ -200,7 +199,8 @@ package {
             ["O", "Lifedrain"], ["U", "Haste"], ["U", "Movement Speed"], ["U", "Aura Items"],
             ["U", "Debuffing Effects"], ["D", "Health"], ["D", "Armor"], ["D", "Magic Resist"],
             ["D", "Disable Reduction"], ["U", "Slow"]];
-        private static const GROUPS:Array = [["O", "Offense", 0xE07A3A], ["U", "Utility", 0x36B5C9], ["D", "Defense", 0xD1AA45]];
+        private static const GROUPS:Array = [["O", "Offense", 0xF08A3C, 0x8A4B2C], ["U", "Utility", 0x43C3D8, 0x2B6E78],
+            ["D", "Defense", 0xE3B93C, 0x7D6A2C]];
         private static const BASES:Array = ["basic_life", "basic_resilience", "basic_will", "basic_power", "basic_time",
             "basic_hunger"];
         private static const BASE_GROUP:Array = ["D", "D", "D", "O", "U", "O"];
@@ -213,23 +213,29 @@ package {
         private static const BUS:String = "__dgShopBus";
         // the used part of the shop's atlas (ItemShopUI_I12.dds from 344,768), cut out by add_live_classes.py
         private static const ATLAS:String = "UI/Scaleform/HUD/dg/ShopCut.dds";
-        // the shop atlas's own parts (frame.png's tabs, item frame, field, buttons)
-        private static const A_TAB:Rectangle = new Rectangle(67, 58, 137, 33);
-        private static const A_TAB_ON:Rectangle = new Rectangle(207, 58, 134, 33);
+        // the shop atlas's own parts: the tabs, a card's frame, an item's box and the same when picked, the buttons, the flame
+        private static const A_TAB:Rectangle = new Rectangle(67, 57, 138, 34);
+        private static const A_TAB_ON:Rectangle = new Rectangle(206, 57, 136, 41);
         private static const A_FRAME:Rectangle = new Rectangle(67, 1, 56, 56);
+        private static const A_SLOT:Rectangle = new Rectangle(260, 4, 36, 36);
+        private static const A_SEL:Rectangle = new Rectangle(220, 98, 144, 27);
+        private static const A_BTN_ON:Rectangle = new Rectangle(218, 96, 148, 31);
+        private static const A_BTN_OFF:Rectangle = new Rectangle(368, 96, 148, 31);
         private static const A_VIM:Rectangle = new Rectangle(4, 208, 14, 22);
+        private static const A_FLAME:Rectangle = new Rectangle(7, 212, 9, 16);
         // the frame's bands
-        private static const MID_X:Number = 186, MID_Y:Number = 166, MID_W:Number = 552, MID_H:Number = 434;
-        private static const RAIL_X:Number = 16, RAIL_Y:Number = 166, RAIL_W:Number = 156, RAIL_H:Number = 434;
-        private static const SIDE_X:Number = 766, SIDE_W:Number = 238, SIDE_BOTTOM:Number = 571;
+        private static const MID_X:Number = 187, MID_Y:Number = 167, MID_W:Number = 549, MID_H:Number = 434;
+        private static const RAIL_X:Number = 16, RAIL_Y:Number = 172, RAIL_W:Number = 158, RAIL_H:Number = 428;
+        private static const SIDE_X:Number = 764, SIDE_BOTTOM:Number = 571;
         // colours (the shop's and the design's)
-        private static const WHITE:uint = 0xFFFFFF, LABEL:uint = 0xF2F2F2, DIM:uint = 0xA79F93, MUTED:uint = 0x9C9A9C;
-        private static const ACCENT:uint = 0x83F5EA, TEAL:uint = 0x3FB8B0, PRICE:uint = 0xEFE4C4, RED:uint = 0xE0201A;
-        private static const LINE:uint = 0x3D382E, TREE_LINE:uint = 0x6B6250, OWN:uint = 0x8FF08F;
-        private static const PRICE_GLOW:GlowFilter = new GlowFilter(0xFFC85A, 0.45, 4, 4, 1, 2);
+        private static const WHITE:uint = 0xFFFFFF, LABEL:uint = 0xF2F2F2, MUTED:uint = 0x9C9A9C;
+        private static const KEY:uint = 0xECE6DA, ROW:uint = 0xE3DDCF, SOFT:uint = 0xCFC8B8, FAINT:uint = 0xA99F8C;
+        private static const ACCENT:uint = 0x83F5EA, PRICE:uint = 0xEFE4C4, RED:uint = 0xE0201A, OWN:uint = 0x8FF08F;
+        private static const VIM_RGB:uint = 0xFFD25E, SHORT_RGB:uint = 0xFF8F7F; // a price: the vim is there, or not
+        private static const TIER_LINE:Array = [0x33CC00, 0x2F86FF, 0xA950FF, 0xE9B44A]; // round a picture
+        private static const NAME_RGB:Array = [0x4FD62A, 0x5A9DFF, 0xC08CFF, 0xE9B44A];
+        private static const FAMILY_RGB:Array = [0xC8323C, 0xD0702C, 0x8F4BB8, 0x3FA34A, 0x3F7FD0, 0xD3A52E]; // as BASES
         private static const SEL_GLOW:GlowFilter = new GlowFilter(ACCENT, 0.5, 10, 10, 1, 2);
-        private static const DESAT:ColorMatrixFilter = new ColorMatrixFilter([
-            0.43, 0.43, 0.04, 0, 0, 0.17, 0.62, 0.11, 0, 0, 0.17, 0.43, 0.30, 0, 0, 0, 0, 0, 1, 0]);
 
         private var frames:int = 0;
         private var shop:Object = null;
@@ -251,7 +257,10 @@ package {
         private var classicSel:String = ""; // the selection Classic last followed
         private var own:String = "";    // the owned item whose inventory slot was clicked last: its path is the one shown
         private var ownSel:String = ""; // the game's selection at that click (it may stay on it, or clear, or follow)
-        private var railOpen:Array = [0, 0, 0]; // Classic's filter column: which of Offense, Utility, Defense is open
+        // Classic's filter column, as the original shop's: an open group is itself a filter, and any number of its
+        // stats can be ticked. An item has to match all of them.
+        private var railOpen:Array = [0, 0, 0]; // Offense, Utility, Defense
+        private var ticks:Object = {};          // FILTERS index -> true
         private var drawn:String = "";
         private var heldSig:String = "";
         private var liveItems:Array = []; // visible cards, classic rows, and grid icons refreshed in place as vim changes
@@ -259,7 +268,7 @@ package {
         private var layer:Sprite = null;         // everything of ours
         private var tabsBox:Sprite = null, strip:Sprite = null, rail:Sprite = null, railBody:Sprite = null;
         private var mid:Sprite = null, midBody:Sprite = null, midBar:Shape = null, side:Sprite = null;
-        private var railScroll:Number = 0, midScroll:Number = 0;
+        private var midScroll:Number = 0;
         private var tiles:Object = {};           // "kind:key" -> a tile kept between draws (its icon loads once)
         private var tipBase:Number = NaN;
 
@@ -325,6 +334,7 @@ package {
             bus.selected = selectedKey;
             bus.keyOfIcon = keyOfIcon;
             bus.show = showItem;
+            bus.home = function ():void { tabPick(-1)(); };
             for each (var n:String in INV) {
                 if (shop[n] is DisplayObject) {
                     DisplayObject(shop[n]).addEventListener(MouseEvent.CLICK, slotClicker(n), false, 0, false); // strong: a closure
@@ -344,12 +354,6 @@ package {
             rail.y = RAIL_Y;
             railBody = new Sprite();
             rail.addChild(railBody);
-            rail.graphics.beginFill(0, 0.01); // the wheel's area
-            rail.graphics.drawRect(0, 0, RAIL_W, RAIL_H);
-            rail.graphics.endFill();
-            rail.addEventListener(MouseEvent.MOUSE_WHEEL, function (e:MouseEvent):void {
-                railScroll = scrollBy(railBody, railScroll, e.delta, RAIL_H);
-            });
             mid.x = MID_X;
             mid.y = MID_Y;
             midBody = new Sprite();
@@ -357,14 +361,21 @@ package {
             mid.graphics.beginFill(0, 0.01);
             mid.graphics.drawRect(0, 0, MID_W, MID_H);
             mid.graphics.endFill();
-            midFixed = new Shape();
-            mid.addChildAt(midFixed, 0);
             midBar = new Shape();
             mid.addChild(midBar);
-            mid.addEventListener(MouseEvent.MOUSE_WHEEL, function (e:MouseEvent):void {
-                midScroll = scrollBy(midBody, midScroll, e.delta, MID_H);
-                drawBar();
-            });
+            mid.addEventListener(MouseEvent.MOUSE_WHEEL, function (e:MouseEvent):void { wheel(e.delta < 0); });
+            linkBox = new Sprite(); // a sprite of its own, so that it can be closed to the mouse
+            noHit(linkBox);
+            linkShape = new Shape();
+            linkBox.addChild(linkShape);
+            info = new MovieClip();
+            info.name = "mcInvInfo"; // the ping code reads mRollOverId only under such a name (an owned item)
+            info.mouseChildren = false;
+            infoRows = new Sprite();
+            info.x = infoRows.x = SIDE_X;
+            info.y = infoRows.y = INFO_Y;
+            layer.addChild(info);
+            layer.addChild(infoRows);
             // Preload the shop atlas right at match start so UI chrome is decoded before first open
             withAtlas(function (bd:BitmapData):void {});
         }
@@ -419,11 +430,13 @@ package {
             legendary_prosperity: 3300, legendary_rebirth: 3300, legendary_motivation: 1500
         };
         private var wasOpen:Boolean = false;
+        private var marked:String = ""; // the pick the tiles were last marked for
 
         // ---- every frame ----
 
         private function tick():void {
             checkTip();
+            checkHover();
             if (shop.visible != true) {
                 wasOpen = false;
                 // Preload all 95 item rows & lightning flag while closed so first shop open has zero blank items
@@ -437,11 +450,17 @@ package {
             if (justOpened) {
                 wasOpen = true;
                 prices = {}; // refresh live prices on every shop open
+                itemText = {};
+                infoDrawn = "";
                 readRows();
                 lightning();
             }
             if (layer != null && layer.visible) {
-                fitTip(); // every frame so Current Selection never flickers for 1-2 frames after a click
+                fitTip(); // every frame so Current selection never flickers for 1-2 frames after a click
+                if (hovCell !== hovDrawn && tab == "items") {
+                    marks();
+                    drawInfo();
+                }
             }
             if (!justOpened && frames % 3 != 0) {
                 return; // a click shows within three frames; nothing else here needs every frame
@@ -476,11 +495,11 @@ package {
                 own = ""; // sold, refunded or moved: the slot clicked is not what it was
             }
             tab = t;
+            bus.wide = t != "items" || tree >= 0; // where the search box stands: Grid and Classic are on All only
             layer.visible = t == "items" || t == "cons";
             if (!layer.visible) {
                 return;
             }
-            var nx:Object = bus.next;
             if (own != "") {
                 if (sel == "" || sel == ownSel || sel == own) {
                     classicSel = sel; // the click on the owned item already set Classic's path
@@ -492,17 +511,24 @@ package {
                 // Classic follows the selection from anywhere (Grid, a tree, a guide, search), as the live shop's
                 // columns do: the item's path is shown with its lines
                 classicSel = sel;
+                if (sel != "" && items[sel] != null && !matches(items[sel])) {
+                    clearTicks();
+                }
                 if (sel != "" && items[sel] != null && items[sel].t >= 0 && items[sel].t <= 2) {
                     classicPick(sel);
                 }
             }
-            var sig:String = [t, tree, view, filt, grp, query, sel, own, cpB, cpA, heldSig, nx != null ? nx.k + nx.author : "",
-                rowsCount, railOpen.join("")].join("/");
+            var sig:String = [t, tree, view, filt, grp, query, t == "cons" ? sel : "", cpB, cpA, heldSig, lightOn,
+                rowsCount, railOpen.join(""), ticked().join(",")].join("/");
             if (sig != drawn) {
                 drawn = sig;
                 draw();
+            } else if (t == "items" && sel + "/" + own != marked) {
+                marks();
             }
+            marked = sel + "/" + own;
             refreshLivePrices();
+            drawInfo();
             fitTip();
         }
 
@@ -657,6 +683,10 @@ package {
                 return;
             }
             for each (var it:Object in liveItems) {
+                if (it.kind == "cell") {
+                    priceOn(it.c);
+                    continue;
+                }
                 var p:Object = price(String(it.k));
                 var np:int = int(p.p);
                 var cant:Boolean = !p.ok && !Boolean(it.own);
@@ -675,16 +705,6 @@ package {
                             tag.x = Math.round((Number(it.w) - tagW) / 2);
                             prs.addChild(tag);
                         }
-                    }
-                } else if (it.kind == "crow") {
-                    var cpr:Sprite = it.pr as Sprite;
-                    if (cpr != null) {
-                        clear(cpr);
-                        cpr.addChild(priceTag(np >= 0 ? String(np) : "", !cant, 12.5, false));
-                    }
-                } else if (it.kind == "mini") {
-                    if (it.ic != null) {
-                        DisplayObject(it.ic).alpha = cant ? 0.45 : 1;
                     }
                 }
             }
@@ -798,18 +818,24 @@ package {
 
         private var hNow:Object = {};
 
+        private function classicOn():Boolean {
+            return tab == "items" && view == "classic" && tree < 0 && query == "";
+        }
+
         private function draw():void {
             iconGen++;
             freeIcons(); // every pooled picture leaves its old parent before that parent is dropped
             liveItems = [];
+            shownCells = [];
+            units = [];
+            links = [];
             hNow = held();
             clear(tabsBox);
             clear(strip);
             clear(railBody);
             clear(midBody);
-            midFixed.graphics.clear();
             clear(side);
-            midBar.graphics.clear();
+            midBody.addChild(linkBox);
             rail.visible = tab == "items";
             try {
                 drawPanes();
@@ -817,43 +843,38 @@ package {
                 oops("pane " + tab + "/" + tree + "/" + view, err);
             }
             try {
-                fitRows(midBody, midScroll, MID_H);
-                clampMid();
+                midScroll = Math.max(0, Math.min(midScroll, midMax));
+                showUnits();
+                marks();
             } catch (err2:Error) {
                 oops("fit", err2);
             }
-            try {
-                drawSide();
-            } catch (err3:Error) {
-                oops("side", err3);
-            }
+            infoDrawn = "";
         }
 
         private function drawPanes():void {
-            if (tab == "items") {
-                drawTabs();
-                head("Filter by stat", 18);
-                drawRail();
-                if (query != "") {
-                    head("Search results", 190);
-                    drawSearch();
-                } else if (tree < 0) {
-                    head("Every item \u00B7 the game\u2019s shop order", 190);
-                    drawToggle();
-                    if (view == "classic") {
-                        drawClassic();
-                    } else {
-                        drawGrid();
-                    }
-                } else {
-                    head("Basic", 192);
-                    head("Advanced", 288);
-                    head("Legendary", 380);
-                    drawTree(BASES[tree]);
-                }
-            } else {
+            midMax = 0;
+            say1(side, "Current selection", 15, KEY, 764, 137.5);
+            if (tab != "items") {
                 head("Consumables", 190, 13);
                 drawCons();
+                return;
+            }
+            drawTabs();
+            if (tree < 0) {
+                drawToggle();
+            }
+            drawRail();
+            if (query != "") {
+                drawMatches(searchHit, 4);
+            } else if (tree >= 0) {
+                drawTree(tree);
+            } else if (view == "classic") {
+                drawClassic();
+            } else if (filtering()) {
+                drawMatches(matches, 3);
+            } else {
+                drawAll();
             }
         }
 
@@ -867,61 +888,61 @@ package {
             return t;
         }
 
-        // the tree tabs: All 54 wide, the six base items share the rest of 14-742
+        // a text of its own in p (ShopKit.put says what x and y mean)
+        private static function say1(p:Sprite, s:String, size:Number, rgb:uint, x:Number, y:Number, at:int = -1):TextField {
+            var t:TextField = txt(size, rgb);
+            ShopKit.put(t, s, size, rgb, x, y, at);
+            p.addChild(t);
+            return t;
+        }
+
+        // a frame of the shop's own art in s, drawn anew
+        private static function nine(s:Shape, r:Rectangle, sx:Number, sy:Number, dx:Number, dy:Number, w:Number, h:Number):Shape {
+            box(s.graphics, 0, 0, w, h, 0, 0); // its size until the art is in
+            withAtlas(function (bd:BitmapData):void {
+                s.graphics.clear();
+                ShopKit.nine(s.graphics, bd, r, sx, sy, dx, dy, w, h);
+            });
+            return s;
+        }
+
+        // the second row of tabs: All, then the six Basic items with their pictures
         private function drawTabs():void {
-            var x:Number = 14;
             for (var i:int = -1; i < BASES.length; i++) {
-                var w:Number = i < 0 ? 54 : (742 - 72 - 5 * 4) / 6;
-                var on:Boolean = query == "" && tree == i;
+                var w:Number = i < 0 ? 58 : 108;
+                var on:Boolean = query == "" ? tree == i : i < 0;
                 var b:Sprite = new Sprite();
-                b.x = Math.round(x);
-                b.y = 80;
-                b.addChild(slice3(on ? A_TAB_ON : A_TAB, 8, Math.round(w), 38));
-                var label:TextField = txt(14, on ? WHITE : LABEL);
-                label.text = i < 0 ? "All" : String(items[BASES[i]].name); // our table's plain name
-                var iw:Number = i < 0 ? 0 : 29;
-                fitText(label, w - iw - 10);
-                var lw:Number = label.textWidth + 4;
-                var lx:Number = Math.round((w - lw - iw) / 2);
+                b.x = i < 0 ? 12 : 74 + i * 112;
+                b.y = 120;
+                b.addChild(nine(new Shape(), on ? A_TAB_ON : A_TAB, 8, 4, 8, 4, w, on ? 38 : 35));
+                var l:TextField = txt(13.5, KEY);
+                var s:String = i < 0 ? "All" : String(items[BASES[i]].name); // our table's plain name
+                var lw:Number = ShopKit.put(l, s, 13.5, on ? ACCENT : KEY, 0, 17.5);
+                var at:Number = (w - lw - (i < 0 ? 0 : 27)) / 2;
                 if (i >= 0) {
-                    var ic:Sprite = icon(BASES[i], 24);
-                    ic.x = lx;
-                    ic.y = 7;
-                    b.addChild(ic);
+                    addArt(b, BASES[i], at, 7.5, 20);
+                    at += 27;
                 }
-                label.x = lx + iw - 2;
-                label.y = 9;
-                label.width = lw + 6;
-                b.addChild(label);
-                var gc:uint = i < 0 ? 0x8A8170 : groupRgb(BASE_GROUP[i]);
-                var bar:Shape = new Shape();
-                bar.graphics.beginFill(gc, on ? 1 : 0.5);
-                bar.graphics.drawRect(0, 42, Math.round(w), 3);
-                bar.graphics.endFill();
-                if (on) {
-                    bar.filters = [new GlowFilter(gc, 0.9, 8, 8, 1, 2)];
-                }
-                b.addChild(bar);
+                l.x += at;
+                b.addChild(l);
                 button(b, tabPick(i));
+                glowOn(b);
                 tabsBox.addChild(b);
-                x += w + 4;
             }
         }
 
-        // cut a label with an ellipsis until it is no wider than w
-        private static function fitText(t:TextField, w:Number):void {
-            var full:String = t.text;
-            var n:int = full.length;
-            while (n > 1 && t.textWidth > w) {
-                n--;
-                t.text = full.substr(0, n) + "\u2026";
-            }
+        // a button gets lighter under the mouse
+        private static const LIGHT:ColorTransform = new ColorTransform(1.35, 1.35, 1.35, 1);
+        private static const PLAIN:ColorTransform = new ColorTransform();
+        private static function glowOn(b:Sprite):void {
+            b.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void { b.transform.colorTransform = LIGHT; });
+            b.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void { b.transform.colorTransform = PLAIN; });
         }
 
         private function tabPick(i:int):Function {
             return function ():void {
                 clearSearch();
-                tree = i;
+                toTree(i);
                 midScroll = 0;
                 drawn = "";
             };
@@ -935,7 +956,7 @@ package {
             clearSearch();
             if (items[k].t < 3) {
                 var b:String = treeOf(k);
-                tree = BASES.indexOf(b);
+                toTree(BASES.indexOf(b));
             }
             sel = k;
             own = "";
@@ -967,10 +988,11 @@ package {
             own = k;
             ownSel = sel;
             if (tree < 0 && view == "classic") {
+                clearTicks();
                 cpB = cpA = ""; // picked afresh: a second click on a Basic item would close it
                 classicPick(k);
             } else if (tree < 0 || !pathSet(k)[BASES[tree]]) { // an item of two trees stays in the one that is open
-                tree = BASES.indexOf(treeOf(k));
+                toTree(BASES.indexOf(treeOf(k)));
             }
             midScroll = 0;
             drawn = "";
@@ -997,31 +1019,26 @@ package {
 
         // Grid / Classic (only on All)
         private function drawToggle():void {
-            var x:Number = 612;
-            for each (var v:Array in [["grid", "Grid", 46], ["classic", "Classic", 58]]) {
+            for each (var v:Array in [["grid", "Grid", 410], ["classic", "Classic", 466]]) {
                 var on:Boolean = view == v[0];
                 var b:Sprite = new Sprite();
-                b.x = x;
-                b.y = 125;
-                var g:Graphics = b.graphics;
-                g.beginFill(on ? TEAL : 0x5D5640);
-                g.drawRect(0, 0, Number(v[2]), 19);
-                g.endFill();
-                g.beginFill(on ? 0x2C4C4A : 0x1F1C1F);
-                g.drawRect(1, 1, Number(v[2]) - 2, 17);
-                g.endFill();
-                var t:TextField = txt(11.5, on ? WHITE : LABEL, Number(v[2]), "center");
-                t.text = String(v[1]);
-                t.y = 1;
-                b.addChild(t);
+                b.x = Number(v[2]);
+                b.y = 81;
+                b.addChild(nine(new Shape(), on ? A_BTN_ON : A_BTN_OFF, 5, 5, 4, 4, 52, 35));
+                say1(b, String(v[1]), 12, on ? WHITE : 0xDDD5C5, 26, 17.5, ShopKit.CENTER);
                 button(b, viewPick(String(v[0])));
+                glowOn(b);
                 strip.addChild(b);
-                x += Number(v[2]) + 3;
             }
         }
 
         private function viewPick(v:String):Function {
             return function ():void {
+                if (v != view) { // the two filter columns work differently: each view starts without a filter
+                    filt = -1;
+                    grp = "";
+                    clearTicks();
+                }
                 view = v;
                 own = "";
                 cpB = cpA = "";
@@ -1033,138 +1050,210 @@ package {
         // ---- FILTER BY STAT ----
 
         private function drawRail():void {
-            var y:Number = 2;
-            y = railRow("All items", -1, "", y, 0, true);
-            for (var gi:int = 0; gi < GROUPS.length; gi++) {
+            say1(railBody, "Filter by stat", 12.5, FAINT, 8, 11);
+            var gi:int, i:int, y:Number;
+            if (classicRail()) {
+                // the original shop's filter column: each group a header that opens and closes, its stats with tick
+                // boxes; a stat no item left in the lists has is grey
+                y = 26;
+                for (gi = 0; gi < GROUPS.length; gi++) {
+                    var open:Boolean = railOpen[gi] == 1;
+                    railHead(String(GROUPS[gi][1]), gi, open, y);
+                    y += 30;
+                    for (i = 0; open && i < FILTERS.length; i++) {
+                        if (FILTERS[i][0] == GROUPS[gi][0]) {
+                            tickRow(String(FILTERS[i][1]), i, y);
+                            y += 20;
+                        }
+                    }
+                    y += open ? 6 : 0;
+                }
+                return;
+            }
+            railRow("All items", -1, "", 22, 20, 0);
+            y = 42;
+            for (gi = 0; gi < GROUPS.length; gi++) {
                 var g:Array = GROUPS[gi] as Array;
-                if (view == "classic") {
-                    // the live shop's filter column: each group a header that opens and closes (the one holding the
-                    // chosen filter stays open)
-                    var mine:Boolean = grp == g[0] || (filt >= 0 && FILTERS[filt][0] == g[0]);
-                    var open:Boolean = railOpen[gi] == 1 || mine;
-                    y = railHead(String(g[1]), gi, open, mine, y);
-                    if (!open) {
-                        continue;
-                    }
-                } else {
-                    var h:TextField = txt(15, LABEL);
-                    h.text = String(g[1]);
-                    h.x = 2;
-                    h.y = y + 3;
-                    h.width = 150;
-                    railBody.addChild(h);
-                    y += 24;
-                }
-                y = railRow("All " + String(g[1]).toLowerCase(), -1, String(g[0]), y, uint(g[2]), true);
-                for (var i:int = 0; i < FILTERS.length; i++) {
+                say1(railBody, String(g[1]), 14, KEY, 8, y + 13);
+                y += 26;
+                railRow("All " + String(g[1]).toLowerCase(), -1, String(g[0]), y, 19, uint(g[2]));
+                y += 19;
+                for (i = 0; i < FILTERS.length; i++) {
                     if (FILTERS[i][0] == g[0]) {
-                        y = railRow(String(FILTERS[i][1]), i, "", y, uint(g[2]), false);
+                        railRow(String(FILTERS[i][1]), i, "", y, 19, uint(g[3]));
+                        y += 19;
                     }
                 }
             }
-            fitRows(railBody, railScroll, RAIL_H);
-            var over:Number = y - RAIL_H;
-            if (over > 0) {
-                var bar:Shape = new Shape();
-                var th:Number = Math.max(30, RAIL_H * RAIL_H / (y + 4));
-                bar.graphics.beginFill(0x5D5640, 0.9);
-                bar.graphics.drawRect(RAIL_W - 6, railScroll / over * (RAIL_H - th), 4, th);
-                bar.graphics.endFill();
-                strip.addChild(bar);
-                bar.x = RAIL_X;
-                bar.y = RAIL_Y;
-            }
-            railMax = Math.max(0, over);
         }
 
-        private var railMax:Number = 0, midMax:Number = 0;
-        private var midFixed:Shape = null;
+        private var midMax:Number = 0;
 
-        // a Classic group header (150 x 24): framed, a triangle that points right when closed and down when open
-        private function railHead(label:String, gi:int, open:Boolean, mine:Boolean, y:Number):Number {
+        // a Classic group header: a triangle that points right when closed and down when open
+        private function railHead(label:String, gi:int, open:Boolean, y:Number):void {
             var b:Sprite = new Sprite();
-            b.x = 2;
-            b.y = y + 2;
-            var gr:Graphics = b.graphics;
-            gr.beginFill(0x2C2822);
-            gr.drawRect(0, 0, 150, 24);
-            gr.endFill();
-            gr.beginFill(open ? 0x1C2A29 : 0x1A1715);
-            gr.drawRect(1, 1, 148, 22);
-            gr.endFill();
-            gr.beginFill(TEAL);
+            b.y = y;
+            b.addChild(nine(new Shape(), A_BTN_OFF, 5, 5, 4, 4, RAIL_W, 26));
+            var tr:Shape = new Shape();
+            tr.graphics.beginFill(0x56C4B6);
             if (open) {
-                gr.moveTo(7, 9);
-                gr.lineTo(17, 9);
-                gr.lineTo(12, 15);
-                gr.lineTo(7, 9);
+                tr.graphics.moveTo(8, 9.5);
+                tr.graphics.lineTo(18, 9.5);
+                tr.graphics.lineTo(13, 16.5);
+                tr.graphics.lineTo(8, 9.5);
             } else {
-                gr.moveTo(9, 7);
-                gr.lineTo(15, 12);
-                gr.lineTo(9, 17);
-                gr.lineTo(9, 7);
+                tr.graphics.moveTo(8, 8);
+                tr.graphics.lineTo(15, 13);
+                tr.graphics.lineTo(8, 18);
+                tr.graphics.lineTo(8, 8);
             }
-            gr.endFill();
-            var t:TextField = txt(14, open ? TEAL : WHITE);
-            t.text = label;
-            t.x = 22;
-            t.y = 2;
-            t.width = 126;
-            b.addChild(t);
+            tr.graphics.endFill();
+            b.addChild(tr);
+            say1(b, label, 14, open ? ACCENT : KEY, 25, 13);
             button(b, function ():void {
-                if (mine && open) {
-                    return; // holds the chosen filter: pick "All items" to close it
-                }
                 railOpen[gi] = open ? 0 : 1;
-                railScroll = 0;
+                for (var i:int = 0; i < FILTERS.length; i++) {
+                    if (FILTERS[i][0] == GROUPS[gi][0]) {
+                        delete ticks[i];
+                    }
+                }
+                filterChanged();
             });
+            glowOn(b);
             railBody.addChild(b);
-            return y + 28;
         }
 
-        private function railRow(label:String, f:int, g:String, y:Number, dot:uint, bold:Boolean):Number {
-            var on:Boolean = f >= 0 ? filt == f : (g != "" ? grp == g && filt < 0 : filt < 0 && grp == "");
+        // a Classic stat with its tick box
+        private function tickRow(label:String, f:int, y:Number):void {
+            var on:Boolean = ticks[f] === true;
+            var can:Boolean = on || anyWith(f);
             var b:Sprite = new Sprite();
-            b.x = 2;
             b.y = y;
             var gr:Graphics = b.graphics;
+            box(gr, 0, 0, RAIL_W, 20, 0, 0.01);
+            box(gr, 8, 3.5, 13, 13, on ? ACCENT : 0x6D6550);
+            box(gr, 9, 4.5, 11, 11, 0x14110F);
+            if (on) {
+                box(gr, 11, 6.5, 7, 7, ACCENT);
+            }
+            say1(b, label, 13, on ? ACCENT : can ? ROW : 0x6F695F, 29, 10);
+            if (can) {
+                button(b, function ():void {
+                    if (on) {
+                        delete ticks[f];
+                    } else {
+                        ticks[f] = true;
+                    }
+                    filterChanged();
+                });
+            }
+            railBody.addChild(b);
+        }
+
+        // a Classic filter was changed: the columns show what matches, not the picked item's path (as in the original)
+        private function filterChanged():void {
+            cpB = cpA = "";
+            own = "";
+            classicSel = sel;
+            midScroll = 0;
+        }
+
+        // would any item stay if this stat were ticked too?
+        private function anyWith(f:int):Boolean {
+            for (var t:int = 0; t < 3; t++) { // the lists, not items: that one always holds the Lightning items
+                for each (var k:String in tiers[t]) {
+                    if (items[k].tags.indexOf(f.toString(16)) >= 0 && matches(items[k])) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private function ticked():Array {
+            var l:Array = [];
+            for (var i:int = 0; i < FILTERS.length; i++) {
+                if (ticks[i] === true) {
+                    l.push(i);
+                }
+            }
+            return l;
+        }
+
+        private function clearTicks():void {
+            railOpen = [0, 0, 0];
+            ticks = {};
+        }
+
+        private function classicRail():Boolean {
+            return view == "classic" && tree < 0;
+        }
+
+        // another tab; between Classic and a family tab the filter column changes, so it starts without a filter
+        private function toTree(i:int):void {
+            if (view == "classic" && (i < 0) != (tree < 0)) {
+                filt = -1;
+                grp = "";
+                clearTicks();
+            }
+            tree = i;
+        }
+
+        private function filtering():Boolean {
+            return classicRail() ? railOpen.indexOf(1) >= 0 : filt >= 0 || grp != "";
+        }
+
+        // a filter: its dot, its name, and a band behind the one that is on
+        private function railRow(label:String, f:int, g:String, y:Number, h:Number, dot:uint):void {
+            var on:Boolean = f >= 0 ? filt == f : (g != "" ? grp == g && filt < 0 : filt < 0 && grp == "");
+            var b:Sprite = new Sprite();
+            b.y = y;
+            box(b.graphics, 0, 0, RAIL_W, h, 0, 0.01);
+            var over:Shape = new Shape();
+            box(over.graphics, 0, 0, RAIL_W, h, 0xFFFFFF, 0.05);
+            over.visible = false;
+            b.addChild(over);
             if (on) {
                 var m:Matrix = new Matrix();
-                m.createGradientBox(150, 21, 0, 0, 0);
-                gr.beginGradientFill(GradientType.LINEAR, [0x1F4442, 0x15201F], [1, 1], [0, 255], m);
-                gr.drawRect(0, 0, 150, 21);
-                gr.endFill();
-                gr.beginFill(ACCENT);
-                gr.drawRect(0, 0, 2, 21);
-                gr.endFill();
-            } else {
-                gr.beginFill(0, 0.01);
-                gr.drawRect(0, 0, 150, 21);
-                gr.endFill();
+                m.createGradientBox(RAIL_W, h, 0, 0, 0);
+                b.graphics.beginGradientFill(GradientType.LINEAR, [0x1F4A46, 0x15201F], [1, 0], [0, 255], m);
+                b.graphics.drawRect(0, 0, RAIL_W, h);
+                b.graphics.endFill();
+                box(b.graphics, 0, 0, 2, h, ACCENT);
             }
-            var tx:Number = 6;
             if (dot != 0) {
-                gr.beginFill(dot, bold ? 1 : 0.5);
-                gr.drawCircle(10, 10, 4);
-                gr.endFill();
-                tx = 20;
+                b.graphics.beginFill(dot);
+                b.graphics.drawCircle(12, h / 2, 4);
+                b.graphics.endFill();
             }
-            var t:TextField = txt(13, WHITE);
-            t.text = label;
-            t.x = tx;
-            t.y = 0;
-            t.width = 150 - tx;
-            b.addChild(t);
+            say1(b, label, 13, ROW, dot != 0 ? 24 : 8, h / 2);
             button(b, function ():void {
-                filt = f;
-                grp = f >= 0 ? "" : g;
+                // the one that is on goes off
+                filt = on ? -1 : f;
+                grp = on || f >= 0 ? "" : g;
                 midScroll = 0;
             });
+            if (!on) {
+                b.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void { over.visible = true; });
+                b.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void { over.visible = false; });
+            }
             railBody.addChild(b);
-            return y + 21; // 21 a row: the whole column fits, no scrolling
         }
 
         private function matches(it:Object):Boolean {
+            if (classicRail()) {
+                for (var gi:int = 0; gi < GROUPS.length; gi++) {
+                    if (railOpen[gi] == 1 && it.grp.indexOf(GROUPS[gi][0]) < 0) {
+                        return false;
+                    }
+                }
+                for each (var f:int in ticked()) {
+                    if (it.tags.indexOf(f.toString(16)) < 0) {
+                        return false;
+                    }
+                }
+                return true;
+            }
             if (filt >= 0 && it.tags.indexOf(filt.toString(16)) < 0) {
                 return false;
             }
@@ -1185,140 +1274,177 @@ package {
 
         // ---- the centre ----
 
-        // Grid: every item in its tier's band, 12 icons a row
-        private function drawGrid():void {
-            var y:Number = 2;
-            for (var t:int = 0; t < 3; t++) {
-                var l:Array = tiers[t];
-                y = band(t, l, y);
+        // All: a family after the other. Its Basic item is the header; each Advanced item has a row of its own, with
+        // what it builds into beside it.
+        private function drawAll():void {
+            var y:Number = 0;
+            for (var fi:int = 0; fi < BASES.length; fi++) {
+                var b:String = BASES[fi];
+                bar(b, fi, y);
+                var under:Number = y + 31;
+                var first:Number = y;
+                y += 36;
+                var advs:Array = items[b].into;
+                for (var i:int = 0; i < advs.length; i++) {
+                    var a:String = advs[i];
+                    var legs:Array = items[a].into;
+                    var n:int = Math.ceil(legs.length / 3);
+                    var c:Number = y + 18;
+                    var l:Object = link(a, true);
+                    l.segs.push([4, under, 4, c + 2 - under, -1, 0], [4, c - 2, 13, 4, y, 36]);
+                    cell(a, fi, 17, y, 121, 36, 26, 5, 12.2, 7, 12);
+                    if (legs.length > 0) {
+                        var r:Object = link(a, false);
+                        r.segs.push([138, c - 2, 34, 4, y, 36]);
+                        if (n > 1) {
+                            r.segs.push([150, c - 2, 4, 44, y, 76], [150, c + 38, 22, 4, y + 40, 36]);
+                        }
+                        for (var j:int = 0; j < legs.length; j++) {
+                            var ry:Number = y + int(j / 3) * 40;
+                            cell(legs[j], fi, 178 + (j % 3) * 125, ry, 121, 36, 26, 5, 12.2, 7, 12);
+                            if (j % 3 == 0) {
+                                r.heads.push([166, ry + 11, 174, ry + 18, 166, ry + 25, ry, 36]);
+                            }
+                        }
+                    }
+                    for (var s:int = 0; s < Math.max(1, n); s++) {
+                        if (i > 0 || s > 0) {
+                            units.push(y + s * 40);
+                        }
+                    }
+                    y += Math.max(1, n) * 40 + 3;
+                }
+                units.push(first);
+                y += 11;
+            }
+            room(y - 18);
+        }
+
+        // a tier as the game orders it: the Basic items' list, then each item's own list of what it builds into
+        private function inOrder(t:int):Array {
+            if (t == 0 || t == 3) {
+                return tiers[t];
+            }
+            var l:Array = [];
+            for each (var k:String in inOrder(t - 1)) {
+                for each (var c:String in items[k].into) {
+                    if (l.indexOf(c) < 0) {
+                        l.push(c);
+                    }
+                }
+            }
+            return l;
+        }
+
+        // a filter or a search: only what matches, by tier
+        private function drawMatches(fits:Function, tierCount:int):void {
+            var y:Number = 0;
+            for (var t:int = 0; t < tierCount; t++) {
+                var l:Array = [];
+                for each (var k:String in inOrder(t)) {
+                    if (fits(items[k])) {
+                        l.push(k);
+                    }
+                }
+                if (l.length == 0) {
+                    continue;
+                }
+                var h:Sprite = new Sprite();
+                noHit(h);
+                h.y = y;
+                box(h.graphics, 0, 0, MID_W, 28, 0x4B4334);
+                shade(h.graphics, 1, 1, MID_W - 2, 26, 0x2B2620, 0x1B181A, 255);
+                say1(h, t < 3 ? String(TIER_NAME[t]) : "Consumables", 13.5, NAME_RGB[t], 6, 14);
+                midBody.addChild(h);
+                extents.push({o: h, y: y, h: 28});
+                units.push(y);
+                y += 33;
                 for (var i:int = 0; i < l.length; i++) {
-                    var tl:Sprite = mini(l[i]);
-                    tl.x = 6 + (i % 12) * 45;
-                    tl.y = y + Math.floor(i / 12) * 45;
-                    var it:Object = items[l[i]];
-                    tl.alpha = (filt >= 0 || grp != "") && !matches(it) ? 0.22 : 1;
-                    midBody.addChild(tl);
+                    cell(l[i], familyOf(l[i]), Math.round(i % 4 * 142.67), y + int(i / 4) * 40, 121, 36, 26, 5, 12.2, 7, 12);
+                    if (i % 4 == 0 && i > 0) {
+                        units.push(y + int(i / 4) * 40);
+                    }
                 }
-                y += Math.ceil(l.length / 12) * 45;
+                y += Math.ceil(l.length / 4) * 40 + 8;
             }
-            midMax = Math.max(0, y - MID_H);
+            if (y == 0) {
+                say1(midBody, "Nothing matches this search.", 13.5, SOFT, 8, 12.7);
+            }
+            room(y - 12);
         }
 
-        // a tier's header: its name and count, then the cheapest to dearest price on the right
-        private function band(t:int, l:Array, y:Number):Number {
-            var h:TextField = txt(13, TIER_RGB[t]);
-            h.text = String(TIER_NAME[t]).toUpperCase();
-            h.x = 6;
-            h.y = y;
-            h.width = 200;
-            midBody.addChild(h);
-            var n:TextField = txt(14, DIM);
-            n.text = String(l.length);
-            n.x = 6 + h.textWidth + 10;
-            n.y = y - 1;
-            midBody.addChild(n);
-            var lo:int = int.MAX_VALUE, hi:int = -1;
-            for each (var k:String in l) {
-                var p:int = price(k).p;
-                if (p >= 0) {
-                    lo = Math.min(lo, p);
-                    hi = Math.max(hi, p);
-                }
-            }
-            if (hi >= 0) {
-                var pr:Sprite = priceTag(lo == hi ? String(lo) : lo + " TO " + hi, true, 12.5);
-                pr.x = 546 - tagW;
-                pr.y = y + 1;
-                midBody.addChild(pr);
-            }
-            var ln:Shape = new Shape();
-            ln.graphics.beginFill(LINE);
-            ln.graphics.drawRect(6, y + 19, 540, 1);
-            ln.graphics.endFill();
-            midBody.addChild(ln);
-            return y + 22;
-        }
-
-        // Classic: the live shop's three columns and its path behaviour
+        // Classic, as in 2014: nothing picked, the Basic items only; a click opens the next column, green to what the item
+        // builds into, brown back. With a filter the Basic items that don't match go dark and the other columns hold only
+        // what matches.
+        private static const COLS:Array = [0, 199, 399];
         private function drawClassic():void {
-            var filtered:Boolean = filt >= 0 || grp != "";
+            var filtered:Boolean = filtering();
             var path:Boolean = cpB != "" && !filtered;
+            var fits:Function = function (k:String, ...z):Boolean { return matches(items[k]); };
             var lists:Array = [tiers[0],
-                path ? items[cpB].into : tiers[1],
-                path ? (cpA != "" ? items[cpA].into : []) : tiers[2]];
+                path ? items[cpB].into : (filtered ? inOrder(1).filter(fits) : []),
+                path && cpA != "" ? items[cpA].into : (filtered ? inOrder(2).filter(fits) : [])];
             var off:Array = [0, 0, 0];
             if (path) {
-                off[1] = Math.max(0, (lists[0] as Array).indexOf(cpB) + 0.5 - lists[1].length / 2);
+                off[1] = clampCol((lists[0] as Array).indexOf(cpB) + 0.5 - lists[1].length / 2, lists[1].length);
                 if (cpA != "") {
-                    off[2] = Math.max(0, off[1] + (lists[1] as Array).indexOf(cpA) + 0.5 - lists[2].length / 2);
+                    off[2] = clampCol(off[1] + (lists[1] as Array).indexOf(cpA) + 0.5 - lists[2].length / 2, lists[2].length);
                 }
             }
-            var pos:Object = {};
             var bottom:Number = 0;
+            var rows1:int = 0;
             for (var c:int = 0; c < 3; c++) {
-                var cx:Number = 6 + c * 182;
-                var h:TextField = txt(14, TIER_RGB[c], 175, "center");
-                h.text = TIER_NAME[c];
-                h.x = cx;
-                h.y = 5;
+                var h:Sprite = new Sprite();
+                noHit(h);
+                say1(h, String(TIER_NAME[c]), 15, NAME_RGB[c], COLS[c] + 75, 13.25, ShopKit.CENTER);
                 midBody.addChild(h);
-                var hl:Shape = new Shape();
-                hl.graphics.beginFill(LINE);
-                hl.graphics.drawRect(cx, 27, 175, 1);
-                hl.graphics.endFill();
-                midBody.addChild(hl);
-                var g:Graphics = midFixed.graphics; // the column rules stay put
-                if (c < 2) {
-                    g.beginFill(0x2C2822);
-                    g.drawRect(cx + 178, 4, 1, MID_H - 8);
-                    g.endFill();
-                }
+                extents.push({o: h, y: 0, h: 30});
                 var l:Array = lists[c];
                 for (var i:int = 0; i < l.length; i++) {
                     var k:String = l[i];
-                    var ry:Number = 30 + (i + off[c]) * 34;
-                    var r:Sprite = crow(k, path && (k == cpB || k == cpA), filtered && !matches(items[k]), path);
-                    r.x = cx;
-                    r.y = ry;
-                    midBody.addChild(r);
-                    pos[k] = {l: cx, r: cx + rowW, y: ry + 17};
-                    bottom = Math.max(bottom, ry + 34);
+                    var ry:Number = 30 + (i + off[c]) * 56;
+                    var o:Object = cell(k, familyOf(k), COLS[c], ry, 150, 48, 36, 6, 13.4, 9, 13);
+                    o.on = path && (k == cpB || k == cpA);
+                    o.dim = filtered && !matches(items[k]);
+                    bottom = Math.max(bottom, ry + 48);
                 }
+                rows1 = Math.max(rows1, l.length);
+            }
+            units.push(0);
+            for (var u:int = 1; u < rows1; u++) {
+                units.push(30 + u * 56);
             }
             if (path) {
-                var lines:Shape = new Shape();
+                var bi:int = (lists[0] as Array).indexOf(cpB);
                 if (cpA == "") {
-                    for each (var a:String in items[cpB].into) {
-                        link(lines.graphics, pos[cpB], pos[a], 0x3F7A35, false);
+                    for (var ai:int = 0; ai < lists[1].length; ai++) {
+                        classicLink(0, bi, ai + off[1], GREEN, true);
                     }
                 } else {
-                    link(lines.graphics, pos[cpB], pos[cpA], 0x9A6317, false);
-                    for each (var lg:String in items[cpA].into) {
-                        link(lines.graphics, pos[cpA], pos[lg], 0x3F7A35, true);
+                    var at:Number = (lists[1] as Array).indexOf(cpA) + off[1];
+                    classicLink(0, bi, at, BROWN, false);
+                    for (var li:int = 0; li < lists[2].length; li++) {
+                        classicLink(1, at, li + off[2], GREEN, true);
                     }
                 }
-                midBody.addChildAt(lines, 0);
             }
-            midMax = Math.max(0, bottom + 4 - MID_H);
+            room(bottom);
         }
 
-        private static function link(g:Graphics, f:Object, t:Object, rgb:uint, arrow:Boolean):void {
-            if (f == null || t == null) {
-                return;
-            }
-            var mx:Number = f.r + (t.l - f.r) / 2;
-            // 4 px lines as filled boxes (the client keeps a line style after lineStyle(), see rim)
-            var x0:Number = Math.min(f.r, mx), y0:Number = Math.min(f.y, t.y), y1:Number = Math.max(f.y, t.y);
-            box(g, x0, f.y - 2, Math.abs(mx - f.r) + 2, 4, rgb);
-            box(g, mx - 2, y0 - 2, 4, y1 - y0 + 4, rgb);
-            box(g, mx - 2, t.y - 2, t.l - (arrow ? 7 : 0) - mx + 2, 4, rgb);
+        // a column starts where its picked item's branch is centred, but inside the seven rows that fit
+        private static function clampCol(at:Number, n:int):Number {
+            return Math.max(0, Math.min(7 - n, at));
+        }
+
+        private function classicLink(c:int, from:Number, to:Number, rgb:uint, arrow:Boolean):void {
+            var x0:Number = COLS[c] + 150, x1:Number = COLS[c + 1] - 3, m:Number = x0 + 20;
+            var p:Number = 54 + from * 56, q:Number = 54 + to * 56;
+            var l:Object = link("", false);
+            l.rgb = rgb;
+            l.segs.push([x0, p - 2, m + 2 - x0, 4, p - 24, 48], [m - 2, Math.min(p, q) - 2, 4, Math.abs(q - p) + 4, -1, 0],
+                [m - 2, q - 2, x1 - (arrow ? 3 : 0) - m + 2, 4, q - 24, 48]);
             if (arrow) {
-                g.beginFill(rgb);
-                g.moveTo(t.l - 9, t.y - 6);
-                g.lineTo(t.l, t.y);
-                g.lineTo(t.l - 9, t.y + 6);
-                g.lineTo(t.l - 9, t.y - 6);
-                g.endFill();
+                l.heads.push([x1 - 9, q - 7, x1 - 1, q, x1 - 9, q + 7, q - 24, 48]);
             }
         }
 
@@ -1350,125 +1476,105 @@ package {
             return c.length > 0 ? c[0] : "";
         }
 
-        // a tree tab: the base item, its Advanced items in its own upgrade order, each with its Legendaries' tray
-        private function drawTree(b:String):void {
+        // a family tab: the Basic item on top, its Advanced items below it, and under each one what it builds into, every
+        // item in its own box on a side line (so they read as choices, not as steps)
+        private function drawTree(fi:int):void {
+            var b:String = BASES[fi];
             var advs:Array = items[b].into;
             var n:int = advs.length;
-            var step:Number = Math.min(90, Math.floor((MID_H - 4) / Math.max(1, n))); // the tree always fits: no scrolling
-            var hgt:Number = n * step - 4;
-            var top:Number = Math.max(4, (MID_H - hgt) / 2);
-            var on:String = own != "" ? own : sel;
-            var path:Object = on != "" && treeOf(on) == b ? pathSet(on) : null;
-            var g:Graphics = midBody.graphics;
-            var base:Sprite = card(b, 76, "");
-            base.x = 6;
-            base.y = top + hgt / 2 - 40;
-            dimTo(base, b, path);
-            midBody.addChild(base);
-            g.beginFill(TREE_LINE);
-            g.drawRect(82, base.y + 39, 9, 2);                    // base item to the bar
-            g.drawRect(91, top + 39, 2, Math.max(2, hgt - 78));   // the bar
-            g.endFill();
-            legWant = legShown = 0;
+            var five:Boolean = n > 4;
+            var gap:Number = five ? 4 : 6, tw:Number = five ? 106 : 132, ind:Number = five ? 10 : 12, th:Number = five ? 36 : 50;
+            var pad:Number = five ? 5 : 6, pic:Number = th - 2 * pad, fs:Number = five ? 10.3 : 11.5;
+            var g1:Number = five ? 44 : 40, g2:Number = five ? 16 : 14, rg:Number = five ? 14 : 12;
+            var tg:Number = five ? 6 : 8, ps:Number = five ? 11 : 12;
+            var deep:int = 0;
+            for each (var d:String in advs) {
+                deep = Math.max(deep, items[d].into.length);
+            }
+            if (deep > 1) { // Energy's six in a Lightning game stand closer
+                rg = Math.min(rg, Math.floor((MID_H - 4 - th * (deep + 2) - g1 - g2) / (deep - 1)));
+            }
+            var x0:Number = Math.floor((MID_W - n * tw - gap * (n - 1)) / 2);
+            var y0:Number = Math.round((MID_H - th * (deep + 2) - g1 - g2 - rg * (deep - 1)) / 2);
+            var y1:Number = y0 + th + g1, y2:Number = y1 + th + g2;
+            var c:Number = x0 + (n * tw + gap * (n - 1)) / 2;
+            cell(b, fi, Math.round(c - tw / 2), y0, tw, th, pic, pad, fs, tg, ps);
             for (var i:int = 0; i < n; i++) {
-                try {
-                    treeRow(b, advs[i], top + i * step, path, g);
-                } catch (err:Error) {
-                    oops("tree row " + advs[i], err);
+                var x:Number = x0 + i * (tw + gap), m:Number = x + tw / 2, bend:Number = y0 + th + 18;
+                cell(advs[i], fi, x, y1, tw, th, pic, pad, fs, tg, ps);
+                var l:Object = link(advs[i], true);
+                l.segs.push([c - 2, y0 + th, 4, 20, -1, 0], [Math.min(c, m) - 2, bend - 2, Math.abs(m - c) + 4, 4, -1, 0],
+                    [m - 2, bend - 2, 4, y1 - 4 - bend + 2, -1, 0]);
+                l.heads.push([m - 7, y1 - 10, m, y1 - 3, m + 7, y1 - 10, 0, 0]);
+                var legs:Array = items[advs[i]].into;
+                for (var j:int = 0; j < legs.length; j++) {
+                    var y:Number = y2 + j * (th + rg), s:Number = x + (five ? 4 : 5);
+                    cell(legs[j], fi, x + ind, y, tw - ind, th, pic, pad, fs, tg, ps);
+                    var r:Object = link(advs[i], false, legs[j]);
+                    r.segs.push([s - 2, y1 + th, 4, y + th / 2 + 2 - y1 - th, -1, 0], [s - 2, y + th / 2 - 2, x + ind - s + 2, 4, -1, 0]);
                 }
             }
-            midMax = Math.max(0, top + hgt + 4 - MID_H);
-            log("[dgshop] tree " + b + " sel=" + sel + " legendaries " + legShown + "/" + legWant + " shown");
         }
 
-        private var legWant:int = 0, legShown:int = 0;
+        // ---- the lines ----
+        // One shape for all of them, drawn anew when the mouse, the pick or the scroll changes what they show: green leads
+        // to what an item builds into, brown back to its Basic item, dark is off the path.
+        private static const GREEN:uint = 0x3F7A35, BROWN:uint = 0x9A6317, UNLIT:uint = 0x1D2B1B;
+        private var links:Array = [];      // {a, c: the items at its ends, back: it comes from the Basic item, rgb, segs, heads}
+        private var linkBox:Sprite = null, linkShape:Shape = null;
 
-        // one Advanced item of a tree: its card, the line from the bar, and the tray of its Legendaries
-        private function treeRow(b:String, a:String, ry:Number, path:Object, g:Graphics):void {
-            var other:Array = [];
-            for each (var f:String in items[a].frm) {
-                if (f != b) {
-                    other.push(nameOf(f));
-                }
-            }
-            var ac:Sprite = card(a, 76, other.length > 0 ? "+" + other.join(", ") : "");
-            ac.x = 102;
-            ac.y = ry + 3;
-            dimTo(ac, a, path);
-            midBody.addChild(ac);
-            g.beginFill(TREE_LINE);
-            g.drawRect(91, ry + 42, 11, 2);   // bar to the Advanced item
-            g.drawRect(178, ry + 42, 16, 2);  // Advanced item to its tray
-            g.endFill();
-            var legs:Array = items[a].into;
-            // cards 72 wide, narrower when a tray would run past the pane (Energy's six in Lightning games)
-            var lstep:Number = Math.min(84, Math.floor((MID_W - 194 - 8 - 4) / Math.max(1, legs.length)));
-            var gap:Number = lstep >= 84 ? 12 : 6; // "or" between the cards only at full width
-            var cw:Number = lstep - gap;
-            var tw:Number = 4 + legs.length * cw + Math.max(0, legs.length - 1) * gap;
-            // The tray is a plain shape in midBody, and its cards and "or" texts sit in midBody too, like the Advanced
-            // cards: a kept card nested in a clip that a redraw drops broke in the client (build 14).
-            // a stat filter alone decides what is dimmed (dimTo): the selected item's path must not dim what it matches
-            var off:Boolean = filt < 0 && grp == "" && path != null && !path[a];
-            var tray:Shape = new Shape();
-            tray.x = 194;
-            tray.y = ry;
-            var tg:Graphics = tray.graphics;
-            tg.beginFill(0x451773);
-            tg.drawRoundRect(0, 0, tw + 2, 86, 8, 8);
-            tg.endFill();
-            tg.beginFill(0x150B1E);
-            tg.drawRoundRect(1, 1, tw, 84, 7, 7);
-            tg.endFill();
-            if (off) {
-                tray.alpha = 0.25;
-            }
-            midBody.addChild(tray);
-            for (var j:int = 0; j < legs.length; j++) {
-                legWant++;
-                try { // one card that fails can't take the rest of the tree down
-                    var lc:Sprite = card(legs[j], cw, "");
-                    lc.x = 194 + 3 + j * lstep;
-                    lc.y = ry + 3;
-                    dimTo(lc, legs[j], path);
-                    if (off) {
-                        lc.alpha = 0.25;
+        private function link(a:String, back:Boolean, c:String = ""):Object {
+            var l:Object = {a: a, c: c, back: back, rgb: 0, segs: [], heads: []}; // segs: x, y, w, h, then its row (y, h; -1: cut)
+            links.push(l);
+            return l;
+        }
+
+        private function paintLinks(p:Object, k:String):void {
+            var g:Graphics = linkShape.graphics;
+            g.clear();
+            for (var lit:int = 0; lit < 2; lit++) { // the lit ones over the dark ones
+                for each (var l:Object in links) {
+                    var on:Boolean = p == null || l.a == "" || (p[l.a] === true && (l.c == "" || p[l.c] === true));
+                    if (on != (lit == 1)) {
+                        continue;
                     }
-                    midBody.addChild(lc);
-                    if (lc.visible && lc.alpha > 0.05 && lc.stage != null) {
-                        legShown++;
-                    }
-                    if (j > 0 && gap == 12) {
-                        var orTf:TextField = txt(10, 0x8A8478, 20, "center");
-                        orTf.text = "or";
-                        orTf.x = 194 + 3 + j * lstep - 16;
-                        orTf.y = ry + 35;
-                        if (off) {
-                            orTf.alpha = 0.25;
+                    var rgb:uint = l.rgb != 0 ? uint(l.rgb) :
+                        !on ? UNLIT : p != null && l.back && items[k].t > 0 ? BROWN : GREEN;
+                    for each (var s:Array in l.segs) {
+                        if (s[4] >= 0) {
+                            if (fits(s[4], s[5])) {
+                                box(g, s[0], s[1], s[2], s[3], rgb);
+                            }
+                        } else {
+                            var top:Number = Math.max(s[1], midScroll), end:Number = Math.min(s[1] + s[3], midScroll + MID_H);
+                            box(g, s[0], top, s[2], end - top, rgb);
                         }
-                        midBody.addChild(orTf);
                     }
-                } catch (err:Error) {
-                    oops("tree card " + legs[j], err);
+                    for each (var h:Array in l.heads) {
+                        if (fits(h[6], h[7])) {
+                            arrow(g, h[0], h[1], h[2], h[3], h[4], h[5], 1.75, rgb);
+                        }
+                    }
                 }
             }
-            // the arrow into the tray
-            g.beginFill(TREE_LINE);
-            g.moveTo(188, ry + 38);
-            g.lineTo(194, ry + 43);
-            g.lineTo(188, ry + 48);
-            g.lineTo(188, ry + 38);
-            g.endFill();
         }
 
-        private function dimTo(s:Sprite, k:String, path:Object):void {
-            if (filt >= 0 || grp != "") {
-                if (!matches(items[k])) {
-                    s.alpha = 0.25;
-                }
-            } else if (path != null && !path[k]) {
-                s.alpha = 0.25;
-            }
+        // an open arrowhead through three points, r to each side of its line, its tip pointed
+        private static function arrow(g:Graphics, x0:Number, y0:Number, x1:Number, y1:Number, x2:Number, y2:Number, r:Number,
+                                      rgb:uint):void {
+            var d:Number = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            var e:Number = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+            var ax:Number = -(y1 - y0) / d, ay:Number = (x1 - x0) / d, bx:Number = -(y2 - y1) / e, by:Number = (x2 - x1) / e;
+            var k:Number = r / (1 + ax * bx + ay * by), tx:Number = (ax + bx) * k, ty:Number = (ay + by) * k;
+            g.beginFill(rgb);
+            g.moveTo(x0 + ax * r, y0 + ay * r);
+            g.lineTo(x1 + tx, y1 + ty);
+            g.lineTo(x2 + bx * r, y2 + by * r);
+            g.lineTo(x2 - bx * r, y2 - by * r);
+            g.lineTo(x1 - tx, y1 - ty);
+            g.lineTo(x0 - ax * r, y0 - ay * r);
+            g.lineTo(x0 + ax * r, y0 + ay * r);
+            g.endFill();
         }
 
         private function treeOf(k:String):String {
@@ -1499,147 +1605,345 @@ package {
             return s;
         }
 
-        // a search: every match as a card, Basic to Legendary, the game's order
-        private function drawSearch():void {
-            var y:Number = 4;
-            var any:Boolean = false;
-            var note:TextField = txt(14, DIM);
-            note.text = "Results for \u201C" + clip(query, 30) + "\u201D";
-            note.x = 6;
-            note.y = y;
-            note.width = 500;
-            midBody.addChild(note);
-            y += 24;
-            for (var t:int = 0; t < 4; t++) {
-                var l:Array = [];
-                for each (var k:String in tiers[t]) {
-                    if (searchHit(items[k])) {
-                        l.push(k);
-                    }
-                }
-                if (l.length == 0) {
-                    continue;
-                }
-                any = true;
-                if (t < 3) {
-                    y = band(t, l, y);
-                }
-                for (var i:int = 0; i < l.length; i++) {
-                    var c:Sprite = card(l[i], 76, "");
-                    c.x = 6 + (i % 6) * 82;
-                    c.y = y + Math.floor(i / 6) * 86;
-                    midBody.addChild(c);
-                }
-                y += Math.ceil(l.length / 6) * 86 + 4;
-            }
-            if (!any) {
-                var no:TextField = txt(14, DIM);
-                no.text = "No item matches.";
-                no.x = 6;
-                no.y = y;
-                no.width = 400;
-                midBody.addChild(no);
-            }
-            midMax = Math.max(0, y - MID_H);
+        private function familyOf(k:String):int {
+            return BASES.indexOf(treeOf(k));
         }
 
         private function drawCons():void {
             var l:Array = tiers[3];
             for (var i:int = 0; i < l.length; i++) {
                 var c:Sprite = card(l[i], 76, "");
-                c.x = 1 + (i % 7) * 84;
-                c.y = 1 + Math.floor(i / 7) * 86;
+                c.x = (i % 7) * 84;
+                c.y = Math.floor(i / 7) * 86;
                 midBody.addChild(c);
             }
+        }
+
+        // ---- scrolling ----
+        // Without a mask (the client takes no clicks under one): the list moves from row to row, and only the rows that fit
+        // wholly show. What is out of sight is hidden, so it takes no clicks either.
+        private var units:Array = [];   // the heights a page can start at
+        private var extents:Array = []; // what isn't a tile but scrolls with them: {o, y, h}
+
+        private function room(end:Number):void {
+            units.sort(Array.NUMERIC);
             midMax = 0;
+            for each (var u:Number in units) {
+                if (end <= MID_H) {
+                    break;
+                }
+                midMax = u;
+                if (end - u <= MID_H) {
+                    break;
+                }
+            }
+            midEnd = end;
         }
 
-        private function clampMid():void {
-            midScroll = Math.max(0, Math.min(midScroll, midMax));
-            fitRows(midBody, midScroll, MID_H);
-            drawBar();
+        private var midEnd:Number = 0;
+
+        private function fits(y:Number, h:Number):Boolean {
+            return h == 0 || (y >= midScroll - 0.5 && y + h <= midScroll + MID_H + 0.5);
         }
 
-        private function drawBar():void {
+        private function showUnits():void {
+            midBody.y = -midScroll;
+            for each (var c:Object in shownCells) {
+                c.s.visible = fits(c.y, c.h);
+            }
+            for each (var x:Object in extents) {
+                x.o.visible = fits(x.y, x.h);
+            }
             var g:Graphics = midBar.graphics;
             g.clear();
-            if (midMax <= 0) {
-                return;
+            if (midMax > 0) {
+                var th:Number = Math.max(30, MID_H * MID_H / (MID_H + midMax));
+                box(g, MID_W + 1, midScroll / midMax * (MID_H - th), 4, th, 0x6B6448);
             }
-            var total:Number = MID_H + midMax;
-            var th:Number = Math.max(30, MID_H * MID_H / total);
-            g.beginFill(0x5D5640, 0.9);
-            g.drawRect(MID_W - 8, 2 + midScroll / midMax * (MID_H - 4 - th), 4, th);
-            g.endFill();
         }
 
-        private function scrollBy(body:Sprite, at:Number, delta:int, room:Number):Number {
-            var max:Number = body == midBody ? midMax : railMax;
-            var v:Number = Math.max(0, Math.min(max, at - delta * 12));
-            fitRows(body, v, room);
-            return v;
-        }
-
-        // A list scrolls without a mask (the client hides what lies under a mask, though it takes its clicks): only the
-        // parts that fit wholly show, the rest are hidden.
-        private static function fitRows(body:Sprite, scroll:Number, room:Number):void {
-            body.y = -scroll;
-            for (var i:int = 0; i < body.numChildren; i++) {
-                var c:DisplayObject = body.getChildAt(i);
-                var b:Rectangle = c.getBounds(body);
-                var fits:Boolean = b.y >= scroll - 0.5 && b.bottom <= scroll + room + 0.5;
-                if (c.visible != fits) {
-                    c.visible = fits;
+        // the wheel: two rows at a time
+        private function wheel(down:Boolean):void {
+            var to:Number = midScroll;
+            for (var n:int = 0; n < 2; n++) {
+                var next:Number = down ? midMax : 0;
+                for each (var u:Number in units) {
+                    if (down ? u > to + 0.5 && u < next : u < to - 0.5 && u > next) {
+                        next = u;
+                    }
                 }
+                to = next;
+            }
+            if (to != midScroll) {
+                midScroll = to;
+                showUnits();
+                marks();
             }
         }
 
         // ---- tiles ----
+        // One tile per item and family, kept for the whole match (its picture loads once) and shared by every page: a page
+        // that needs another size lays the same tile out anew.
+        private var cells:Object = {};
+        private var shownCells:Array = [];
+        private var hovCell:Object = null;
 
-        // a grid icon (42): icon, the shop's item frame, the tier's bar
-        private function mini(k:String):Sprite {
-            var it:Object = items[k];
-            var s:Sprite = keep("mini:" + k, function ():Sprite {
-                var t:Sprite = new MovieClip(); // dynamic: it carries mAssetId
-                t.graphics.beginFill(0);
-                t.graphics.drawRect(0, 0, 42, 42);
-                t.graphics.endFill();
-                t.addChild(glowShape(0, 0, 42, 42));
-                var ic:Sprite = icon(k, 36, true);
-                ic.x = ic.y = 3;
-                ic.name = "ic";
-                t.addChild(ic);
-                t.addChild(crop(A_FRAME, 42, 42));
-                var bar:Shape = new Shape();
-                bar.graphics.beginFill(TIER_RGB[it.t]);
-                bar.graphics.drawRect(3, 36, 36, 3);
-                bar.graphics.endFill();
-                t.addChild(bar);
-                var st:Shape = new Shape();
-                st.name = "st";
-                t.addChild(st);
-                return t;
-            }, k, 42, 42);
-            var p:Object = price(k);
-            var own:Boolean = hNow[k] > 0;
-            var cant:Boolean = !p.ok && !own;
-            var pt:Object = lastParts;
-            if (pt.ic != null) {
-                DisplayObject(pt.ic).alpha = cant ? 0.45 : 1; // dimmed: cheaper than a colour filter
+        // x, y, w, h: its frame; pic: the picture with its coloured line; pad: the margin round it; fs, ps: the name's and
+        // the price's letter size, gap between them
+        private function cell(k:String, family:int, x:Number, y:Number, w:Number, h:Number, pic:Number, pad:Number, fs:Number,
+                              gap:Number, ps:Number):Object {
+            var c:Object = cellOf(k, family, false);
+            var look:String = [w, h, pic, fs].join("/");
+            if (c.look != look) {
+                c.look = look;
+                c.w = w;
+                c.h = h;
+                nine(c.bg, A_SLOT, 4, 4, 4, 4, w, h);
+                nine(c.sl, A_SEL, 4, 4, 4, 4, w, h);
+                place(c, pad, pad, pic);
+                c.cx = (pad + pic + w) / 2;
+                var top:Number = (h - (0.7 * fs + gap + 0.8 * ps)) / 2;
+                // (a long name, "Flask of Foresight" in a search, gets smaller letters)
+                for (var ns:Number = fs; ShopKit.put(c.nm, nameOf(k), ns, NAME_RGB[items[k].t], c.cx, top + 0.35 * fs,
+                                                     ShopKit.CENTER) > w - pad - pic - 6 && ns > 8; ns -= 0.5) {
+                }
+                c.ps = ps;
+                c.py = top + 0.7 * fs + gap + 0.4 * ps;
+                c.p = -2;
             }
-            liveItems.push({kind: "mini", k: k, own: own, p: int(p.p), cant: cant, ic: pt.ic});
-            var g:Graphics = Shape(pt.st).graphics;
+            return show(c, x, y);
+        }
+
+        // a family's header on All: its Basic item over the whole width, in the colour of its picture
+        private function bar(k:String, family:int, y:Number):void {
+            var c:Object = cellOf(k, family, true);
+            if (c.look == "") {
+                c.look = "bar";
+                c.w = MID_W;
+                c.h = 31;
+                var g:Graphics = c.bg.graphics;
+                shade(g, 0, 0, MID_W, 31, mix(FAMILY_RGB[family], 0.46), mix(FAMILY_RGB[family], 0.13), 191);
+                box(g, 0, 0, MID_W, 2, FAMILY_RGB[family]);
+                place(c, 4, 6, 21);
+                c.nw = ShopKit.put(c.nm, nameOf(k), 17, 0xF4ECD9, 34, 16.5);
+                c.ps = 13;
+                c.py = 16.5;
+                c.p = -2;
+            }
+            show(c, 0, y);
+        }
+
+        private function cellOf(k:String, family:int, isBar:Boolean):Object {
+            var id:String = (isBar ? "bar/" : "") + family + "/" + k;
+            var c:Object = cells[id];
+            if (c == null) {
+                var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
+                c = cells[id] = {k: k, s: s, bar: isBar, look: "", mark: "", bg: new Shape(), sl: new Shape(), ol: new Shape(),
+                    fr: new Shape(), ic: null, nm: txt(12, WHITE), pr: txt(12, WHITE), st: new Shape(),
+                    fl: crop(A_FLAME, 9, 16)};
+                c.sl.visible = false;
+                for each (var d:DisplayObject in [c.bg, c.sl, c.ol, c.fr, c.nm, c.fl, c.pr, c.st]) {
+                    s.addChild(d);
+                }
+                tagItem(s, k);
+                button(s, function ():void { pick(k); }, function ():void { select(k, true); });
+                s.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void { hovCell = c; }, false, 0, false);
+                s.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void {
+                    if (hovCell === c) {
+                        hovCell = null;
+                    }
+                }, false, 0, false);
+            }
+            if (c.ic == null && rows[k] != null) { // (the game may give an item's row late)
+                c.ic = art(k, PIC, true);
+                s = c.s;
+                s.addChildAt(c.ic, s.getChildIndex(c.fr)); // the lines lie over the picture's own rim
+                c.look = c.bar ? c.look : "";
+                if (c.bar && c.look != "") {
+                    place(c, 4, 6, 21);
+                }
+            }
+            return c;
+        }
+
+        private static const PIC:Number = 32; // a picture's size when it loads; each page scales it
+
+        // the picture at x, y: p wide with its 2 px coloured line and 1 px black one
+        private function place(c:Object, x:Number, y:Number, p:Number):void {
+            var g:Graphics = c.fr.graphics;
             g.clear();
-            if (own) {
-                rim(g, 3, 3, 36, 36, 2, OWN);
+            rim(g, x, y, p, p, 2, TIER_LINE[items[c.k].t]);
+            rim(g, x + 2, y + 2, p - 4, p - 4, 1, 0);
+            if (c.ic != null) {
+                c.ic.x = x + 3;
+                c.ic.y = y + 3;
+                c.ic.scaleX = c.ic.scaleY = (p - 6) / PIC;
             }
-            if (k == sel) {
-                rim(g, -2, -2, 46, 46, 2, ACCENT);
+            c.tx = x + p - 11;
+            c.ty = y + p - 11;
+        }
+
+        private function show(c:Object, x:Number, y:Number):Object {
+            c.s.x = x;
+            c.s.y = y;
+            c.y = y;
+            c.on = c.dim = false;
+            midBody.addChild(c.s);
+            shownCells.push(c);
+            var own:Boolean = hNow[c.k] > 0;
+            if (c.own !== own || c.ticked != c.tx + "/" + c.ty) { // an item you hold: a tick on its picture
+                c.own = own;
+                c.ticked = c.tx + "/" + c.ty;
+                var g:Graphics = c.st.graphics;
+                g.clear();
+                if (own) {
+                    box(g, c.tx - 2, c.ty - 1, 13, 12, 0x0C0B0D, 0.85);
+                    check(g, c.tx, c.ty, OWN);
+                }
             }
-            DisplayObject(pt.gl).visible = k == sel;
-            s.visible = true;
-            s.alpha = 1;
-            return s;
+            priceOn(c);
+            liveItems.push({kind: "cell", k: c.k, c: c});
+            return c;
+        }
+
+        // the price, when it changed
+        private function priceOn(c:Object):void {
+            var p:Object = price(c.k);
+            var rgb:uint = p.ok || c.own ? VIM_RGB : SHORT_RGB;
+            if (c.p === p.p && c.prgb === rgb) {
+                return;
+            }
+            c.p = p.p;
+            c.prgb = rgb;
+            c.fl.visible = p.p >= 0;
+            vimLine(c.fl, c.pr, p.p < 0 ? "" : String(p.p), c.ps, rgb, c.bar ? 43 + c.nw : c.cx, c.py, c.bar ? 5 : 4,
+                c.bar ? ShopKit.LEFT : ShopKit.CENTER);
+        }
+
+        // the flame and the number beside it, together on x
+        private static function vimLine(fl:DisplayObject, t:TextField, s:String, size:Number, rgb:uint, x:Number, y:Number,
+                                        gap:Number, at:int):void {
+            var fh:Number = size * 0.8, fw:Number = fh * 9 / 16;
+            var w:Number = fw + gap + ShopKit.put(t, s, size, rgb, 0, y);
+            var x0:Number = at < 0 ? x : at == 0 ? x - w / 2 : x - w;
+            fl.scaleX = fl.scaleY = fh / 16;
+            fl.x = x0;
+            fl.y = y - fh / 2 - 0.6;
+            t.x += x0 + fw + gap;
+        }
+
+        // The item pictures have a coloured rim of their own, 4 of their 64 px. art(): only what is inside it is size wide
+        // and stands at 0,0; the rim sticks out and the frame drawn over it covers it (a mask would take the clicks).
+        private function art(k:String, size:Number, own:Boolean = false):Sprite {
+            var s:Sprite = icon(k, size * 8 / 7, own);
+            var h:Sprite = new Sprite();
+            s.x = s.y = -size / 14;
+            h.addChild(s);
+            return h;
+        }
+
+        // the same in p at x, y, its rim under one of this colour
+        private function addArt(p:Sprite, k:String, x:Number, y:Number, size:Number, rgb:uint = 0):void {
+            var a:Sprite = art(k, size);
+            a.x = x;
+            a.y = y;
+            p.addChild(a);
+            var r:Shape = new Shape();
+            var t:Number = size / 14 + (rgb == 0 ? 0.2 : 0.6); // (a little over it: its edge is soft)
+            rim(r.graphics, x - t, y - t, size + 2 * t, size + 2 * t, t, rgb);
+            p.addChild(r);
+        }
+
+        private static function shade(g:Graphics, x:Number, y:Number, w:Number, h:Number, from:uint, to:uint, end:int):void {
+            var m:Matrix = new Matrix();
+            m.createGradientBox(w, h, 0, x, y);
+            g.beginGradientFill(GradientType.LINEAR, [from, to], [1, 1], [0, end], m);
+            g.drawRect(x, y, w, h);
+            g.endFill();
+        }
+
+        // a colour, this much of it over the shop's dark
+        private static function mix(c:uint, a:Number):uint {
+            return uint(((c >> 16) & 255) * a + 0x14 * (1 - a) + 0.5) << 16 | uint(((c >> 8) & 255) * a + 0x11 * (1 - a) + 0.5) << 8 |
+                uint((c & 255) * a + 0x12 * (1 - a) + 0.5);
+        }
+
+        private function pick(k:String):void {
+            if (!classicOn()) {
+                select(k, false);
+                return;
+            }
+            if (filtering() && matches(items[k])) {
+                classicSel = k; // the filter stays, as in the original; an item it hides or darkens ends it
+                select(k, false);
+                return;
+            }
+            clearTicks();
+            classicPick(k);
+            classicSel = k; // picked here: not followed again
+            select(k, false);
+        }
+
+        // What the mouse, the pick and a filter do to the tiles: off the path they step back, on it they get a thin line,
+        // the pick has the shop's teal frame, a tab's filter matches a gold line.
+        private function marks():void {
+            var classic:Boolean = classicOn();
+            var listed:Boolean = query != "" || (tree < 0 && !classic && filtering());
+            var filter:Boolean = tree >= 0 && !listed && filtering();
+            var on:String = own != "" ? own : sel;
+            var k:String = hovCell != null ? String(hovCell.k) : on;
+            var q:Object = null, p:Object = null;
+            if (tab == "items" && !classic && !listed && !filter) {
+                q = pathHere(on);
+                p = pathHere(k);
+                if (p == null) {
+                    p = q;
+                    k = on;
+                }
+            }
+            for each (var c:Object in shownCells) {
+                var path:Boolean = classic ? c.on : p != null && p[c.k] === true;
+                var dim:Boolean = classic ? c.dim : filter ? !matches(items[c.k]) : q != null && q[c.k] !== true && !path;
+                var gold:Boolean = filter && !dim;
+                var picked:Boolean = c.k == sel;
+                var hot:Boolean = c === hovCell;
+                var mark:String = [path, dim, gold, picked, hot, c.look].join("/");
+                if (mark == c.mark) {
+                    continue;
+                }
+                c.mark = mark;
+                var b:Number = c.bar ? (hot ? 1.2 : picked ? 1.3 : 1) : hot ? 1.25 : 1;
+                c.s.transform.colorTransform = new ColorTransform(b, b, b, dim ? 0.42 : 1);
+                c.bg.visible = c.bar || !picked;
+                c.sl.visible = !c.bar && picked;
+                var g:Graphics = c.ol.graphics;
+                g.clear();
+                if (!c.bar && gold) {
+                    rim(g, -1.5, -1.5, c.w + 3, c.h + 3, 1.5, 0xF3C14B);
+                } else if (!c.bar && path) {
+                    rim(g, -1, -1, c.w + 2, c.h + 2, 1, 0x8F8A5E);
+                }
+            }
+            paintLinks(p, k);
+            hovDrawn = hovCell;
+        }
+
+        private var hovDrawn:Object = null;
+
+        // the path of k, if the page shows it
+        private function pathHere(k:String):Object {
+            if (k == "" || items[k] == null || items[k].t > 2) {
+                return null;
+            }
+            var p:Object = pathSet(k);
+            return tree < 0 || p[BASES[tree]] === true ? p : null;
+        }
+
+        // A tile taken away under the mouse sends no roll out: the mouse is off it when it is gone, hidden or elsewhere.
+        private function checkHover():void {
+            if (hovCell != null && (layer == null || !layer.visible || !under(hovCell.s, hovCell.w, hovCell.h))) {
+                hovCell = null;
+            }
         }
 
         // a card (76 x 80, 72 in a tray): the framed icon, the name, the price
@@ -1800,72 +2104,6 @@ package {
             }
         }
 
-        private var rowW:Number = 0; // the last crow's drawn width
-
-        // a Classic row (175 x 34): icon in its tier's colour, name in the tier's colour, the price
-        private function crow(k:String, on:Boolean, dim:Boolean, path:Boolean):Sprite {
-            var it:Object = items[k];
-            var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
-            var p:Object = price(k);
-            var own:Boolean = hNow[k] > 0;
-            var nm:TextField = txt(13, TIER_RGB[it.t]);
-            nm.text = nameOf(k);
-            nm.x = 37;
-            nm.y = 1;
-            nm.width = 135;
-            var w:Number = path ? Math.min(173, 45 + Math.max(nm.textWidth, 40)) : 173;
-            rowW = w;
-            var g:Graphics = s.graphics;
-            if (k == sel) {
-                g.beginFill(0x203A39);
-                g.drawRect(0, 0, w, 34);
-                g.endFill();
-                rim(g, 0, 0, w, 34, 1, TEAL);
-            } else if (on) {
-                g.beginFill(0xFFFFFF, 0.04);
-                g.drawRect(0, 0, w, 34);
-                g.endFill();
-                rim(g, 0, 0, w, 34, 2, 0x8A7A55);
-            } else {
-                g.beginFill(0, 0.01);
-                g.drawRect(0, 0, w, 34);
-                g.endFill();
-            }
-            g.beginFill(0);
-            g.drawRect(1, 0, 34, 34);
-            g.endFill();
-            g.beginFill(TIER_RGB[it.t]);
-            g.drawRect(2, 1, 32, 32);
-            g.endFill();
-            var ic:Sprite = icon(k, 30);
-            ic.x = 3;
-            ic.y = 2;
-            s.addChild(ic);
-            s.addChild(nm);
-            var prBox:Sprite = new Sprite();
-            prBox.x = 37;
-            prBox.y = 16;
-            prBox.addChild(priceTag(p.p >= 0 ? String(p.p) : "", p.ok || own, 12.5, false));
-            s.addChild(prBox);
-            liveItems.push({kind: "crow", k: k, own: own, p: int(p.p), cant: !p.ok && !own, pr: prBox});
-            if (own) {
-                g.beginFill(0x7AD47A);
-                g.drawCircle(path ? 31 : w - 10, path ? 5 : 17, path ? 3.5 : 4);
-                g.endFill();
-            }
-            if (dim) {
-                s.alpha = 0.3;
-            }
-            tagItem(s, k);
-            button(s, function ():void {
-                classicPick(k);
-                classicSel = k; // picked here: not followed again
-                select(k, false);
-            }, function ():void { select(k, true); });
-            hoverTip(s, k, w, 34);
-            return s;
-        }
-
         // a tile made once and kept: its icon loads once; a click selects, a double click buys
         // Amom's Ctrl/Alt-click ping (HudInfoPing, ShopInfoPing) finds a shop item by walking up from the click to a clip
         // with mAssetId, as the game's rows carry it. No mId: with it ShopInfoPing would take the tile for a game row.
@@ -1933,272 +2171,316 @@ package {
         private var lastParts:Object = null; // the parts of the tile keep() returned last
 
         // ---- Current selection ----
+        // On Items the panel is ours: the item under the mouse, else the picked one, with the game's own stats and passives
+        // (the same calls as its tooltip), then what it builds from and into. On Consumables it is the game's.
+        private static const PANEL:uint = 0x1B181A; // the stone behind the panel
+        private static const INFO_Y:Number = 166, INFO_W:Number = 246, INFO_H:Number = 402;
+        private var info:MovieClip = null;
+        private var infoRows:Sprite = null;
+        private var infoDrawn:String = "";
+        private var itemText:Object = {}; // key -> {s: stats, v: passives and actives}, as the game gives them
 
-        private function drawSide():void {
-            var hd:TextField = txt(15, LABEL);
-            hd.text = "Current selection";
-            hd.x = 764;
-            hd.y = 126;
-            hd.width = 240;
-            side.addChild(hd);
-            chipsFull = sideChips(false);
-            chipsBlock = blockChips();
-            chipsBlock.visible = false;
-            chipsBar = barChips();
-            chipsBar.visible = false;
-            var it:Object = sel != "" ? items[sel] : null;
-            var tipUp:Boolean = false;
-            try {
-                tipUp = it != null && shop.mcSelToolTip.visible == true && shop.mcSelToolTip.x < 3000;
-            } catch (err:Error) {
-            }
-            // With an item, one fixed block for every item just above the vim box (fitTip makes the item's text fit
-            // above it); with none, the pinned guide's next buy under the heading, as in the mock.
-            chipsFull.y = CHIPS_FREE_Y;
-            chipsFull.visible = !tipUp;
-            chipsBlock.y = SIDE_BOTTOM - Number(chipsBlock.name);
-            chipsBlock.visible = tipUp;
-            side.addChild(chipsFull);
-            side.addChild(chipsBlock);
-            side.addChild(chipsBar);
-            lastTip = "";
-        }
-
-        // Builds from, Builds into and the pinned guide's next buy; small: icons only (the mock's compact chips)
-        private function sideChips(small:Boolean):Sprite {
-            var chips:Sprite = new Sprite();
-            chips.x = SIDE_X;
-            var y:Number = 0;
-            var it:Object = sel != "" ? items[sel] : null;
-            if (it != null && tab == "items" && it.t < 3) {
-                var from:Array = (it.frm as Array).slice();
-                from.sort(function (a:String, b:String):int { return items[a].ord - items[b].ord; });
-                y = chipRow(chips, "Builds from", from, y, small);
-                y = chipRow(chips, "Builds into", it.into, y, small);
-            }
-            var nx:Object = bus.next;
-            if (tab == "items" && nx != null && items[nx.k] != null) {
-                // the author's name gives way, so the line always ends in "next buy"
-                var m:TextField = txt(13, LABEL);
-                var n:int = 21;
-                do {
-                    n--;
-                    m.text = "Pinned guide: " + clip(String(nx.author), n) + ", next buy";
-                } while (n > 4 && m.textWidth > SIDE_W - 4);
-                y = chipRow(chips, m.text, [nx.k], y + (y > 0 ? 4 : 0), small);
-            }
-            chips.name = String(y); // its height
-            return chips;
-        }
-
-        private var chipsFull:Sprite = null, chipsBlock:Sprite = null, chipsBar:Sprite = null;
-
-        // "Builds from" and "Builds into" in the bottom bar, under the selected item's name and vim line, for every item
-        // alike: big icons (28 px in a 32 px frame), 16 px labels, one row each, at most BAR_PER icons
-        // a row ("+N" past that). The item's text in the info panel never reaches here.
-        private static const BAR_X:Number = 682, BAR_Y:Number = 686, BAR_ROW:Number = 34, BAR_ICONS_X:Number = 776;
-        private static const BAR_PER:int = 6;
-        private function barChips():Sprite {
-            var box:Sprite = new Sprite();
-            box.x = BAR_X;
-            box.y = BAR_Y;
-            var it:Object = sel != "" ? items[sel] : null;
-            if (it == null || tab != "items" || it.t >= 3) {
-                return box;
-            }
-            var from:Array = (it.frm as Array).slice();
-            from.sort(function (a:String, b:String):int { return items[a].ord - items[b].ord; });
-            var y:Number = 0;
-            for each (var r:Array in [["Builds from", from], ["Builds into", it.into]]) {
-                var l:Array = r[1] as Array;
-                if (l.length == 0) {
-                    continue;
+        private function drawInfo():void {
+            if (tab != "items") {
+                if (infoDrawn != "-") {
+                    infoDrawn = "-";
+                    clear(info);
+                    clear(infoRows);
+                    info.mAssetId = info.mRollOverId = "";
                 }
-                var t:TextField = txt(16, LABEL);
-                t.text = String(r[0]);
-                t.y = y + 6;
-                t.width = BAR_ICONS_X - BAR_X;
-                box.addChild(t);
-                for (var i:int = 0; i < l.length && i < BAR_PER; i++) {
-                    var c:Sprite = bigChip(l[i]);
-                    c.x = BAR_ICONS_X - BAR_X + i * 35;
-                    c.y = y;
-                    box.addChild(c);
-                }
-                if (l.length > BAR_PER) {
-                    var more:TextField = txt(16, LABEL);
-                    more.text = "+" + (l.length - BAR_PER);
-                    more.x = BAR_ICONS_X - BAR_X + BAR_PER * 35;
-                    more.y = y + 6;
-                    box.addChild(more);
-                }
-                y += BAR_ROW;
-            }
-            return box;
-        }
-
-        private function bigChip(k:String):Sprite {
-            var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
-            var g:Graphics = s.graphics;
-            box(g, 0, 0, 32, 32, TIER_RGB[items[k].t]);
-            box(g, 1, 1, 30, 30, 0x201C20);
-            var ic:Sprite = icon(k, 28);
-            ic.x = 2;
-            ic.y = 2;
-            s.addChild(ic);
-            tagItem(s, k);
-            button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
-            hoverTip(s, k, 32, 32);
-            return s;
-        }
-
-        // the bar's rows belong to the selected item: hidden while the bar shows another one (an owned item to sell)
-        private function barFollows():void {
-            if (chipsBar == null) {
                 return;
             }
-            var on:Boolean = sel != "" && tab == "items" && (bus == null || bus.inSell !== true);
+            var k:String = hovCell != null ? String(hovCell.k) : sel;
+            if (k != "" && (items[k] == null || (items[k].t == 3 && query == ""))) {
+                k = ""; // (a potion picked on Consumables)
+            }
+            var nx:Object = bus.next;
+            var next:String = nx != null && items[nx.k] != null ? String(nx.k) : "";
+            var from:Array = k == "" ? [] : (items[k].frm as Array).slice();
+            from.sort(function (a:String, b:String):int { return items[a].ord - items[b].ord; });
+            var into:Array = k == "" ? [] : items[k].into;
+            var sig:String = k + "/" + (k == "" ? next + "/" + (next != "" ? nx.author : "") : "") + "/" + (bus.inSell === true);
+            for each (var r:String in (k == "" ? [next] : [k].concat(from, into))) {
+                if (r != "") {
+                    var p:Object = price(r);
+                    sig += "/" + p.p + (p.ok ? "" : "!") + (rows[r] != null ? "" : "?");
+                }
+            }
+            if (sig == infoDrawn) {
+                return;
+            }
+            infoDrawn = sig;
+            // Ctrl/Alt + click on the panel is the team ping for its item; on an owned item to sell, for the item held
+            var sell:Boolean = bus.inSell === true && k == sel;
+            info.mAssetId = k != "" && !sell ? assetOf(k) : "";
+            info.mRollOverId = k != "" && sell ? assetOf(k) : "";
             try {
-                var tg:Object = shop.mcPurchaseTarget;
-                if (on && tg != null && tg.visible == true && tg.mcIcon != null) {
-                    var k:String = keyOfIcon(String(tg.mcIcon.Resource));
-                    on = k == "" || k == sel;
+                for (var i:int = 0; i < 5; i++) {
+                    clear(info);
+                    clear(infoRows);
+                    iconGen++; // the pictures just taken off can be used again
+                    var end:Number = k == "" ? infoNone(next, next != "" ? String(nx.author) : "") :
+                        infoItem(k, from, into, 1 - i * 0.07);
+                    if (end <= INFO_H) {
+                        break; // a long text gets smaller letters until it ends above the vim box
+                    }
+                }
+                if (k != "") {
+                    box(info.graphics, 0, 0, INFO_W, Math.min(end, INFO_H), 0, 0.01);
                 }
             } catch (err:Error) {
-            }
-            if (chipsBar.visible != on) {
-                chipsBar.visible = on;
+                oops("info " + k, err);
             }
         }
 
-        // The fixed block: the same place and size for every item, its bottom on the vim box's top. One row each,
-        // a label, then the icons (a second row only for more than BLOCK_PER icons): "Builds from", "Builds into",
-        // and the pinned guide's next buy.
-        private static const BLOCK_ROW:Number = 28, BLOCK_ICONS_X:Number = 80, BLOCK_PER:int = 6;
-        private function blockChips():Sprite {
-            var box:Sprite = new Sprite();
-            box.x = SIDE_X;
-            var it:Object = sel != "" ? items[sel] : null;
-            var rowsOf:Array = []; // (Builds from / into: in the bottom bar, barChips)
-            var nx:Object = bus.next;
-            if (tab == "items" && nx != null && items[nx.k] != null) {
-                rowsOf.push(["Next buy", [nx.k]]);
-            }
-            var y:Number = 0;
-            for each (var r:Array in rowsOf) {
-                var l:Array = r[1] as Array;
-                if (l.length == 0) {
-                    continue;
-                }
-                var t:TextField = txt(13, LABEL);
-                t.text = String(r[0]);
-                t.y = y + 4;
-                t.width = BLOCK_ICONS_X;
-                box.addChild(t);
-                for (var i:int = 0; i < l.length; i++) {
-                    var c:Sprite = chip(l[i], r[0] != "Next buy" || l.length > 1);
-                    c.x = BLOCK_ICONS_X + (i % BLOCK_PER) * 26;
-                    c.y = y + Math.floor(i / BLOCK_PER) * BLOCK_ROW;
-                    box.addChild(c);
-                }
-                y += Math.ceil(l.length / BLOCK_PER) * BLOCK_ROW;
-            }
-            box.name = String(y + 4); // its height, with the gap to the vim box
-            return box;
-        }
-        private static const CHIPS_FREE_Y:Number = 160, CHIPS_GAP:Number = 10;
-        private var lastTip:String = "";
-
-        private function chipRow(box:Sprite, label:String, l:Array, y:Number, small:Boolean = false):Number {
-            if (l.length == 0) {
+        private function infoNone(next:String, author:String):Number {
+            var y:Number = para(info, [["Point at an item for its name, price and stats.", SOFT]], 0, 13.5, 18.225, 0);
+            if (next == "") {
                 return y;
             }
-            var t:TextField = txt(13, LABEL);
-            t.text = label;
-            t.y = y;
-            t.width = SIDE_W;
-            box.addChild(t);
-            y += 20;
-            var x:Number = 0;
-            for each (var k:String in l) {
-                var c:Sprite = chip(k, small);
-                if (x > 0 && x + c.width > SIDE_W) {
-                    x = 0;
-                    y += 29;
-                }
-                c.x = x;
-                c.y = y;
-                box.addChild(c);
-                x += c.width + 4;
-            }
-            return y + 31;
+            y += 26;
+            var t:TextField = txt(12.5, FAINT);
+            var n:int = 41;
+            do { // the author's name gives way, so the line always ends in "next buy"
+                n--;
+                ShopKit.put(t, "Pinned guide: " + clip(author, n) + ", next buy", 12.5, FAINT, 0, y + 4.375);
+            } while (n > 4 && t.textWidth > INFO_W);
+            info.addChild(t);
+            return infoRow(next, y + 13.75, 1);
         }
 
-        private function chip(k:String, small:Boolean = false):Sprite {
-            var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
-            var ic:Sprite = icon(k, 19);
-            ic.x = 2;
-            ic.y = 3;
-            s.addChild(ic);
-            var w:Number = 22;
-            if (!small) {
-                var t:TextField = txt(12.5, WHITE);
-                t.text = nameOf(k);
-                t.x = 24;
-                t.y = 3;
-                t.width = t.textWidth + 8;
-                s.addChild(t);
-                w = 24 + t.textWidth + 10;
+        private function infoItem(k:String, from:Array, into:Array, z:Number):Number {
+            var it:Object = items[k];
+            addArt(info, k, 3, 3, 62, PANEL);
+            var pic:Shape = new Shape();
+            rim(pic.graphics, 2, 2, 64, 64, 1, 0);
+            rim(pic.graphics, 0, 0, 68, 68, 2, TIER_LINE[it.t]);
+            info.addChild(pic);
+            say1(info, nameOf(k), 20, it.t == 2 ? 0xB974FF : TIER_LINE[it.t], 82, 14.1);
+            say1(info, it.t < 3 ? String(TIER_NAME[it.t]) : "Consumable", 12.5, FAINT, 82, 34.5);
+            priceIn(info, k, 15, 82, 54.9, ShopKit.LEFT);
+            var d:Object = textOf(k);
+            var y:Number = 84;
+            for (var i:int = 0; i < d.s.length; i++) {
+                y = para(info, d.s[i], y + (i > 0 ? 9 * z : 0), 13.5 * z, 18.225 * z, 0);
             }
-            var g:Graphics = s.graphics;
-            box(g, 0, 0, w + 1, 25, 0x403A30);
-            box(g, 1, 1, w - 1, 23, 0x201C20);
-            g.beginFill(TIER_RGB[items[k].t]);
-            g.drawRect(2, 22, 19, 1);
-            g.endFill();
+            for each (var v:Array in d.v) {
+                y = para(info, v, y + 13 * z, 12.5 * z, 17 * z, 7);
+            }
+            for each (var b:Array in [["Builds from", from], ["Builds into", into]]) {
+                if (b[1].length > 0) {
+                    y += 16 * z;
+                    say1(info, String(b[0]), 13, FAINT, 0, y + 4.55);
+                    y += 14.1;
+                    for each (var r:String in b[1]) {
+                        y = infoRow(r, y, z);
+                    }
+                }
+            }
+            return y;
+        }
+
+        private function priceIn(box:Sprite, k:String, size:Number, x:Number, y:Number, at:int):void {
+            var p:Object = price(k);
+            if (p.p < 0) {
+                return;
+            }
+            var f:DisplayObject = crop(A_FLAME, 9, 16);
+            var t:TextField = txt(size, WHITE);
+            vimLine(f, t, String(p.p), size, p.ok ? VIM_RGB : SHORT_RGB, x, y, 4, at);
+            box.addChild(f);
+            box.addChild(t);
+        }
+
+        // an item in the panel: picture, name, price; a click picks it
+        private function infoRow(k:String, y:Number, z:Number):Number {
+            var h:Number = Math.round(27 * z);
+            var s:Sprite = new MovieClip(); // dynamic: it carries mAssetId
+            s.y = y;
+            box(s.graphics, 0, 0, INFO_W, h, 0, 0.01);
+            var over:Shape = new Shape();
+            box(over.graphics, 0, 0, INFO_W, h, 0xFFFFFF, 0.06);
+            over.visible = false;
+            s.addChild(over);
+            addArt(s, k, 0, (h - 20) / 2, 20, PANEL);
+            say1(s, nameOf(k), 13, KEY, 28, h / 2);
+            priceIn(s, k, 13, INFO_W - 6, h / 2, ShopKit.RIGHT);
             tagItem(s, k);
-            button(s, function ():void { select(k, false); }, function ():void { select(k, true); });
-            hoverTip(s, k, w + 1, 25);
+            button(s, function ():void { pick(k); }, function ():void { select(k, true); });
+            s.addEventListener(MouseEvent.ROLL_OVER, function (e:MouseEvent):void { over.visible = true; });
+            s.addEventListener(MouseEvent.ROLL_OUT, function (e:MouseEvent):void { over.visible = false; });
+            hoverTip(s, k, INFO_W, h);
+            infoRows.addChild(s);
+            return y + h;
+        }
+
+        // the item's stats and passives, each a list of [text, colour]
+        private function textOf(k:String):Object {
+            var d:Object = itemText[k];
+            if (d != null) {
+                return d;
+            }
+            d = {s: [], v: []};
+            var id:String = assetOf(k);
+            try {
+                for each (var s:* in ExternalInterface.call("Global.GetItemStats", id) as Array) {
+                    d.s.push(pieces2(String(s), ROW));
+                }
+                for each (var v:* in ExternalInterface.call("Global.GetItemPassiveModifiers", id, uint(0)) as Array) {
+                    d.v.push(passive(pieces2(String(v), SOFT)));
+                }
+                for each (var a:* in ExternalInterface.call("Global.GetItemActiveAbilities", id, uint(0)) as Array) {
+                    d.v.push(passive(pieces2(String(a), SOFT)));
+                }
+            } catch (err:Error) {
+                oops("text " + k, err);
+            }
+            itemText[k] = d;
+            return d;
+        }
+
+        // the game's "Unique Passive - Name: text" as the panel writes it: the name, then the text
+        private static function passive(p:Array):Array {
+            if (p.length > 2 && Str.trim(String(p[0][0])) == "Unique Passive" && Str.trim(String(p[1][0])) == "-") {
+                p = p.slice(2);
+                if (p.length > 1 && String(p[1][0]).charAt(0) == ":") {
+                    p[1][0] = " " + Str.trim(String(p[1][0]).substr(1)) + (endsIn(String(p[1][0]), " ") ? " " : "");
+                    p[0][2] = true; // the wider gap comes after it
+                }
+            }
+            return p;
+        }
+
+        private static function endsIn(s:String, c:String):Boolean {
+            return s.length > 0 && s.charAt(s.length - 1) == c;
+        }
+
+        // the game's html as [text, colour] pieces (no regular expressions: the client's are broken)
+        private static function pieces2(s:String, base:uint):Array {
+            var out:Array = [], rgb:Array = [base], i:int = 0;
+            while (i < s.length) {
+                var a:int = s.indexOf("<", i);
+                var b:int = a < 0 ? -1 : s.indexOf(">", a);
+                if (b < 0) {
+                    a = b = s.length;
+                }
+                if (a > i) {
+                    out.push([plainText(s.substring(i, a)), rgb[rgb.length - 1]]);
+                }
+                var tag:String = s.substring(a + 1, b).toLowerCase();
+                if (tag.indexOf("font") == 0) {
+                    var at:int = tag.indexOf("color");
+                    var h:int = at < 0 ? -1 : tag.indexOf("#", at);
+                    rgb.push(h < 0 ? rgb[rgb.length - 1] : uint(parseInt(tag.substr(h + 1, 6), 16)));
+                } else if (tag.indexOf("/font") == 0 && rgb.length > 1) {
+                    rgb.pop();
+                } else if (tag.indexOf("br") == 0) {
+                    out.push(["\n", base]);
+                }
+                i = b + 1;
+            }
+            return out;
+        }
+
+        private static function plainText(s:String):String {
+            for each (var e:Array in [["&lt;", "<"], ["&gt;", ">"], ["&quot;", "\""], ["&apos;", "'"], ["&#39;", "'"],
+                ["&nbsp;", " "], ["&amp;", "&"]]) {
+                s = s.split(e[0]).join(e[1]);
+            }
             return s;
         }
 
-        // the game's item tooltip: its size is that of its visible parts only (hidden backgrounds and old lines count in .height)
-        private var tipSeen:String = "", tipStill:int = 0;
+        // A paragraph of coloured pieces in box, its first letter at 0: broken into lines here, each run of one colour a text
+        // of its own (the client measures a wrapped field's height wrong). Gives the y under its last line.
+        private function para(box:Sprite, p:Array, y:Number, size:Number, line:Number, gap:Number):Number {
+            var left:Number = p.length > 0 ? -ShopKit.before(String(p[0][0]), size) : 0;
+            var x:Number = 0, mid:Number = y + 0.35 * size, space:Number = wide(" ", size);
+            var run:String = "", runX:Number = 0, runRgb:uint = 0;
+            var flush:Function = function ():void {
+                if (run != "") {
+                    say1(box, run, size, runRgb, left + runX + ShopKit.before(run, size), mid);
+                }
+                run = "";
+            };
+            var loose:Boolean = false; // a space stands before the next word
+            for each (var c:Array in p) {
+                var words:Array = String(c[0]).split("\r").join("").split("\n").join(" \n ").split(" ");
+                for (var i:int = 0; i < words.length; i++) {
+                    loose = loose || i > 0;
+                    var w:String = words[i];
+                    if (w == "") {
+                        continue;
+                    }
+                    var ww:Number = w == "\n" ? 0 : wide(w, size);
+                    if (w == "\n" || (loose && x > 0 && left + x + space + ww > INFO_W + 1)) {
+                        flush();
+                        x = 0;
+                        mid += line;
+                        loose = false;
+                        if (w == "\n") {
+                            continue;
+                        }
+                    }
+                    var gapNow:Number = loose && x > 0 ? space : 0;
+                    if (run != "" && runRgb == uint(c[1])) {
+                        run += (gapNow > 0 ? " " : "") + w;
+                    } else {
+                        flush();
+                        run = w;
+                        runRgb = uint(c[1]);
+                        runX = x + gapNow;
+                    }
+                    x += gapNow + ww;
+                    loose = false;
+                }
+                if (c[2] === true) {
+                    flush();
+                    x += gap - space;
+                }
+            }
+            flush();
+            return mid + 0.35 * size;
+        }
 
-        // The game's info text stays at its own size and place (it lays the text out beside the 96 px icon; scaling
-        // it put the name behind the icon). Builds from / into and the next buy go right under it: with names when
-        // they fit above the vim box, icons only when not. Moved, never redrawn, and only when the text changes.
+        private static var ruler:TextField = null;
+        private static var widths:Object = {};
+        private static function wide(s:String, size:Number):Number {
+            var id:String = Math.round(size * 100) + s;
+            if (widths[id] is Number) {
+                return widths[id];
+            }
+            if (ruler == null) {
+                ruler = txt(12, WHITE);
+            }
+            ShopKit.put(ruler, s == " " ? "n n" : s, size, 0, 0, 0);
+            var w:Number = ruler.textWidth;
+            if (s == " ") {
+                ShopKit.put(ruler, "nn", size, 0, 0, 0);
+                w -= ruler.textWidth;
+            }
+            return widths[id] = w;
+        }
+
+        // ---- the game's own panel, on Consumables ----
+
+        // its text must end above the vim box: if it doesn't, its description gets a smaller letter size. Nothing is moved
+        // or scaled (scaling the tooltip put the name behind the icon).
+        private var lastTip:String = "";
         private function fitTip():void {
             var tip:DisplayObject = shop.mcSelToolTip as DisplayObject;
-            var ico:DisplayObject = shop.mcSelIcon as DisplayObject;
-            barFollows();
-            if (tip == null || !tip.visible || tip.x > 3000 || chipsBlock == null) { // (tick runs every 3rd frame)
+            if (tab != "cons" || sel == "" || items[sel] == null || tip == null || !tip.visible || tip.x > 3000) {
                 return; // (x past 3000: put away while another tab shows)
             }
             var b:Rectangle = shown(tip, tip);
             var stamp:String = [sel, b.x, b.y, b.width, b.height, tip.x, tip.y, tip.scaleY].join("/");
             if (stamp != lastTip) {
-                lastTip = stamp;
-                tipStill = 0;
-                if (sel == "" || items[sel] == null) {
-                    return;
-                }
-                chipsFull.visible = false;
-                chipsBlock.visible = true;
-                // the item's text must end above the block: if it doesn't, only its description (the lines under the
-                // icon) gets a smaller letter size; the name and anything beside the icon keep theirs, and nothing is
-                // scaled (scaling the tooltip put the name behind the icon)
-                var limit:Number = chipsBlock.y - CHIPS_GAP;
                 try {
-                    shrinkText(tip, limit);
+                    shrinkText(tip, SIDE_BOTTOM - 14);
                 } catch (err:Error) {
                     oops("shrink", err);
                 }
                 b = shown(tip, tip);
                 lastTip = [sel, b.x, b.y, b.width, b.height, tip.x, tip.y, tip.scaleY].join("/");
-            } else if (++tipStill == 10 && stamp != tipSeen) {
-                tipSeen = stamp;
-                logTip(tip, b);
             }
         }
 
@@ -2294,27 +2576,6 @@ package {
                 }
             }
             return r;
-        }
-
-        // one line per item, once its tooltip has held still for 10 frames: what the game made, for the fix-up thread
-        private function logTip(tip:DisplayObject, b:Rectangle):void {
-            var f:Function = function (n:Number):String { return String(Math.round(n * 10) / 10); };
-            var rb:Function = function (r:Rectangle):String { return f(r.x) + "," + f(r.y) + "," + f(r.width) + "x" + f(r.height); };
-            var l:String = "[dgshop] tip item=" + sel + " at=" + f(tip.x) + "," + f(tip.y) + " scale=" + f(tip.scaleX) + "/" +
-                f(tip.scaleY) + " size=" + f(tip.width) + "x" + f(tip.height) + " shown=" + rb(b) +
-                " all=" + rb(tip.getBounds(tip)) + " chips=" + (chipsBlock != null && chipsBlock.visible ? "block" : "free") + " parent=" + (tip.parent != null ? tip.parent.name : "");
-            var ic:DisplayObject = shop.mcSelIcon as DisplayObject;
-            if (ic != null) {
-                l += " icon=" + f(ic.x) + "," + f(ic.y) + "," + f(ic.width) + "x" + f(ic.height) + (ic.visible ? "" : " hidden");
-            }
-            var box:DisplayObjectContainer = tip as DisplayObjectContainer;
-            for (var i:int = 0; box != null && i < box.numChildren && i < 24; i++) {
-                var c:DisplayObject = box.getChildAt(i);
-                l += " | " + c.name + ":" + getQualifiedClassName(c).split("::").pop() + (c.visible ? "" : ":hidden") +
-                    (c.alpha < 1 ? ":a" + f(c.alpha) : "") + ":" + rb(c.getBounds(tip)) +
-                    (c is TextField ? ":\"" + TextField(c).text.substr(0, 24).split("\r").join(" ") + "\"" : "");
-            }
-            trace(l);
         }
 
         // ---- small parts ----
@@ -2514,13 +2775,6 @@ package {
             return pieces([[r, 0, w, h]], w, h);
         }
 
-        // a 3-slice: the ends kept cap pixels wide, the middle stretched
-        private static function slice3(r:Rectangle, cap:Number, w:Number, h:Number):Shape {
-            return pieces([[new Rectangle(r.x, r.y, cap, r.height), 0, cap, h],
-                [new Rectangle(r.x + cap, r.y, r.width - 2 * cap, r.height), cap, Math.max(1, w - 2 * cap), h],
-                [new Rectangle(r.x + r.width - cap, r.y, cap, r.height), w - cap, cap, h]], w, h);
-        }
-
         // parts: [atlas rectangle, x, w, h]
         private static function pieces(parts:Array, w:Number, h:Number):Shape {
             var s:Shape = new Shape();
@@ -2619,18 +2873,24 @@ package {
             if (tipTile == null) {
                 return;
             }
-            var on:Boolean = shop.visible == true && stage != null && tipTile.stage != null;
-            for (var o:DisplayObject = tipTile; on && o != null; o = o.parent) {
-                on = o.visible;
-            }
-            if (on) {
-                var r:Object = tileRect(tipTile, tipW, tipH);
-                on = stage.mouseX >= r.x - 1 && stage.mouseX <= r.x + r.width + 1 &&
-                     stage.mouseY >= r.y - 1 && stage.mouseY <= r.y + r.height + 1;
-            }
-            if (!on) {
+            if (shop.visible != true || !under(tipTile, tipW, tipH)) {
                 hideTip();
             }
+        }
+
+        // s, w x h, is on screen with the mouse on it
+        private function under(s:Sprite, w:Number, h:Number):Boolean {
+            if (stage == null || s.stage == null) {
+                return false;
+            }
+            for (var o:DisplayObject = s; o != null; o = o.parent) {
+                if (!o.visible) {
+                    return false;
+                }
+            }
+            var r:Object = tileRect(s, w, h);
+            return stage.mouseX >= r.x - 1 && stage.mouseX <= r.x + r.width + 1 &&
+                   stage.mouseY >= r.y - 1 && stage.mouseY <= r.y + r.height + 1;
         }
 
         private static function isRightButton(e:MouseEvent):Boolean {
