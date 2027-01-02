@@ -950,20 +950,6 @@ package {
         // the old frame had its empty strip: the frame (mcBg, 53 x 57 in the art) holds the portrait in its top 45.
         private function barsIn(m:Object, x:Number, y:Number, pw:Number, ph:Number):void {
             growLevel(m.clip);
-            // build 24 (picture at 150 %: the enemy level digits were smaller): the allies' digit height on screen,
-            // so ours match it (the game's clip, safe to measure)
-            if (m == mates[0] && stage != null) {
-                try {
-                    var lv:DisplayObject = m.clip["mcLevel"] as DisplayObject;
-                    if (lv != null && lv.stage != null) {
-                        var lh:Number = lv.getBounds(stage).height;
-                        if (lh > 4) {
-                            allyLvlH = Math.round(lh);
-                        }
-                    }
-                } catch (eLv:Error) {
-                }
-            }
             if (m.bars == null) {
                 return;
             }
@@ -1525,12 +1511,15 @@ package {
             }
             var lg:flash.display.Graphics = cell.lvl.graphics;
             lg.clear();
-            var lc:Number = Math.round(side * 0.3 * LVL_K);
+            // the allies' level box, measured at 2560x1440: 23 x 15 on a face of 50, 2 past the face's right edge
+            // (the old box, 15 wide, cut two digits at the right)
+            var lw:Number = Math.round(side * 0.46), lh:Number = Math.round(side * 0.3);
             cell.flip = flip;
-            cell.lvlRect = new Rectangle(inset + side - lc, top + side - lc, lc, lc);
+            cell.lvlRect = new Rectangle(inset + side + Math.round(side * 0.04) - lw, top + side - lh, lw, lh);
+            cell.lvlPx = side * 0.235; // the allies' digit height
             cell.statKey = "";
             lg.beginFill(0x07090A);
-            lg.drawRect(inset + side - lc, top + side - lc, lc, lc);
+            lg.drawRect(cell.lvlRect.x, cell.lvlRect.y, lw, lh);
             lg.endFill();
             var v:flash.display.Graphics = cell.veil.graphics;
             v.clear();
@@ -1572,7 +1561,6 @@ package {
         // leaks. While an enemy's bar is hidden the last values stay, dimmed. Found every 2 s, read on layout.
         // Whether those bars are reachable from here is unproven: the first lines of each are logged.
         private static const LVL_RGB:uint = 0xF2E6C8;
-        private static var allyLvlH:Number = 0; // build 24: the allies' level field height on screen
         private static var allyLvlRgb:uint = 0xF5C542;
         private static var allyLvlModel:flash.text.TextField = null; // until an ally's level digits are read (build 21 pictures)
         private static const FOE_HP_RGB:uint = 0xC90E09; // build 22: the red team's colour (score text)
@@ -1775,11 +1763,11 @@ package {
                     HudKit.log("HUDPROBE enemy " + nm + " respawned: bars full");
                 }
             }
-            if (seen != null && seen.lvl != "") {
-                lvl = seen.lvl; // the bar over the Shaper is live; the row only as fresh as the last Tab
+            if (seen != null && int(seen.lvl) > int(lvl)) {
+                lvl = seen.lvl; // the last look at the bar over the Shaper or the last Tab: levels only grow
             }
             var fresh:Boolean = seen != null && getTimer() - seen.at < 400;
-            var key:String = lvl + "|" + (seen != null ? Math.round(seen.hp * 50) + "|" + Math.round(seen.res * 50) + "|"
+            var key:String = lvl + "|" + (allyLvlModel != null) + "|" + (seen != null ? Math.round(seen.hp * 50) + "|" + Math.round(seen.res * 50) + "|"
                 + seen.hasRes + "|" + fresh : "-");
             if (cell.statKey == key) {
                 return;
@@ -1811,11 +1799,14 @@ package {
             if (cell.lvlText.textColor != allyLvlRgb) {
                 cell.lvlText.textColor = allyLvlRgb;
             }
-            // build 27 (build 26 picture: the enemy digits smaller than the allies' and Nissa's 3 cut at the bottom): the
-            // field gets room above and below the box for the font's gutter, and the digits the box's height
+            // the field gets room around the box for the font's gutter and two digits. The client draws a centred line at
+            // the left of its field (client rule), so the digits are placed by their own width
             var pad:Number = Math.round(lr.height * 0.35);
-            HudKit.textAt(cell.lvlText, new Rectangle(cell.sp.x + lr.x - 2, cell.sp.y + lr.y - pad, lr.width + 4, lr.height + 2 * pad),
-                allyLvlH > 0 ? Math.min(lr.height * 1.05, allyLvlH * 0.95) : lr.height * 0.95, "center");
+            var lt:TextField = cell.lvlText;
+            HudKit.textAt(lt, new Rectangle(cell.sp.x + lr.x, cell.sp.y + lr.y - pad, lr.width * 2, lr.height + 2 * pad), cell.lvlPx, "left");
+            var lvlW:Number = lt.textWidth;
+            lt.x += Math.round(lt.width * 0.25 - lvlW * 0.5) - 2;
+            lt.width = lvlW + 8;
             var lvlH:Number = cell.lvlText.textHeight + 4;
             if (lvlH < cell.lvlText.height) {
                 cell.lvlText.y += (cell.lvlText.height - lvlH) * 0.5;
