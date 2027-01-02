@@ -152,6 +152,7 @@ package {
         private static var boardUrls:Array = ["", "", "", "", ""]; // the enemies' portraits from the scoreboard
         private static var enemyPanelOn:Boolean = false;
         private static var foeTimes:Array = ["", "", "", "", ""];   // the enemy panel's respawn seconds per slot
+        private static var foeTimesAt:int = -100000;  // when the enemy panel was last read
         private static var foeUrls:Array = ["", "", "", "", ""]; // the enemy panel's portraits, once the game filled them // the allies' instance draws the enemy row from the scoreboard
         private static const FILLED_MS:int = 3000;
         // the enemy row from the scoreboard (allies' instance only)
@@ -259,6 +260,7 @@ package {
             boardUrls = ["", "", "", "", ""];
             foeTimes = ["", "", "", "", ""];
             foeUrls = ["", "", "", "", ""];
+            foeTimesAt = -100000;
             prefsAsked = false;
             prefPortraits = "";
             HudKit.gone(this);
@@ -409,6 +411,7 @@ package {
             boardUrls = ["", "", "", "", ""];
             foeTimes = ["", "", "", "", ""];
             foeUrls = ["", "", "", "", ""];
+            foeTimesAt = -100000;
             enemies = host["mcEnemy0"] != null;
             watched = host["mcObservedEnemy0"] != null;
             prefix = enemies ? "mcEnemy" : watched ? "mcObservedEnemy" : "mcTeamMate";
@@ -538,6 +541,7 @@ package {
                         HudKit.timerStyle(ttf);
                         foeTimes[ti] = ttf != null && ttf.visible && clips[ti].visible ? ttf.text : "";
                     }
+                    foeTimesAt = getTimer();
                     var force:String = HudKit.str(cfg, "enemiesForce", "0");
                     if (HudKit.str(cfg, "enemyRow", "1") != "0" && force != "1") {
                         // our row (the allies' instance) stands for this panel, which the game showed only for the dead
@@ -1219,6 +1223,7 @@ package {
             }
             var model:TextField = firstText(host);
             var shown:int = 0;
+            matchSlots();
             for (var i:int = 0; i < 5; i++) {
                 var row:Object = board != null ? board[foeSide + i] : null;
                 var cell:Object = foeCells[i];
@@ -1262,8 +1267,8 @@ package {
                 } catch (eS:Error) {
                     HudKit.fail("team.foeStats", eS);
                 }
-                if (url == "" && foeUrls[i] != null) {
-                    url = foeUrls[i]; // the enemy panel's portrait, kept from when the game last showed it
+                if (url == "" && foeUrls[foeSlots[i]] != null) {
+                    url = foeUrls[foeSlots[i]]; // the enemy panel's portrait, kept from when the game last showed it
                 }
                 cell.sp.visible = true;
                 shown++;
@@ -1278,11 +1283,7 @@ package {
                     drawFoe(cell, url, pw, ph);
                     probeFoe(cell, "placed");
                 }
-                var tl:TextField = player != null ? player["mcTimeLeft"] as TextField : null;
-                var tt:String = tl != null && tl.visible ? tl.text : "";
-                if (Str.keep(tt, Str.DIGITS) == "") {
-                    tt = foeTimes[i]; // the game's enemy panel shows the dead one's seconds
-                }
+                var tt:String = foeSecs(i, player);
                 var dead:Boolean = Str.keep(tt, Str.DIGITS) != "";
                 cell.veil.visible = dead;
                 cell.time.visible = dead;
@@ -1706,6 +1707,40 @@ package {
             return e;
         }
 
+        // The respawn seconds of enemy i. The game's enemy panel has them, written every frame (Dawngate.exe 0x433AD0).
+        // The scoreboard's row has them too, but the game writes its rows only while Tab is held (0x5060E0): read first,
+        // as until 2027-01-01, a death seen with Tab stood still on the portrait until the next Tab
+        private function foeSecs(i:int, player:Object):String {
+            if (getTimer() - foeTimesAt < 1000) {
+                return String(foeTimes[foeSlots[i]]);
+            }
+            var tl:TextField = player != null ? player["mcTimeLeft"] as TextField : null;
+            return tl != null && tl.visible ? tl.text : "";
+        }
+
+        private var foeSlots:Array = [0, 1, 2, 3, 4]; // our cell to the enemy panel's slot
+
+        // the panel and the scoreboard may list the enemies in another order: matched by the Shaper, what is left in order
+        private function matchSlots():void {
+            var used:Array = [], out:Array = [];
+            for (var pass:int = 0; pass < 2; pass++) {
+                for (var i:int = 0; i < 5; i++) {
+                    if (out[i] != null) {
+                        continue;
+                    }
+                    var c:String = HudKit.classOf(boardUrls[i]).toLowerCase();
+                    for (var t:int = 0; t < 5; t++) {
+                        if (!used[t] && (pass == 1 || c != "" && HudKit.classOf(foeUrls[t]).toLowerCase() == c)) {
+                            used[t] = true;
+                            out[i] = t;
+                            break;
+                        }
+                    }
+                }
+            }
+            foeSlots = out;
+        }
+
         private function foeStats(cell:Object, i:int, row:Object):void {
             if (cell.lvlRect == null) {
                 return;
@@ -1729,7 +1764,13 @@ package {
             if (i == 0) {
                 readShaperBars();
             }
-            var seen:Object = nm != "" ? foeSeen[nm.toLowerCase()] : null;
+            // the rows have no names before the first Tab: until then a death and the respawn are kept by Shaper
+            var cls:String = HudKit.classOf(String(cell.url)).toLowerCase();
+            var id:String = nm != "" ? nm.toLowerCase() : cls != "" ? "#" + cls : "";
+            var seen:Object = id != "" ? foeSeen[id] : null;
+            if (seen == null && nm != "" && foeSeen["#" + cls] != null) {
+                seen = foeSeen[id] = foeSeen["#" + cls];
+            }
             // build 26 (Decade: Tab should show each enemy's first health and resource; after that nothing changes while
             // they are in the fog). Before an enemy was ever seen, a named row (Tab) shows full bars, as every Shaper
             // starts the match. After that the last seen values stay until our side sees them again
@@ -1740,18 +1781,12 @@ package {
             // reset back to full when they respawn"): death and respawn are shown to everyone (the portrait's respawn
             // seconds), so the bars go empty while the enemy is dead and full when the timer runs out, seen or not.
             // Everything else keeps the fog rule: after the respawn the full bars stay until our side sees them again
-            var pl0:Object = row != null ? row["mcPlayer"] : null;
-            var tl0:TextField = pl0 != null ? pl0["mcTimeLeft"] as TextField : null;
-            var tt0:String = tl0 != null && tl0.visible ? tl0.text : "";
-            if (Str.keep(tt0, Str.DIGITS) == "") {
-                tt0 = foeTimes[i];
-            }
-            var deadNow:Boolean = Str.keep(tt0, Str.DIGITS) != "";
-            if (nm != "") {
+            var deadNow:Boolean = Str.keep(foeSecs(i, row != null ? row["mcPlayer"] : null), Str.DIGITS) != "";
+            if (id != "") {
                 if (deadNow) {
                     if (seen == null || seen.start) {
                         seen = {hp: 0, res: 0, hasRes: true, lvl: seen != null ? seen.lvl : "", at: -99999, start: false};
-                        foeSeen[nm.toLowerCase()] = seen;
+                        foeSeen[id] = seen;
                     }
                     seen.hp = 0;
                     seen.res = 0;
@@ -1760,7 +1795,7 @@ package {
                     seen.dead = false;
                     seen.hp = 1; // respawned at full, as every Shaper does
                     seen.res = 1;
-                    HudKit.log("HUDPROBE enemy " + nm + " respawned: bars full");
+                    HudKit.log("HUDPROBE enemy " + id + " respawned: bars full");
                 }
             }
             if (seen != null && int(seen.lvl) > int(lvl)) {
