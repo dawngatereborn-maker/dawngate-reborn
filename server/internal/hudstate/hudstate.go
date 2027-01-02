@@ -7,14 +7,11 @@
 //   - hud.allies {mates: [{slot, left, max}]}: the exact ult cooldowns of your teammates. Amom's HudInfoPing (UIRuntime)
 //     already syncs them over silent team messages; it reports them here with the call hud.allies.report and the
 //     server sends them to the same player's other connections (HudTeam in TeamPanel.gfx has its own).
-//
 //   - hud.enemies {enemies: [{slot, left, max}]}: enemy ult seconds, left -1 when the player's team did NOT see the
 //     cast. Only the match host's dgsim knows fog of war: it decides per team at cast time and the server forwards
 //     its result with Publish. Nothing unseen may ever reach a client.
-//
 //   - hud.wells {wells: [{team, unlock}]}: seconds until each relocked Spirit Well opens (240 s after a capture). The
 //     central server doesn't simulate the match: dgsim reads the wells and the server forwards them with Publish.
-//
 //   - hud.undo {on, seq, kind, item, vim, can, slots}: the player's newest purchase or sale in the shop, for its Undo
 //     button (G15). It is asked from the running match at each subscribe, never kept here, so an old match's step can't
 //     reach the next one. The call shop.undo {seq} undoes it: the player is the channel's own, never an argument.

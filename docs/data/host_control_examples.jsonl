@@ -128,3 +128,7 @@
 # Match pause toggle and live Shaper Select perk page update.
 {"t":"setPause","paused":true}
 {"t":"setPerk","i":0,"p":1,"v":2,"a":"000100000000803f","m":"78563412"}
+# G15, the shop's Undo button ([host] shop_undo): each player's newest shop step in reportGMSUpdate (kind 1 a purchase,
+# 2 a sale, 0 nothing; "slots": the slots whose own sale is a refund, bit = slot), and the press of the button.
+{"t":"reportGMSUpdate","phase":"inGame","elapsedMs":90000,"players":[7],"undo":[{"user":7,"seq":12,"kind":2,"item":"Advanced_Might.Item","vim":630,"can":true,"slots":1}]}
+{"t":"undoItem","user":7,"seq":12}
