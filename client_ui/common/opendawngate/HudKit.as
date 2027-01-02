@@ -258,7 +258,7 @@ package opendawngate {
             }
         }
 
-        private static function onScreen(o:DisplayObject):Boolean {
+        public static function onScreen(o:DisplayObject):Boolean {
             if (o == null || o.stage == null) {
                 return false;
             }
@@ -1733,6 +1733,7 @@ package opendawngate {
         // build 20: every HUD timer as the mock: bold white in the HP number's font (HudBar finds it; HUD_002 only),
         // centred, thin dark outline. Applied once per field (not per number)
         public static var timerFont:String = "";
+        public static var barHost:DisplayObject = null; // the game's ability panel (HudBar; HUD_002)
         public static var mapTop:Number = -1;   // the minimap frame's top on the screen (HudMap; HUD_002)
         public static var timerEmbed:Boolean = false;
         private static var timerStyled:Dictionary = new Dictionary(true);

@@ -269,6 +269,7 @@ package {
             endRankFx();
             dropMarks(0);
             dropMarks(1);
+            HudKit.barHost = null;
             HudKit.gone(this);
             // the game may put the same panel back (another match): start again then, drawing everything anew
             addEventListener(Event.ADDED_TO_STAGE, onBack);
@@ -688,6 +689,7 @@ package {
             if (!HudKit.due(frames, stage, this)) {
                 return;
             }
+            HudKit.barHost = parent;
             try {
                 layout();
             } catch (err2:Error) {
