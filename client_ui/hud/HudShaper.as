@@ -130,6 +130,7 @@ package {
         private var bgL:Sprite = null, bgR:Sprite = null, bgStats:Sprite = null;
         private var bgKey:String = "";
         private var cellsKey:String = "";
+        private var statsKey:String = ""; // the stats panel's frame as drawn
         private var shaperAtlas:BitmapData = null;
         private var vimBox:Sprite = null;
         private var flame:Sprite = null;
@@ -178,6 +179,7 @@ package {
             HudKit.showPanels();
             flamePx = -1;
             bgKey = "";
+            statsKey = "";
             cellsKey = "";
             keysOn = false;
             scoreRef = null;
@@ -375,8 +377,17 @@ package {
                     }
                     HudKit.slot(slotLayer(bgR), (c2[0] - HudKit.SPLIT_R - 1) * s, (c2[1] - 1) * s, (c2[2] + 2) * s, (c2[3] + 2) * s);
                 }
-                frame(bgStats, STATS[2] * s, STATS[3] * s, band, true, false);
                 drawVimBox(VIM[2] * s, VIM[3] * s, s);
+            }
+            // a large map in the left corner reaches the bar and lay over the open stats: they go to the bar's other end
+            var busS:Object = HudKit.shared(stage);
+            var flip:Boolean = busS != null && Number(busS["mapRight"]) > pl.x + STATS[0] * s + 1;
+            var sx:Number = flip ? HudKit.PLATE_W - STATS[0] : 0; // plate units
+            var cells:Number = flip ? sx - 12 : sx; // the wide margin is on the panel's outer side
+            var statsNow:String = key + "," + flip;
+            if (statsNow != statsKey) {
+                statsKey = statsNow;
+                frame(bgStats, STATS[2] * s, STATS[3] * s, band, !flip, flip);
             }
             HudKit.pin(bgL, new Point(pl.x, pl.y));
             HudKit.pin(bgR, new Point(pl.x + HudKit.SPLIT_R * s, pl.y));
@@ -419,15 +430,19 @@ package {
                 HudKit.pin(sideTip, new Point(pl.x + 20 * s, pl.y - 20 * s - sideTip.height));
             }
             if (open) {
-                HudKit.pin(bgStats, new Point(pl.x + STATS[0] * s, pl.y + STATS[1] * s));
-                HudKit.pin(statCells, new Point(pl.x, pl.y));
-                HudKit.pin(pinBtn, new Point(pl.x + (STATS[0] + STATS[2] - 17) * s, pl.y - 3 * s));
+                HudKit.pin(bgStats, new Point(pl.x + (STATS[0] + sx) * s, pl.y + STATS[1] * s));
+                if (cellsKey != key) { // before the pin: drawing sets the cells' scale back to the panel's own
+                    cellsKey = key;
+                    drawCells(s);
+                }
+                HudKit.pin(statCells, new Point(pl.x + cells * s, pl.y));
+                HudKit.pin(pinBtn, new Point(pl.x + (STATS[0] + sx + (flip ? 3 : STATS[2] - 17)) * s, pl.y - 3 * s));
             } else {
                 HudKit.pin(pinBtn, new Point(pl.x + 2 * s, pl.y - 16 * s));
             }
             for each (var st:Object in stats) {
                 var k:Array = KINDS[st.kind];
-                var cx:Number = CELL_X0 + k[0] * (CELL_W + CELL_GAP_X), cy:Number = CELL_Y0 + k[1] * (CELL_H + CELL_GAP_Y);
+                var cx:Number = CELL_X0 + cells + k[0] * (CELL_W + CELL_GAP_X), cy:Number = CELL_Y0 + k[1] * (CELL_H + CELL_GAP_Y);
                 st.value.visible = open;
                 if (st.tip != null) {
                     st.tip.holder.visible = open;
@@ -439,10 +454,6 @@ package {
                 if (st.tip != null) {
                     HudKit.fit(st.tip, HudKit.at(pl, s, cx, cy, CELL_W, CELL_H), true);
                 }
-            }
-            if (open && cellsKey != key) {
-                cellsKey = key;
-                drawCells(s);
             }
             // pinned, a field's own pixels are screen pixels: textWidth and textHeight are, width and height are not where
             // the game scales the panel (any HUD scale but 100 %, any window under 1080p). Letters held at 8 px outgrow

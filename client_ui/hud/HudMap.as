@@ -643,6 +643,10 @@ package {
             }
             HudKit.pin(bg, new Point(outer.x, outer.y));
             HudKit.mapTop = outer.y; // HudTeam keeps the side portraits above it
+            if (busMap != null) {
+                // where a map in the left corner ends; HudShaper (the other movie) keeps the stats off it
+                busMap["mapRight"] = outer.x < W * 0.4 ? outer.right : 0;
+            }
             if (HudKit.spectating(parent)) {
                 HudKit.mapTop = placeMenus(outer);
             }
