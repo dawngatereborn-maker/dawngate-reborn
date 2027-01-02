@@ -52,6 +52,7 @@ type Row struct {
 	// Shaper is the shaper's name ("Ember"; "" unknown); Portrait its portrait's file name without ".png" in the
 	// portrait folder (the PlayerClass, "PC_Alpha"; "" none: an empty box).
 	Shaper, Portrait              string
+	Role                          string // "Gladiator"; "" unknown. Only Result shows it
 	Level, Kills, Deaths, Assists int64
 	CS, Vim                       int64
 	Items                         [Slots]string // each slot's icon file name without ".png" ("Advanced_Abolition"); "" empty

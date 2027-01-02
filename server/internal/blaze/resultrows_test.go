@@ -104,7 +104,7 @@ func fiveVFive() *hostedGame {
 		{9, 2, "nobody.Noun", 1, 2, 0, 12, nil},
 	}
 	for _, b := range bots {
-		keep(gmshost.SeatStats{Index: b.index, Bot: true, Team: b.team, Noun: int64(content.AssetID(b.noun)),
+		keep(gmshost.SeatStats{Index: b.index, Bot: true, Team: b.team, Role: b.index % 5, Noun: int64(content.AssetID(b.noun)),
 			Stats:     map[string]int64{"kills": b.k, "deaths": b.d, "assists": b.a, "creeps": b.cs, "gold": 1000 * b.cs / 10, "level": 10},
 			Inventory: b.inv})
 	}
@@ -125,6 +125,14 @@ func TestResultRows(t *testing.T) {
 		r.Rows[0].Items[6].Name != "Hop" || r.Rows[0].Items[7].Name != "Battle spell" || r.Rows[5].Name != "Kim" ||
 		!r.Rows[5].Left || r.Rows[5].HasItems || !r.Rows[6].Bot || r.Rows[6].Seat != 6 || r.Rows[0].Level != 14 {
 		t.Errorf("rows %+v", r.Rows)
+	}
+	for i, want := range map[int]string{1: "Gladiator", 2: "Tactician", 3: "Hunter", 4: "Predator", 9: "Predator"} {
+		if r.Rows[i].Role != want {
+			t.Errorf("row %d: role %q, want %q", i, r.Rows[i].Role, want)
+		}
+	}
+	if roleName(0) != "" || roleName(5) != "" || roleName(-1) != "" {
+		t.Error("a role nobody has")
 	}
 	// the image style's file names: the portrait by PlayerClass, the icons by asset name (none for an unknown id)
 	if r.Rows[0].Portrait != "PC_Ember" || r.Rows[0].Items[0].File != "Advanced_Edge" || r.Rows[0].Items[6].File != "Spell_Hop" ||

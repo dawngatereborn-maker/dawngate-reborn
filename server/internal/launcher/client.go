@@ -308,6 +308,7 @@ func RunClient(args []string, o IO) int {
 	}
 	if dc.join {
 		registerLaunch(o, dc)
+		registerJoinLink(o, dc)
 	}
 	mode, err := tunnelMode(firstNonEmpty(*tunnelFlag, ccfg["tunnel"]))
 	if err != nil {

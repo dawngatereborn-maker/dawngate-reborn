@@ -1,6 +1,8 @@
 package dgserver
 
 import (
+	"os"
+
 	"dawngate/server/internal/blaze"
 	"dawngate/server/internal/content"
 	"dawngate/server/internal/discordhook"
@@ -13,6 +15,13 @@ import (
 // style when the art isn't there (no content file, no art folder, no font: each result is then posted as text with
 // one log line); else the renderer and its note.
 func resultImage(s discordhook.Settings, contentFile string) (func(blaze.ResultImage) ([]byte, error), string) {
+	if s.Style() == discordhook.StyleCard {
+		draw, note := resultCard(contentFile)
+		if draw == nil {
+			note = "discord result picture: none, results are posted as text: " + note
+		}
+		return draw, note
+	}
 	if s.Style() != discordhook.StyleImage {
 		return nil, ""
 	}
@@ -26,11 +35,25 @@ func resultImage(s discordhook.Settings, contentFile string) (func(blaze.ResultI
 	return func(img blaze.ResultImage) ([]byte, error) { return r.PNG(scoreboardOf(img)) }, note
 }
 
+// resultCard draws a result in the lobby card's look, and says with what; nil and why without the item icons.
+func resultCard(contentFile string) (func(blaze.ResultImage) ([]byte, error), string) {
+	if contentFile == "" {
+		return nil, "no content file, so no art beside it"
+	}
+	if st, err := os.Stat(content.IconDir(contentFile)); err != nil || !st.IsDir() {
+		return nil, "no item icons beside the content file (--make-content writes them)"
+	}
+	r := scoreboard.LoadLobby(contentFile)
+	return func(img blaze.ResultImage) ([]byte, error) {
+		return r.ResultJPEG(scoreboard.Result{Board: scoreboardOf(img), Title: img.Title, Line: img.Line, How: img.How, Names: blaze.TeamNames})
+	}, "discord result card: drawn with " + r.Note + ", the item icons and the portraits beside the content file"
+}
+
 // scoreboardOf is a result's rows as the renderer takes them.
 func scoreboardOf(img blaze.ResultImage) scoreboard.Board {
 	b := scoreboard.Board{Winner: img.Winner, Rows: make([]scoreboard.Row, 0, len(img.Rows))}
 	for _, r := range img.Rows {
-		row := scoreboard.Row{Team: r.Team, Name: r.Name, Bot: r.Bot, Left: r.Left, Result: r.Result, Shaper: r.Shaper,
+		row := scoreboard.Row{Team: r.Team, Name: r.Name, Bot: r.Bot, Left: r.Left, Result: r.Result, Shaper: r.Shaper, Role: r.Role,
 			Portrait: r.Portrait, Level: r.Level, Kills: r.Kills, Deaths: r.Deaths, Assists: r.Assists, CS: r.CS,
 			Vim: r.Vim}
 		for i := 0; i < min(blaze.ResultSlots, scoreboard.Slots); i++ {

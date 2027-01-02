@@ -228,17 +228,29 @@ default_rules =
 ;   discord_webhook_result  the match results' own channel
 ;   discord_webhook_server  the server's status (online, going down, back after a crash): only this one, never
 ;                           discord_webhook
+;   discord_webhook_lobby   public custom games: one message per lobby, edited as players join. It never pings anyone.
+;                           Only this one, never discord_webhook
+;   discord_lobby_style     card: a picture of both teams, how long the lobby is open or the match runs, a Join
+;                           button; text: one line
+;   discord_lobby_join      the Join button: your server's public https address of its account API, e.g.
+;                           https://example.org/reborn-api (the button opens <address>/join/<code>). Empty: no button
 discord_webhook =
 discord_webhook_queue =
 discord_webhook_result =
 discord_webhook_server =
+discord_webhook_lobby =
+discord_lobby_style = card
+discord_lobby_join =
 
 ; The queue message: the id of a role it pings (empty: none), at most every discord_ping_cooldown and not when the
 ; match starts within discord_ping_min_wait anyway; discord_queue_edit on: one message edited live, off: a new post
 ; per change. Player names in the posts: on, or off ("a player"). The modes whose results are posted: pvp, custom,
 ; practice (comma-separated), or none. The results' style: text (a line per player with the shaper, K/D/A, CS, vim and
 ; the items) or image (a picture of the scoreboard, drawn with the game's icons, portraits and fonts from the data
-; folder: it shows the game's art in your channel; without that art the result is posted as text).
+; folder: it shows the game's art in your channel; without that art the result is posted as text) or card (the picture
+; in the lobby posts' look, without a notification; private lobbies, matches with one player and matches under five
+; minutes are left out). One channel for both: give discord_webhook_lobby and discord_webhook_result the same address,
+; and a lobby's message goes away when its match's result is posted. Results are never changed or removed.
 discord_queue_ping =
 discord_ping_cooldown = 15m
 discord_ping_min_wait = 30s
@@ -295,7 +307,7 @@ var manifest *archive.Manifest
 
 var serverKeys = []string{"address", "bind", RiskAckKey, "profile", "tunnel", "gateway_port", "shaper_select", "dedicated", "signup",
 	"signups_per_address", "log_days", "web_port", "web_domain", "web_email", "web_proxy", "folder", "zip", "server_flags",
-	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_queue_ping",
+	"wine", ClientPackageKey, "discord_webhook", "discord_webhook_queue", "discord_webhook_result", "discord_webhook_server", "discord_webhook_lobby", "discord_lobby_style", "discord_lobby_join", "discord_queue_ping",
 	"discord_ping_cooldown", "discord_ping_min_wait", "discord_names", "discord_queue_edit", "discord_result_modes",
 	"discord_result_style", "online_count", "online_count_every", "chat_rooms", "match_history_names", "halloween", "map", "custom_maps",
 	"match_record", "rating_leaderboard", "show_rating", "issues", "rule_presets", "default_rules",

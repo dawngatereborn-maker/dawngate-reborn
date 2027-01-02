@@ -225,6 +225,8 @@ type Server struct {
 	mm      mmState      // matchmaking sessions and their timer (B10a)
 	// DISCORD2b: the live PvP queue message (SetDiscordQueue; nil = off)
 	discordQueue atomic.Pointer[DiscordQueue]
+	// discordLobbies keeps the custom games' messages (LOBBYPOST, discordlobby.go); nil: none
+	discordLobbies atomic.Pointer[DiscordLobbies]
 	msgs         messaging // Messaging relay: online users, inboxes, rate limits (B10c)
 	// ROOMS2: the public chat rooms, their members and the view's subscribers (rooms.go)
 	rooms chatRooms

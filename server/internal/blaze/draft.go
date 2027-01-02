@@ -1212,6 +1212,7 @@ func (hg *hostedGame) cancelDraftLockedWith(data any) func() {
 		hg.publishDraft()
 		unlock(data)
 		hg.publishLobby()
+		hg.lobbyPostChanged() // LOBBYPOST: the lobby is open again
 	}
 }
 
