@@ -149,6 +149,14 @@ package {
         private static const RANK_SOUND:String = "Play_DG_skill_rank_up"; // the game's "level up" (ping_voices.py)
         private static const RANK_SETTLE_MS:int = 1500;          // the ranks a match starts (or is rejoined) with are no rank-up
         private static const RANK_BACK_MS:int = 3000;            // a rank lower for this long is really gone, not a late update
+        // The Shaper's own lines for a rank-up (Play_PC_<class>_VO_<q w e ult>_levelup_<rank>) and for a new level
+        // (..._VO_levelup): in the game's voice banks, but nothing in the 2014 game asks for them. Only these Shapers
+        // have them; settings "levelVoices" 0 turns them off.
+        private static const VOICED:Array = ["Alpha", "BloodMage", "Creature", "Dancer", "DeepOne", "Doll", "Druid",
+            "Enforcer", "Golem", "Gunman", "HuTank", "KingOfMasks", "LoreMaster", "Outlaw", "Planeswalker", "Raider",
+            "Savage", "SkyCaptain", "SnowQueen", "Weaver"];
+        private static const LEVEL_WAIT_MS:int = 1500; // the level's line waits: a skill ranked by then has its own
+        private static const VOICE_GAP_MS:int = 3500;  // no second line over the first
 
         private var cfg:Object = null;
         private var frames:int = 0;
@@ -207,6 +215,9 @@ package {
         private var fx:Sprite = null;      // the flash on a new mark
         private var fxBurst:MovieClip = null;
         private var fxAt:int = -1;         // when it started, -1: none running
+        private var voiceLevel:int = 0;    // the Shaper's level at the last look, 0: not read yet
+        private var levelAt:int = -1;      // when a level came whose line still waits, -1: none
+        private var voiceAt:int = -100000; // when the last of these lines started
         // guide
         private var guideOn:Boolean = true;
         private var levels:String = "";      // 18 of Q W E R, "" with no guide pinned
@@ -268,6 +279,8 @@ package {
             marksKey = "";
             pipMask = -1;
             rankTop = null;
+            voiceLevel = 0;
+            levelAt = -1;
             cdKey = {};
             spellBookRef = null;
             wardPic = null;
@@ -642,6 +655,9 @@ package {
                     bigCooldowns(lastS);
                     try {
                         rankBeat();
+                        if (frames % 10 == 0) {
+                            levelBeat(getTimer());
+                        }
                     } catch (eR:Error) {
                         HudKit.fail("bar.ranks", eR);
                     }
@@ -1341,7 +1357,47 @@ package {
             }
         }
 
+        // A new level: the Shaper's line for it, unless a skill is ranked first. A jump of several is a rejoined match.
+        private function levelBeat(now:int):void {
+            if (HudKit.spectating(parent)) {
+                voiceLevel = 0;
+                levelAt = -1;
+                return;
+            }
+            var panel:Object = myPanel();
+            var lvl:int = panel != null ? int(Str.keep(HudKit.textIn(panel["mcLevel"]), Str.DIGITS)) : 0;
+            if (lvl > 0) {
+                if (voiceLevel > 0 && lvl == voiceLevel + 1) {
+                    levelAt = now;
+                }
+                voiceLevel = lvl;
+            }
+            if (levelAt >= 0 && now - levelAt >= LEVEL_WAIT_MS) {
+                levelAt = -1;
+                speakLine("levelup", now);
+            }
+        }
+
+        private function speakLine(line:String, now:int):void {
+            var c:String = myClass();
+            if (!HudKit.on(cfg, "levelVoices") || now - voiceAt < VOICE_GAP_MS || VOICED.indexOf(c) < 0 ||
+                c == "LoreMaster" && line == "levelup") { // Zalgus has no line for a level
+                return;
+            }
+            if (c == "Creature" && line.charAt(0) == "e") {
+                line += "_flat"; // Vex's own E lines belong to a place in the world, silent from here (ping_voices.py)
+            }
+            voiceAt = now;
+            try {
+                ExternalInterface.call("Global.PlaySound", "hud", "Play_PC_" + c + "_VO_" + line);
+            } catch (err:Error) {
+                HudKit.fail("bar.levelVoice", err);
+            }
+        }
+
         private function rankUp(i:int, k:int, now:int):void {
+            levelAt = -1;
+            speakLine(["q", "w", "e", "ult"][i] + "_levelup_0" + (k + 1), now);
             var snd:String = HudKit.str(cfg, "rankSound", RANK_SOUND);
             if (snd != "0" && snd != "") {
                 try {
@@ -2727,12 +2783,16 @@ package {
             HudKit.call("guides.pinned", {shaper: c});
         }
 
+        private function myPanel():Object {
+            if (panelRef == null || panelRef.stage == null) {
+                panelRef = findPanel(stage, 0);
+            }
+            return panelRef;
+        }
+
         private function myClass():String {
             try {
-                if (panelRef == null || panelRef.stage == null) {
-                    panelRef = findPanel(stage, 0);
-                }
-                if (panelRef == null) {
+                if (myPanel() == null) {
                     return "";
                 }
                 var icon:Object = panelRef["mcIcon"];

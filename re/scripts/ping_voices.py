@@ -132,6 +132,13 @@ VOICES = (
         (0x40001, 278993206, 0x550E52E7, 207392, 9347),
         (0x40001, 532082397, 0x550E52E7, 216752, 11224),
     )),
+    # not pings: Vex's lines for a ranked E. The game's own events for them (without _flat) belong to a place in the world
+    # and are silent when the HUD plays them (HudBar.as, speakLine)
+    ("Creature", "e_levelup_01_flat", 0x3BB3C363, ((0x40001, 623078329, 0xADB23A20, 904640, 15096),)),
+    ("Creature", "e_levelup_02_flat", 0x3BB3C363, ((0x40001, 905013762, 0xADB23A20, 919744, 16433),)),
+    ("Creature", "e_levelup_03_flat", 0x3BB3C363, ((0x40001, 961896825, 0xADB23A20, 936192, 24285),)),
+    ("Creature", "e_levelup_04_flat", 0x3BB3C363, ((0x40001, 360519716, 0xADB23A20, 960480, 29307),)),
+    ("Creature", "e_levelup_05_flat", 0x3BB3C363, ((0x40001, 98987621, 0xADB23A20, 989792, 39946),)),
 )
 
 # the skill rank-up: its recording, and the settings that play it without a place as a part of Play_In_Game_player_level_up
@@ -309,7 +316,7 @@ def check(data_dir):
 def main(argv):
     if len(argv) == 2 and argv[0] == "check":
         wrong = check(argv[1])
-        print("\n".join(wrong) or f"all {sum(len(v[3]) for v in VOICES)} recordings of {len(VOICES)} pings and the rank-up are there")
+        print("\n".join(wrong) or f"all {sum(len(v[3]) for v in VOICES)} recordings of {len(VOICES)} pings and lines and the rank-up are there")
         return 1 if wrong else 0
     if len(argv) in (2, 3) and argv[0] == "write":
         raw = build(read_cuts(argv[2]) if len(argv) == 3 else None)
