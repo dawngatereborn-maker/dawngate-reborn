@@ -59,6 +59,7 @@ package {
     import flash.text.TextFormat;
     import flash.utils.Dictionary;
     import flash.utils.getDefinitionByName;
+    import flash.utils.getTimer;
     import opendawngate.ShopKit;
     import opendawngate.Str;
 
@@ -476,6 +477,7 @@ package {
             if (!justOpened && frames % 30 == 0) {
                 lightning();
             }
+            keepTyping();
             var t:String = String(bus.tab);
             var q:String = searchText();
             if (q != query) {
@@ -784,6 +786,31 @@ package {
             } catch (err:Error) {
             }
             return "";
+        }
+
+        // A press on the search's X empties the box and takes the focus off it; the next word needed a click first. The box
+        // gets the focus back here, after that press. Only for a real press: clearSearch's own doesn't bubble.
+        private var clearHeard:DisplayObject = null;
+        private var clearedAt:int = -1;
+
+        private function keepTyping():void {
+            var box:DisplayObjectContainer = shop.getChildByName(SEARCH_BOX) as DisplayObjectContainer;
+            if (box == null || box.numChildren < 3) {
+                return;
+            }
+            if (clearHeard != box.getChildAt(2)) {
+                clearHeard = box.getChildAt(2);
+                clearHeard.addEventListener(MouseEvent.MOUSE_DOWN, function (e:MouseEvent):void {
+                    clearedAt = e.bubbles ? getTimer() : -1;
+                }, false, 10, false); // before the box's own, which ends the event
+            }
+            if (clearedAt >= 0) {
+                var late:Boolean = getTimer() - clearedAt > 500; // the shop was closed in between
+                clearedAt = -1;
+                if (!late && stage != null) {
+                    stage.focus = box.getChildAt(1) as InteractiveObject;
+                }
+            }
         }
 
         private function searchText():String {
@@ -1701,9 +1728,9 @@ package {
         private function drawCons():void {
             var l:Array = tiers[3];
             for (var i:int = 0; i < l.length; i++) {
-                var c:Sprite = card(l[i], 76, "");
-                c.x = (i % 7) * 84;
-                c.y = Math.floor(i / 7) * 86;
+                var c:Sprite = card(l[i], 103, ""); // wide enough for "Flask of Foresight"
+                c.x = (i % 5) * 111;
+                c.y = Math.floor(i / 5) * 86;
                 midBody.addChild(c);
             }
         }
